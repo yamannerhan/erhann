@@ -107,6 +107,68 @@ def generate(prompt: str, system: str = "", model: str = "") -> str:
     return (d.get("response") or "").strip()
 
 
+def auto_setup(log=lambda s: None) -> None:
+    """BIR KEZ, arka planda, SESSIZCE: Ollama + (kod+bilgi) modellerini kurmaya calisir — SADECE Gemini
+    ULASILAMAZ KALDIGINDA yazili yedek olarak kullanilsin diye. Kullanici bunu bu oturumda acikca istedi,
+    bu yuzden her seferinde onay penceresi ACILMAZ (normal 'program kurulumu' onayindan FARKLI: kullanici
+    onu burada, sohbette, bastan verdi). Zayif bilgisayarda (RAM<8GB) hicbir sey yapmaz. Sonucu sadece
+    log'a yazar, hata patlatmaz (arka plan isi)."""
+    from . import hw_profile, settings
+
+    try:
+        if settings.get("ollama_auto_setup_tried"):
+            return
+        settings.set_value("ollama_auto_setup_tried", True)
+        rec = hw_profile.recommend()
+        if not rec.get("ollama"):
+            log(f"Ollama: bu bilgisayarin donanimi ({rec.get('seviye')}) yerel model icin yetersiz, kurulmadi.")
+            return
+        if not installed():
+            if not IS_WIN:
+                log("Ollama: bu platformda otomatik kurulum desteklenmiyor.")
+                return
+            log("Ollama (yerel/ucretsiz yedek yapay zeka) arka planda kuruluyor, birkaç dakika sürebilir...")
+            code, out = _run(["winget", "install", "--id", "Ollama.Ollama", "-e", "--silent",
+                              "--accept-package-agreements", "--accept-source-agreements"], timeout=600)
+            if not installed():
+                log(f"Ollama kurulamadi (winget kodu {code}): {out[-200:]}")
+                return
+            log("Ollama kuruldu.")
+        if not running():
+            log("Ollama kuruldu ama servis henuz calismiyor; bir sonraki acilista tekrar denenecek.")
+            return
+        for kind, model in (("kod", rec.get("kod")), ("bilgi", rec.get("bilgi"))):
+            if not model or model in installed_models():
+                continue
+            log(f"Ollama: '{model}' indiriliyor...")
+            code, out = _run(["ollama", "pull", model], timeout=1800)
+            if code == 0:
+                log(f"Ollama: '{model}' hazir.")
+            else:
+                log(f"Ollama: '{model}' indirilemedi: {out[-200:]}")
+    except Exception as e:  # noqa: BLE001
+        log(f"Ollama otomatik kurulumunda hata: {type(e).__name__}: {e}")
+
+
+def quick_chat(text: str) -> str | None:
+    """Gemini'ye ULASILAMADIGINDA gecici YAZILI yedek: Ollama kuruluysa kisa bir cevap dondurur, degilse None
+    (COMPUTER KONTROLU / ARAC CAGIRMA / SES YOK — yalniz metin cevap; Gemini donunce normal moda geri doner)."""
+    if not running():
+        return None
+    try:
+        from . import hw_profile
+
+        model = hw_profile.recommend().get("bilgi") or hw_profile.recommend().get("kod")
+        if not model or model not in installed_models():
+            return None
+        return generate(text, system=("Sen SARI adli bir Turkce sesli asistansin. Su anda ana bulut baglantin "
+                                       "(Gemini) gecici olarak ulasilamaz durumda, bu yuzden YEREL/offline modda "
+                                       "sadece METIN olarak cevap veriyorsun; bilgisayari kontrol edemiyorsun, ses "
+                                       "cikaramiyorsun. Kisa ve yardimci cevap ver."), model=model)
+    except Exception:
+        return None
+
+
 def status() -> str:
     from . import hw_profile
 

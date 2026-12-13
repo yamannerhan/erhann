@@ -25,6 +25,7 @@ DEFAULTS = {
     "screen_scope": "active",   # active | primary | all
     "accent": "",               # arayuz vurgu rengi (bos = varsayilan altin)
     "auto_approve_all": False,  # TAM YETKI: onay isteyen her seyi otomatik onayla (engellenenler hariç)
+    "ollama_auto_setup_tried": False,  # Gemini ulasilamazsa YAZILI yedek icin Ollama bir kez otomatik kurulmaya calisildi mi
     "auto_location": True,      # hava durumu icin bilgisayarin konumunu kullan
     "own_browser": True,        # SARI kendi tarayicisini (gercek sayfa kontrolu) kullansin
     "perms_asked": False,       # ilk acilista izin penceresi gosterildi mi

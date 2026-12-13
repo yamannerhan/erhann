@@ -451,3 +451,32 @@ def test_ollama_write_code_falls_back_when_unavailable(monkeypatch):
     monkeypatch.setattr(ollama_tools, "running", lambda: False)
     out = ollama_tools.write_code(None, "x.py", "bir test dosyasi yaz")
     assert out.startswith("HATA")
+
+
+def test_ollama_quick_chat_none_when_not_running(monkeypatch):
+    from desktop_control import ollama_tools
+
+    monkeypatch.setattr(ollama_tools, "running", lambda: False)
+    assert ollama_tools.quick_chat("merhaba") is None
+
+
+def test_ollama_auto_setup_skips_weak_hardware(monkeypatch):
+    from desktop_control import hw_profile, ollama_tools, settings
+
+    monkeypatch.setattr(settings, "get", lambda k: False)
+    monkeypatch.setattr(settings, "set_value", lambda k, v: None)
+    monkeypatch.setattr(hw_profile, "recommend", lambda: {"seviye": "zayif", "ollama": False})
+    logs = []
+    ollama_tools.auto_setup(logs.append)
+    assert any("yetersiz" in m for m in logs)
+
+
+def test_ollama_auto_setup_runs_once(monkeypatch):
+    from desktop_control import ollama_tools, settings
+
+    monkeypatch.setattr(settings, "get", lambda k: True)   # zaten denendi
+    called = []
+    monkeypatch.setattr(settings, "set_value", lambda k, v: called.append((k, v)))
+    logs = []
+    ollama_tools.auto_setup(logs.append)
+    assert not logs and not called

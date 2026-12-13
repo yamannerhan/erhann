@@ -384,3 +384,7 @@ Build -38
 - Sohbetten API anahtari kaydetme: save_api_key araci — Tavily/Brave/SerpApi/Firecrawl/YouTube anahtarini sohbette soyleyince Ayarlar'a gitmeden direkt kaydedilir; anahtar sesli tekrarlanmaz.
 - Gercek arayuz hatasi duzeltildi: "Programı Kapat" dugmesi SARI logosunun/yazisinin ustune biniyordu (logonun gercek yuksekligi tahmin edilenden fazlaymis); konum duzeltildi, menu ile logo arasina temiz sekilde yerlesti.
 - Acik kaynak kod (kaynak/ klasoru + sohbette zip) bu build icin de guncellendi.
+
+Build -39
+- "Gemini'ye ulaşamıyorum" sorunu icin gercek yazili yedek: Gemini baglantisi (kota/ag) gecici koparsa, SARI bir kerelige arka planda otomatik Ollama kurar (RAM/GPU uygunsa); baglanti koptugu surece yazdigin mesajlara YEREL/offline modda METIN cevap verir ("SARI (geçici/yerel)" etiketiyle acikca belirtilir) — bilgisayar kontrolu ve SES bu modda YOK, Gemini donunce otomatik normale doner. Zayif bilgisayarda (RAM<8GB) hicbir sey kurulmaz.
+- Fiyat/urun arastirmasi artik TEK urun arandiginda da ("telefon ara", "şu evi araştır" gibi) once price_research'u (API'li, coklu site) dener; API anahtari yoksa veya calismazsa SORMADAN/BEKLETMEDEN sessizce compare_listings'e (ekrandan, API'siz) gecip sonucu dogrudan listeler; anahtar onerisini yalniz sonuctan SONRA, tek cumlelik bir ipucu olarak verir.
