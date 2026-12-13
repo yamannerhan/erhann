@@ -238,6 +238,9 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           {"max_pages": (I, "kac sayfa/ekran taransin (varsayilan 3, en fazla 8)"), "max_price": (I, "ust fiyat siniri (istege bagli)"),
            "min_rooms": (S, "ornek '2+1' (istege bagli)"), "kind": (S, "tara (topla, varsayilan) | ozet (biriken hepsini fiyata gore birlestirip don)"),
            "site": (S, "bu taramanin hangi site oldugu, ornek 'sahibinden' (istege bagli, ozet listesinde gorunur)")}, []),
+    _decl("ai_providers", "YAPAY ZEKA SAGLAYICI DURUMU: Gemini'nin su an hangi modelleri kullanabildigini (API'den canli listelenir), "
+          "son Gemini hatasini ve Ollama'nin kurulu/calisir durumunu gosterir. Kullanici 'yapay zeka durumu nedir', 'neden hata verdin', "
+          "'ollama calisiyor mu' gibi sorarsa kullan.", {}, []),
     _decl("code_ai", "YEREL, UCRETSIZ, SINIRSIZ KODLAMA (Ollama): Gemini kota/hiz hatasi verirse veya agir/uzun kod uretimi gerekirse kullan. "
           "kind=durum (kurulu mu, hangi model oneriliyor), kind=kur (Ollama'yi winget ile RESMI kaynaktan kurar, ONAY ister), "
           "kind=hazirla (donanima uygun kod modelini indirir, ilk seferinde birkac GB/birkac dk surebilir), "
@@ -413,7 +416,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -831,6 +834,9 @@ def _call(ctx: ToolContext, name: str, a: dict):
         from app_config import save_app_config
         save_app_config({field: key})
         return ToolResult(f"{svc} anahtari kaydedildi.")
+    if name == "ai_providers":
+        from . import ai_status
+        return ToolResult(ai_status.report())
     if name == "code_ai":
         from . import ollama_tools
         return ToolResult(ollama_tools.run(str(a.get("kind", "durum")), a, ctx))

@@ -480,3 +480,27 @@ def test_ollama_auto_setup_runs_once(monkeypatch):
     logs = []
     ollama_tools.auto_setup(logs.append)
     assert not logs and not called
+
+
+def test_candidates_includes_latest_aliases_first(monkeypatch):
+    from desktop_control import agent
+
+    ad = agent.GeminiAdapter(lambda: "fake-key")
+    monkeypatch.setattr(ad, "_get_client", lambda: object())
+
+    class FakeGM:
+        @staticmethod
+        def list_usable(client, kind):
+            return ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+
+    import sys
+    monkeypatch.setitem(sys.modules, "gemini_models", FakeGM)
+    cands = ad._candidates()
+    # stabil '-latest' takma adlari HER ZAMAN once gelmeli (kesif edilen ozel-surumler 404 verse bile denensinler)
+    assert cands[:3] == list(agent.DEFAULT_MODELS)
+    assert "gemini-3.5-flash-lite" in cands
+
+
+def test_ai_providers_tool_registered():
+    from desktop_control import toolset
+    assert "ai_providers" in toolset.AGENT_TOOL_NAMES and "ai_providers" in toolset.LIVE_TOOL_NAMES

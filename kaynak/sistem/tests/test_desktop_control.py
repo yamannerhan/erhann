@@ -406,7 +406,9 @@ class _FakeClient:
 
 
 def test_agent_skips_retired_model_and_uses_next(monkeypatch):
-    """404 veren modelden vazgecip siradakini dener (ekran goruntusundeki hata)."""
+    """404 veren modelden vazgecip siradakini dener (ekran goruntusundeki hata).
+    '-latest' takma adlari her zaman ONCE denenir (en guvenilir); bu testte ilk takma ad
+    ('gemini-flash-latest') dahi 404 verirse, kesfedilen diger ozel-surum model denenir."""
     from desktop_control.agent import GeminiAdapter
 
     ad = GeminiAdapter(lambda: "K")
@@ -420,14 +422,14 @@ def test_agent_skips_retired_model_and_uses_next(monkeypatch):
 
     def fn(model):
         tried.append(model)
-        if model == "gemini-2.5-flash":
-            raise NotFound("404 NOT_FOUND: models/gemini-2.5-flash is no longer available")
+        if model == "gemini-flash-latest":
+            raise NotFound("404 NOT_FOUND: models/gemini-flash-latest is no longer available")
         return "ok:" + model
 
     monkeypatch.setattr(gemini_models, "list_usable",
-                        lambda c, kind="agent", force=False: ["gemini-2.5-flash", "gemini-flash-latest"])
-    assert ad._with_models(fn) == "ok:gemini-flash-latest"
-    assert tried == ["gemini-2.5-flash", "gemini-flash-latest"]
+                        lambda c, kind="agent", force=False: ["gemini-2.5-flash"])
+    assert ad._with_models(fn) == "ok:gemini-pro-latest"
+    assert tried == ["gemini-flash-latest", "gemini-pro-latest"]
 
 
 # ── masaustu teslimi + GitHub ───────────────────────────────────────────────

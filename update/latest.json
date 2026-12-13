@@ -1,4 +1,4 @@
 {
- "build": "2026.12.13-39",
- "notes": "Gemini ulasilamazsa otomatik Ollama ile YAZILI yedek mod, tek urun aramalarinda da price_research oncelikli+sessiz fallback"
+ "build": "2026.12.13-40",
+ "notes": "KRITIK: Gemini modeli 404 hatasinin kok nedeni duzeltildi (stabil -latest takma adlari her zaman once denenir), ai_providers durum araci eklendi"
 }

@@ -585,7 +585,7 @@ class JarvisLive:
             _ok, _why = license_tools.require()
         except Exception:
             _ok, _why = True, ""
-        if not _ok and name not in ("save_memory", "delete_memory", "get_weather", "sys_info", "get_reminders", "get_calendar_events", "brain", "teach_mode", "save_api_key"):
+        if not _ok and name not in ("save_memory", "delete_memory", "get_weather", "sys_info", "get_reminders", "get_calendar_events", "brain", "teach_mode", "save_api_key", "ai_providers"):
             self.ui.set_state("LISTENING")
             return types.FunctionResponse(id=fc.id, name=name, response={"result": (
                 "Lisans yok veya suresi bitti: bu islemi yapamam, yalnizca konusup bilgi verebilirim. "

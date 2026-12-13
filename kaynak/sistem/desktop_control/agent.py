@@ -28,6 +28,7 @@ from .context import ToolContext, ToolResult
 # Sabit model adi KULLANILMAZ: modeller canli listelenir (gemini_models.py).
 # Liste alinamazsa Google'in surekli guncel tuttugu "-latest" takma adlari denenir.
 DEFAULT_MODELS = ("gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest")
+LAST_GEMINI_ERROR: dict = {"ts": 0.0, "detail": ""}   # ai_providers durum araci icin
 
 SYSTEM_PROMPT = """Sen SARI'sin (tasarimcin ERHAN YAMAN): Windows 11 bilgisayarda gercek bir dijital operator gibi calisan otonom ajansin.
 Kullanicinin verdigi GOREVI araclarla gercekten uygular, sonucunu kontrol eder ve ancak kanitladiktan sonra bitirirsin.
@@ -269,7 +270,12 @@ class GeminiAdapter:
             found = gemini_models.list_usable(self._get_client(), "agent")
         except Exception:
             found = []
-        return found or list(self.models)
+        # Google'in her zaman gecerli tuttugu '-latest' takma adlarini ONCE dene (en guvenilir);
+        # API'nin o an listeledigi ozel-surum modeller (ornek 'gemini-3.x-flash') bazen bu anahtar/
+        # projede henuz erisime acilmamis olabilir ve hepsi 404 donebilir — bu yuzden onlari EKLE,
+        # YERINE koyma. Boylece tum ozel-surum adlari 404 verse bile '-latest' takma adlariyla devam edilir.
+        merged = list(self.models) + [m for m in found if m not in self.models]
+        return merged or list(self.models)
 
     def _with_models(self, fn):
         cands = self._candidates()
@@ -301,6 +307,8 @@ class GeminiAdapter:
                         time.sleep(2 * (attempt + 1))
                         continue
                     break   # 404 / desteklenmiyor / yetki → siradaki model
+        LAST_GEMINI_ERROR["ts"] = time.time()
+        LAST_GEMINI_ERROR["detail"] = f"denenen: {', '.join(order[:4])}: {last_err}"
         raise ModelError(f"Gemini modeline ulasilamadi (denenen: {', '.join(order[:4])}): {last_err}")
 
     def generate(self, system: str, transcript: list[dict], declarations: list[dict]) -> ModelTurn:
