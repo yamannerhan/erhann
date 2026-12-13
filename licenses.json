@@ -1,13 +1,6 @@
 {
   "keys": [
     {
-      "id": "49ea356270ad",
-      "plan": "sinirsiz",
-      "note": "ERHAN (sahip)",
-      "status": "active",
-      "created": "2026-12-13"
-    },
-    {
       "id": "af8a63f16f65",
       "plan": "gunluk",
       "note": "misafir",
