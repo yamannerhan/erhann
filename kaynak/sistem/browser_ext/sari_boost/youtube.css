@@ -1,0 +1,3 @@
+/* YouTube reklam alanlarını gizle */
+.ytp-ad-overlay-container,.ytp-ad-text-overlay,ytd-promoted-sparkles-web-renderer,ytd-display-ad-renderer,
+ytd-companion-slot-renderer,#player-ads,ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer-background{display:none!important}

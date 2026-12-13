@@ -1,1 +1,4 @@
-{"build": "2026.12.13-36", "notes": "Ogrenme modu, kapat dugmesi, acilis karsilamasi, zaman asimi+ilerleme, ilan karsilastirma"}
+{
+ "build": "2026.12.13-37",
+ "notes": "Arka plan coklu-site fiyat arastirmasi (price_research), coklu-site ilan karsilastirma, canli-oturum arac baglanti hatasi duzeltmesi, hoparlor yankisi/soz-kesme iyilestirmesi, acik kaynak kod yayini"
+}

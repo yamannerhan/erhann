@@ -1,0 +1,31 @@
+# JARVIS — Gerekli paketler (macOS + Windows, tek dosya)
+google-genai
+opencv-python
+SpeechRecognition
+pyaudio
+psutil
+Pillow
+requests
+# Telefon sunucusunun HTTPS sertifikasini uretir (openssl KURULU OLMASI
+# GEREKMEZ). google-auth zaten dolayli olarak cekiyor ama dogrudan import
+# ettigimiz icin acikca yaziyoruz.
+cryptography
+
+# ── Windows'a ozel ───────────────────────────────────────────────────────────
+# pywin32   : Outlook COM (takvim/animsatici), win32gui (aktif pencere), font API
+# mss       : hizli ekran yakalama
+# pyttsx3   : SAPI5 metin okuma
+# pywinauto : WhatsApp Desktop otomasyonu
+pywin32; sys_platform == "win32"
+mss; sys_platform == "win32"
+pycaw; sys_platform == "win32"      # uygulama/sistem ses seviyesini okuyup ayarlar (Spotify sesi)
+pyttsx3; sys_platform == "win32"
+pywinauto; sys_platform == "win32"
+
+# ── SARI Desktop Control Engine ──────────────────────────────────────────
+# pyautogui  : gercek fare/klavye + ekran goruntusu
+# playwright : tarayici otomasyonu (Chrome/Edge kuruluysa ek indirme gerekmez)
+pyautogui
+playwright
+python-docx
+reportlab

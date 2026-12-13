@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SARI</title>
+<meta name="theme-color" content="#060504">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="assets/sari.png">
+<link rel="shortcut icon" href="assets/sari.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<div id="splash"><div class="spwrap"><div class="splogo"><img src="assets/logo.svg" alt=""><i class="spring r1"></i><i class="spring r2"></i></div><div class="sptxt">SARI</div><div class="spsub">başlatılıyor…</div></div></div>
+<div id="viewport">
+<div id="stage">
+
+  <!-- ═════════ ÜST ÇUBUK ═════════ -->
+  <header id="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/logo.svg" alt="">
+      <div class="brand-text">
+        <div class="brand-row"><span class="brand-name">SARI</span><span class="brand-ver">v3.0 PRO</span></div>
+        <div class="brand-sub">Kişisel Yapay Zekâ Asistanı</div>
+      </div>
+    </div>
+    <nav id="topnav">
+      <button class="tn" data-nav="home"    style="left:262px;width:89px"><i data-i="home"></i><span>Ana Ekran</span></button>
+      <button class="tn" data-nav="control" style="left:363px;width:116px"><i data-i="monitor"></i><span>Bilgisayar Kontrolü</span></button>
+      <button class="tn" data-nav="auto"    style="left:488px;width:103px"><i data-i="layers"></i><span>Otomasyon</span></button>
+      <button class="tn" data-nav="apps"    style="left:597px;width:101px"><i data-i="grid"></i><span>Uygulamalar</span></button>
+      <button class="tn" data-nav="files"   style="left:704px;width:118px"><i data-i="folder"></i><span>Dosya Yönetimi</span></button>
+      <button class="tn" data-nav="settings" style="left:830px;width:86px"><i data-i="gear"></i><span>Ayarlar</span></button>
+    </nav>
+    <div class="pill online" id="onlinePill"><span class="dot"></span><span id="onlineTxt">Çevrimiçi</span></div>
+  </header>
+
+  <!-- ═════════ SOL MENÜ ═════════ -->
+  <aside id="sidebar" class="panel">
+    <div class="profile">
+      <img src="assets/avatar.png" alt="">
+      <div><div class="pname">ERHAN YAMAN</div><div class="prole"><i data-i="crown"></i>Yönetici (Trusted)</div></div>
+    </div>
+    <ul id="sidemenu">
+      <li data-nav="home"><i data-i="dash"></i><span>Kontrol Merkezi</span></li>
+      <li data-nav="chat"><i data-i="chat"></i><span>Sohbet / Yapay Zekâ</span></li>
+      <li data-nav="voice"><i data-i="mic"></i><span>Sesli Asistan</span></li>
+      <li data-nav="monitor"><i data-i="trend"></i><span>Sistem İzleme</span></li>
+      <li data-nav="procs"><i data-i="apps"></i><span>Program Yönetimi</span></li>
+      <li data-nav="auto"><i data-i="playc"></i><span>Otomasyon Senaryoları</span></li>
+      <li data-nav="files"><i data-i="folder"></i><span>Dosya Yönetimi</span></li>
+      <li data-nav="net"><i data-i="globe"></i><span>İnternet &amp; Ağ</span></li>
+      <li data-nav="security"><i data-i="shield"></i><span>Güvenlik</span></li>
+      <li data-nav="plugins"><i data-i="puzzle"></i><span>Eklentiler / Modüller</span></li>
+      <li data-nav="about" class="about"><i data-i="info"></i><span>Hakkında</span></li>
+    </ul>
+    <div class="side-logo">
+      <img src="assets/logo.svg" alt="">
+      <div class="sl-t">SARI</div>
+      <div class="sl-s">Tasarım: ERHAN YAMAN</div>
+    </div>
+    <button id="btnExit" class="btn danger exitbtn" title="SARI'yı kapat"><i data-i="power"></i><span>Programı Kapat</span></button>
+  </aside>
+
+  <!-- ═════════ ANA EKRAN ═════════ -->
+  <section id="sysbox" class="panel home-only">
+    <div class="ptitle">SİSTEM DURUMU</div>
+    <div class="srow" style="top:40px"><i data-i="cpu"></i><div class="sl">CPU</div><div class="sv" id="vCpu">0%</div><div class="bar"><b id="bCpu" class="g"></b></div></div>
+    <div class="srow" style="top:80px"><i data-i="ram"></i><div class="sl">RAM</div><div class="sv" id="vRam">0%</div><div class="bar"><b id="bRam" class="b"></b></div></div>
+    <div class="srow" style="top:119px"><i data-i="disk"></i><div class="sl">DİSK (C:)</div><div class="sv" id="vDisk">0%</div><div class="bar"><b id="bDisk" class="o"></b></div></div>
+    <div class="srow" style="top:157px"><i data-i="gpu"></i><div class="sl">GPU</div><div class="sv" id="vGpu">—</div><div class="bar"><b id="bGpu" class="g"></b></div></div>
+    <div class="srow net" style="top:194px"><i data-i="wifi"></i><div class="sl">AĞ (internet)</div>
+      <div class="nets"><span class="dn"><i data-i="down"></i><span id="vDn">0 KB/s</span></span><span class="up"><i data-i="up"></i><span id="vUp">0 KB/s</span></span></div></div>
+  </section>
+
+  <section id="clockbox" class="panel home-only">
+    <div class="cdate"><i data-i="cal"></i><span id="vDate">—</span></div>
+    <div class="ctime" id="vTime">00:00<em>:00</em></div>
+    <div class="cdiv"></div>
+    <div class="cw"><div id="wFx"><b></b><b></b><b></b></div><i data-i="rain" id="wIcon"></i>
+      <div class="cwt"><div class="cwc" id="wCity">—</div><div class="cwd" id="wDesc">hava durumu alınıyor</div><div class="cwx" id="wExtra"></div></div>
+      <div class="cwtemp" id="wTemp">—</div><div class="cwchips" id="wChips"></div></div>
+  </section>
+
+  <section id="center" class="home-only">
+    <canvas id="waveCv" width="920" height="300"></canvas>
+    <canvas id="ringCv" width="880" height="780"></canvas>
+    <img id="robot" src="assets/robot.png" alt="SARI">
+    <div id="wordmark">SARI</div>
+    <div class="subtitle">Kişisel Yapay Zekâ Asistanı</div>
+    <div class="designer">Tasarım: <b>ERHAN YAMAN</b></div>
+
+    <button id="btnKbd" class="sidebtn" title="Klavye kontrolü (açık/kapalı)" style="left:27px"><i data-i="kbd"></i></button>
+    <canvas id="micL" class="mwave" width="152" height="60" style="left:84px"></canvas>
+    <button id="btnMic" title="Mikrofon aç / kapat"><span class="mring"></span><i data-i="mic"></i></button>
+    <canvas id="micR" class="mwave" width="160" height="60" style="left:244px"></canvas>
+    <button id="btnMouse" class="sidebtn" title="Fare kontrolü (açık/kapalı)" style="left:332px"><i data-i="mouse"></i></button>
+    <div id="stateTxt">Dinliyorum...</div>
+  </section>
+
+  <section id="cards" class="home-only">
+    <button class="qc" data-q="open"   style="left:202px"><i data-i="win"></i><span>Program Aç</span></button>
+    <button class="qc" data-q="game"   style="left:307px"><i data-i="game"></i><span>Oyun Başlat</span></button>
+    <button class="qc" data-q="find"   style="left:412px"><i data-i="search"></i><span>Dosya Bul</span></button>
+    <button class="qc" data-q="rec"    style="left:517px"><i data-i="rec"></i><span>Ekran Kaydı</span></button>
+    <button class="qc" data-q="auto"   style="left:622px"><i data-i="robot"></i><span>Otomasyon<br>Çalıştır</span></button>
+    <button class="qc" data-q="cmd"    style="left:727px"><i data-i="term"></i><span>Komut Çalıştır</span></button>
+  </section>
+
+  <!-- ═════════ SOHBET PANELİ ═════════ -->
+  <section id="chat" class="panel home-only chat-ok">
+    <div class="tabs">
+      <button class="tab on" data-tab="chat"><i data-i="chat"></i>Sohbet</button>
+      <button class="tab" data-tab="hist"><i data-i="hist"></i>Komut Geçmişi</button>
+      <button class="tab" data-tab="tasks"><i data-i="tasks"></i>Görevler</button>
+    </div>
+    <div id="tabChat" class="tabbody on"><div id="msgs" class="scroll"></div></div>
+    <div id="tabHist" class="tabbody"><div id="histList" class="scroll"></div></div>
+    <div id="tabTasks" class="tabbody"><div id="taskList" class="scroll"></div></div>
+    <div class="inrow">
+      <input id="msgIn" type="text" autocomplete="off" placeholder="Bir komut yazın veya konuşun..." spellcheck="false">
+      <button id="btnSend" title="Gönder"><i data-i="send"></i></button>
+    </div>
+    <div class="toolrow">
+      <button class="tbtn" id="btnAttach" title="Dosya veya görsel ekle (görselin aynısını yaparım)"><i data-i="clip"></i></button>
+      <button class="tbtn" id="btnShot" title="Ekranı analiz et"><i data-i="img"></i></button>
+      <button class="tbtn" id="btnWeb" title="İnternette ara (açık/kapalı)"><i data-i="globe"></i></button>
+      <span class="grow"></span>
+      <button class="tbtn mic" id="btnMic2" title="Mikrofon"><i data-i="mic"></i></button>
+    </div>
+    <input type="file" id="fileIn" hidden accept="image/*,.txt,.md,.py,.js,.json,.csv,.html,.css,.log,.cs,.java,.cpp,.c,.h,.go,.rs,.ts,.php,.xml,.yaml,.yml,.ini,.bat,.ps1">
+  </section>
+
+  <!-- ═════════ DİĞER GÖRÜNÜMLER ═════════ -->
+  <section id="pages"></section>
+
+  <!-- ═════════ DURUM ÇUBUĞU ═════════ -->
+  <footer id="statusbar" class="panel">
+    <div class="sys"><span class="dot g" id="sysDot"></span><span id="sysTxt">Sistem Hazır</span></div>
+    <button class="sp" id="spFull"  style="left:254px;width:137px"><i data-i="monitor"></i>Tam Kontrol: <b id="spFullV">AKTİF</b></button>
+    <button class="sp" id="spVoice" style="left:409px;width:137px"><i data-i="mic"></i>Sesli Mod: <b id="spVoiceV">AÇIK</b></button>
+    <button class="sp" id="spAuto"  style="left:566px;width:137px"><i data-i="layers"></i>Otomasyon: <b id="spAutoV">HAZIR</b></button>
+    <button class="sp" id="spApi"   style="left:721px;width:142px"><i data-i="spark"></i>Gemini API: <b id="spApiV">BAĞLANIYOR</b></button>
+    <div class="fps"><i data-i="signal"></i><span>FPS: <b id="vFps">0</b></span><span class="pg">Ping: <b id="vPing">—</b></span></div>
+  </footer>
+
+</div>
+</div>
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="pages.js"></script>
+<script src="qr.js"></script>
+<script src="onboard.js"></script>
+</body>
+</html>

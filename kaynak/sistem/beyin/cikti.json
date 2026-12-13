@@ -1,0 +1,84 @@
+[
+ {
+  "id": "890dd2897301",
+  "konu": "Belge hazırlama kuralı",
+  "icerik": "Belge istenince önce 1-2 tur kısa soru sor (kimler, tarih, yer, olay, plaka/adres); bilmediğini uydurma, uzun süre sorma. Eksikleri [.....] bırakıp belgeyi HEMEN üret (make_document, docx/pdf). Kaza tutanağı: tarih-saat, yer, araçlar/plakalar, sürücüler, olayın anlatımı, hasar, tanıklar, imza alanları. Savunma/dilekçe: muhatap makam, konu, olay özeti, talep, tarih, imza.",
+  "anahtar": [
+   "belge",
+   "tutanak",
+   "kaza",
+   "savunma",
+   "dilekce",
+   "rapor"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "f9e9f804a361",
+  "konu": "Görsel üretme kuralı",
+  "icerik": "Kullanıcı görsel isterse (make_image) kendi prompt'unu verdiyse AYNEN kullan. Prompt yoksa konu, stil, renk, kompozisyonu içeren ayrıntılı tarif yaz. Çıkan görsel isteğe uymuyorsa tarifi düzeltip yeniden üret; alakasız görseli kullanıcıya verme.",
+  "anahtar": [
+   "gorsel",
+   "resim",
+   "logo",
+   "poster",
+   "prompt"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "b2b500c4baaa",
+  "konu": "Sohbet çıktıları",
+  "icerik": "Görsel, belge ve ses dosyaları sohbette kart olarak görünür, İndir düğmesi vardır. Dosyalar Belgelerim\\\\SARI_Cikti altında Gorseller, Belgeler, Sesler klasörlerine kaydedilir.",
+  "anahtar": [
+   "indir",
+   "dosya",
+   "cikti",
+   "ses"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "048434ed6bf5",
+  "konu": "Oyun geliştirme akışı",
+  "icerik": "Oyun istenince: 1) tür/2D-3D/platform sor. 2) Motor: hızlı 2D = Python + pygame (pip install pygame; PyInstaller ile exe: pyinstaller --onefile --noconsole oyun.py). Orta/büyük = Godot 4 (açık kaynak, MIT; winget install GodotEngine.GodotEngine; komut satırı: godot --headless --path <proje> --export-release \"Windows Desktop\" oyun.exe; dışa aktarma şablonu gerekir). Android = Android Studio + Gradle (gradlew assembleDebug; SDK ve JDK gerekir, kurulum büyük, kullanıcıya haber ver). Unity yalnız kullanıcı ister ve hesabı varsa. 3) Hazır açık kaynak oyun/şablon: GitHub'da lisansı MIT/Apache/GPL olanı seç (git clone), lisans dosyasını koru, ismini ve kaynağı belirt. 4) Derle, çalıştır, hata varsa düzelt, ekranda çalıştığını doğrula. 5) Sonucu zip/exe olarak ver. Oyunun kendisi için görsel ÜRETME; sadece sprite/arka plan gerekirse make_image.",
+  "anahtar": [
+   "oyun",
+   "game",
+   "unity",
+   "godot",
+   "pygame",
+   "android",
+   "studio",
+   "derle"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "acc984691a11",
+  "konu": "Araba yarışı oyunu",
+  "icerik": "Araba yarışı (2D üstten görünüm) için pygame ile başla: yol kaydıran arka plan, oyuncu arabası (ok tuşları), rakip arabalar, çarpışma, skor, can. Arabaların sprite'ları gerekirse make_image ile (üstten görünüm, şeffaf arka plan, tek araba). Hazır açık kaynak alternatif: Godot demo/şablon araba yarışı projeleri (lisansı kontrol et).",
+  "anahtar": [
+   "araba",
+   "yaris",
+   "racing",
+   "car",
+   "oyun"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "7ab757b74e38",
+  "konu": "Kiralık ev/ilan arama",
+  "icerik": "sahibinden.com, hepsiemlak, emlakjet gibi sitelerde arama: filtreleri (il/ilçe, oda sayısı 1+1/2+1, fiyat) sırayla doldur, listeyi tara, ilgi çekenleri not al (adres/fiyat/m2/link). Çok sayfa taranacaksa ilerlemeyi aralıklarla sesli özetle ('şu ana kadar X ilan baktım, Y tanesi uygun'). Site yavaşlatma/doğrulama isterse buna saygı göster, zorlama. Çok uzarsa kullanıcıya nereye kadar geldiğini söyle, devam isteyip istemediğini sor.",
+  "anahtar": [
+   "kiralık",
+   "ev",
+   "emlak",
+   "sahibinden",
+   "ilan",
+   "daire"
+  ],
+  "kaynak": "ortak"
+ }
+]

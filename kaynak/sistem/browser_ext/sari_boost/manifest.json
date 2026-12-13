@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "SARI Hızlandırıcı",
+  "version": "1.0",
+  "description": "YouTube'da otomatik en yüksek kalite (HD/4K), reklam atlama ve hızlı sayfa yükleme. SARI tarayıcısı için.",
+  "content_scripts": [
+    {"matches": ["https://www.youtube.com/*", "https://m.youtube.com/*", "https://music.youtube.com/*"],
+     "js": ["youtube.js"], "css": ["youtube.css"], "run_at": "document_idle", "world": "MAIN"}
+  ]
+}

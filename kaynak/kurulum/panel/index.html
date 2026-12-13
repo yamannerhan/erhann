@@ -1,0 +1,73 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>SARI Yönetici</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0b0905;--card:#16120a;--line:#3a2f10;--gold:#ffc933;--tx:#f4e9c8;--dim:#a8997a;--ok:#6fdc8c;--bad:#ff7a7a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -120px,#2a2108,#0b0905);color:var(--tx);font:15px 'Segoe UI',system-ui,sans-serif;min-height:100vh}
+header{padding:16px 24px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#241b00;display:grid;place-items:center;font-weight:800;font-size:20px}
+header b{color:var(--gold);font-size:19px}header .sp{flex:1}.who{color:var(--ok);font-size:13px}
+main{padding:20px 24px;display:grid;gap:16px;max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}.card h2{margin:0 0 12px;font-size:16px;color:var(--gold)}
+label{display:block;color:var(--dim);font-size:12px;margin:8px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0905;color:var(--tx);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:150px}.row>.fit{flex:0 0 auto}
+button{padding:11px 18px;border-radius:10px;background:#2a2210;color:var(--tx);font-weight:600;cursor:pointer;border:1px solid var(--line);font-size:14px}
+button.g{background:var(--gold);color:#241b00;border:0}button.r{color:var(--bad)}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5}
+.step{display:flex;gap:14px;align-items:flex-start;margin:14px 0}.num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--gold);color:#241b00;font-weight:800;display:grid;place-items:center}
+.step p{margin:0 0 8px;color:var(--tx)}.step small{color:var(--dim)}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--dim);font-weight:600}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px}.active{background:#16361f;color:var(--ok)}.revoked{background:#3a1717;color:var(--bad)}
+#msg{position:sticky;bottom:12px;padding:12px 16px;border-radius:12px;background:#1d1809;border:1px solid var(--gold);display:none}
+.key{word-break:break-all;user-select:all;background:#0b0905;border:1px dashed var(--gold);padding:12px;border-radius:10px;margin-top:10px;font-family:Consolas,monospace;font-size:12px}
+.hid{display:none}details summary{cursor:pointer;color:var(--dim)}
+</style></head><body>
+<header><div class="logo">S</div><b>SARI Yönetici</b><div class="sp"></div><span class="who" id="who"></span></header>
+<main>
+
+<div class="card" id="connect">
+ <h2>GitHub'a bağlan (tek seferlik, 1 dakika)</h2>
+ <div class="step"><div class="num">1</div><div><p>Aşağıdaki düğmeye bas. GitHub sayfası tarayıcında açılır (giriş istenirse <b>erhanyaman.tr@gmail.com</b> hesabınla giriş yap).</p><button class="g" onclick="openPage()">GitHub sayfasını aç</button></div></div>
+ <div class="step"><div class="num">2</div><div><p>Açılan sayfanın <b>en altındaki yeşil “Generate token”</b> düğmesine bas. Çıkan <b>ghp_…</b> ile başlayan kodu <b>kopyala</b> (yanındaki kopyala simgesi).</p></div></div>
+ <div class="step"><div class="num">3</div><div style="flex:1"><p>Kodu buraya yapıştır:</p>
+  <div class="row"><input id="tok" type="password" placeholder="ghp_..." autocomplete="off"><button class="g fit" onclick="paste()">Panodan yapıştır ve bağlan</button></div>
+  <div class="row" style="margin-top:10px"><button class="g" onclick="connect()">Bağlan</button></div></div></div>
+ <small style="color:var(--dim)">Kod yalnızca bu bilgisayarda, Windows şifrelemesiyle saklanır. Depo ve klasör seçmen gerekmez.</small>
+</div>
+
+<div id="dash" class="hid">
+ <div class="card"><h2>Yeni lisans anahtarı</h2>
+  <div class="row"><div><label>Plan</label><select id="plan"><option value="gunluk">Günlük</option><option value="haftalik">Haftalık</option><option value="yillik">Yıllık</option><option value="sinirsiz">Sınırsız</option></select></div>
+  <div><label>Not (kime verildi)</label><input id="note"></div><button class="g fit" onclick="mk()">Anahtar üret</button></div>
+  <div id="newkey"></div></div>
+ <div class="card"><h2>Anahtarlar <span style="color:var(--dim);font-size:12px;font-weight:400">(doğrudan GitHub'dan okunur)</span></h2>
+  <table><thead><tr><th>ID</th><th>Plan</th><th>Not</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody id="keys"></tbody></table></div>
+ <div class="card"><h2>Yeni SARI sürümü yayınla</h2><div id="build" style="color:var(--dim);margin-bottom:10px"></div>
+  <button class="g" id="relBtn" onclick="release()">Sürümü GitHub'a yayınla</button> <button class="g" id="relBtn2" onclick="release(1)">Pakette gelen hazır sürümü yayınla</button></div>
+ <details class="card"><summary>Ayarlar</summary>
+  <div class="row"><div><label>GitHub deposu (kullanici/depo)</label><input id="repo"></div><div><label>SARI kurulu klasör</label><input id="sari"></div><button class="fit" onclick="saveCfg()">Kaydet</button><button class="fit r" onclick="disc()">Bağlantıyı kaldır</button></div></details>
+</div>
+<div id="msg"></div></main>
+<script>
+const T=new URLSearchParams(location.search).get('t');const H={'X-T':T,'Content-Type':'application/json'};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function call(p,b){const r=await fetch(p,{method:'POST',headers:H,body:JSON.stringify(b||{})});return r.json()}
+function say(m,ok){const e=$('msg');e.style.display='block';e.textContent=m;e.style.borderColor=ok===false?'var(--bad)':'var(--gold)';e.style.color=ok===false?'var(--bad)':'var(--tx)';clearTimeout(say.t);say.t=setTimeout(()=>e.style.display='none',ok===false?12000:6000)}
+async function act(p,b){say('Çalışıyor...');const r=await call(p,b);say(r.msg||'Tamam',r.ok);await load();return r}
+function openPage(){act('/api/openpage')}
+async function paste(){try{const t=await navigator.clipboard.readText();if(t){$('tok').value=t.trim();connect()}else say('Pano boş: önce GitHub\'daki kodu kopyala.',false)}catch(e){say('Panoya erişilemedi; kodu kutuya Ctrl+V ile yapıştır.',false)}}
+async function connect(){await act('/api/connect',{token:$('tok').value});$('tok').value=''}
+async function disc(){await act('/api/disconnect')}
+async function saveCfg(){await act('/api/config',{repo:$('repo').value,sari:$('sari').value})}
+async function mk(){say('Üretiliyor...');const r=await call('/api/key',{plan:$('plan').value,note:$('note').value});say(r.msg,r.ok);
+ $('newkey').innerHTML=r.ok?'<div class="key">'+esc(r.key)+'</div><div class="row" style="margin-top:8px"><button class="fit" onclick="navigator.clipboard.writeText(\''+r.key+'\');say(\'Kopyalandı\')">Kopyala</button></div>':'';load()}
+async function ka(id,a){if(a==='sil'&&!confirm('Bu anahtar silinsin mi?'))return;await act('/api/keyact',{id,act:a})}
+async function release(e){if(!confirm('Bu SARI sürümü GitHub\'da yayınlanacak. Devam?'))return;$('relBtn').disabled=true;$('relBtn2').disabled=true;await act('/api/release'+(e?'?emb=1':''));$('relBtn').disabled=false;$('relBtn2').disabled=false}
+async function load(){const r=await(await fetch('/api/state',{headers:H})).json();
+ $('connect').classList.toggle('hid',!!r.baglandi);$('dash').classList.toggle('hid',!r.baglandi);$('who').textContent=r.baglandi?'● GitHub: '+r.login+' · '+r.cfg.repo:'';
+ if(!r.baglandi)return;
+ if(document.activeElement.tagName!=='INPUT'){$('repo').value=r.cfg.repo||'';$('sari').value=r.cfg.sari||''}
+ $('keys').innerHTML=(r.keys||[]).map(k=>'<tr><td>'+esc(k.id)+'</td><td>'+esc(k.plan)+'</td><td>'+esc(k.note)+'</td><td><span class="tag '+esc(k.status)+'">'+(k.status=='active'?'aktif':'iptal')+'</span></td><td>'+esc(k.created||'')+'</td><td><button onclick="ka(\''+k.id+'\',\''+(k.status=='active'?'iptal':'ac')+'\')">'+(k.status=='active'?'İptal et':'Aç')+'</button> <button class="r" onclick="ka(\''+k.id+'\',\'sil\')">Sil</button></td></tr>').join('')||'<tr><td colspan=6 style="color:var(--dim)">Henüz anahtar yok.</td></tr>';
+ $('build').textContent=r.sariVar?'Yayınlanacak SARI sürümü: '+r.build:'SARI klasörü bulunamadı; Ayarlar\'dan doğru klasörü yaz.';
+ if(r.hata)say(r.hata,false)}
+load();setInterval(()=>fetch('/api/ping',{method:'POST',headers:H}),5000);fetch('/api/ping',{method:'POST',headers:H});
+</script></body></html>

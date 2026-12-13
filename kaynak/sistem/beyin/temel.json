@@ -1,0 +1,52 @@
+[
+ {
+  "id": "ab91010760b0",
+  "konu": "YouTube ses ve oynatma",
+  "icerik": "YouTube'da ses: videoya tıkla ya da media_control ile uygulama/tarayıcı sesini ayarla. Klavye: k = oynat/duraklat, m = sessiz, f = tam ekran, ↑/↓ = ses, j/l = 10 sn geri/ileri, c = altyazı. Tam ekran için önce video odağını al (tıkla), sonra f.",
+  "anahtar": [
+   "youtube",
+   "ses",
+   "tam ekran",
+   "kisayol"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "690989139e75",
+  "konu": "WhatsApp mesaj gönderme",
+  "icerik": "WhatsApp Web (web.whatsapp.com) veya masaüstü uygulaması: arama kutusuna kişi adı/numara yaz, sohbeti aç, mesaj alanına yaz, Enter. Göndermeden önce kullanıcıdan onay al (kişisel ileti). Numara ile: wa.me/<ulke kodlu numara>. Dosya için ataç simgesi.",
+  "anahtar": [
+   "whatsapp",
+   "mesaj",
+   "numara"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "d20bc7256751",
+  "konu": "Office belge hazırlama",
+  "icerik": "Word/PDF/PowerPoint: önce içeriği ve biçimi (yazı tipi, kenar boşluğu, başlık, logo) kullanıcıyla netleştir, taslağı göster, sonra dosyayı üret. Tutanak/dilekçe/savunma için resmi dil ve numaralı maddeler. Resimli belgede görseller konuya uygun olmalı; üretince tek tek kontrol et.",
+  "anahtar": [
+   "word",
+   "pdf",
+   "belge",
+   "tutanak",
+   "dilekce",
+   "savunma",
+   "powerpoint"
+  ],
+  "kaynak": "ortak"
+ },
+ {
+  "id": "e0798859a486",
+  "konu": "Fiyat ve haber takibi",
+  "icerik": "Takip: kullanıcıdan site ve ürün/anahtar kelime al, schedule ile zamanlı iş kur, değişimde sesli ve ekrandan haber ver. Captcha/giriş duvarını aşmaya çalışma; dürüstçe söyle.",
+  "anahtar": [
+   "indirim",
+   "fiyat",
+   "takip",
+   "haber"
+  ],
+  "kaynak": "ortak"
+ }
+]

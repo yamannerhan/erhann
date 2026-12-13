@@ -1,0 +1,380 @@
+SARI — Kişisel Yapay Zekâ Asistanı
+Tasarım ve geliştirme: ERHAN YAMAN
+====================================================
+
+BAŞLATMA
+  RUN.bat (veya BASLAT.bat) dosyasına çift tıkla. İlk açılışta kurulumu kendisi yapar.
+  İlk açılışta ekrana Gemini API anahtarını gir. (İstersen .env.example dosyasını .env
+  olarak kopyalayıp GEMINI_API_KEY satırına da yazabilirsin.)
+
+NELER YAPAR
+  • Sesli ve yazılı konuşma (Gemini Live) — Türkçe
+  • Bilgisayarı kullanır: fare, klavye, pencereler, dosyalar, PowerShell, tarayıcı
+  • Kodlama: tüm dosyaları yazar, çalıştırır, hataları düzeltir, projeyi ZIP olarak
+    MASAÜSTÜNE bırakır; "GitHub'a yükle" dersen GitHub'a yükler (varsayılan: özel depo)
+  • Takvim, hatırlatıcı, hava durumu, WhatsApp, müzik, ekran/kamera analizi
+  • Yaptığı işleri hatırlar (sistem/memory/ klasörü)
+
+YENİ ARAYÜZ (v3.0 PRO)
+  Siyah/altın tema, Türkçe, 1600x900 ve 1920x1080'de düzen bozulmadan ölçeklenir (pencereyi
+  yeniden boyutlandırabilirsin). Ana ekranın altı kart + mikrofon + klavye/fare düğmeleri,
+  sol menü (11 sayfa) ve üst menü (6 sayfa) gerçek verilerle çalışır:
+  Bilgisayar Kontrolü, Otomasyon Senaryoları, Uygulamalar (öğrenilen programlar), Dosya Yönetimi,
+  Sistem İzleme, Program Yönetimi, İnternet & Ağ, Güvenlik (denetim kaydı), Eklentiler, Ayarlar.
+  Eski Tk arayüzüne dönmek için:  SARI_UI=tk  ortam değişkeni.
+
+HIZ / SES / ÇOKLU GÖREV (build 2026.12.13-3)
+  • Fare: pyautogui yerine doğrudan Windows girdisi (SendInput). Saniyede 144 kare, en çok ~0.22 sn'lik akıcı
+    hareket; tıklama, sürükleme, tekerlek, kısayol ve yazı (Türkçe karakterler dahil, panosuz) aynı yolla.
+    Bu bozulursa kendiliğinden eski yönteme döner. Ayar: mouse_fps (config/sari_settings.json).
+  • Ses: hızlı algılama ayarı önceden hiç uygulanmıyordu (hata); şimdi uygulanıyor. Zayıf mikrofon otomatik
+    yükseltilir. SARI konuşurken sen konuşursan ANINDA susar ve seni dinler (barge-in). Ayar: Ayarlar'dan
+    veya barge_in. Hoparlörden kendi sesi mikrofona karışıyorsa KULAKLIK önerilir.
+  • Çoklu görev: aynı anda en fazla 3 arka plan görevi (örn. yazılım yazarken müzik). Fare/klavye sırayla
+    paylaşılır; dosya/komut işleri gerçekten paralel çalışır. "Dur" hepsini durdurur.
+  • Gizli mod: pencere gizliyken SARI kapanmaz, mikrofon ve görevler çalışmaya devam eder; görev bitince
+    pencere kendiliğinden geri gelmez.
+  • Arayüz: Windows'un kendi küçült/büyüt/kapat düğmeleri tek takım olarak bırakıldı (çift düğme ve
+    üst üste "PRO" yazıları kaldırıldı). SARI kendi arayüzünü değiştirebilir: "hava durumunu İzmir yap",
+    "arayüzü mavi yap"; daha kapsamlı değişiklikler ayrı bir katmana yazılır (orijinal dosyalar bozulmaz),
+    JavaScript hatası olursa 90 sn içinde otomatik geri alınır. Elle sıfırlamak için data/ui_custom klasörünü
+    silmek veya SARI_UI_SAFE=1 ile başlatmak yeter.
+  • Zaman aşımı: Gemini istekleri takılırsa 75 sn'de kesilip yeniden denenir; görsel sorularda "düşünme" kapalı.
+
+GÖRSEL İNSAN GİBİ KONTROL (build 2026.12.13-2)
+  • Sekme: adresler artık AÇIK tarayıcı sekmesinde açılır (Ctrl+L ile gezinir); her seferinde yeni
+    sekme/pencere açmaz. Yeni sekme yalnızca istenirse. Ayarlar: Bilgisayar Kontrolü > "Açık sekmeyi kullan".
+  • Ekranı görerek çalışır: bir ögeyi tarifle bulur (Gemini görüntü analizi), kutusunu işaretler, merkezine
+    tıklar. Küçük simgelerde ikinci kez yakınlaşıp tekrar bakar. Bulamazsa tıklamaz ve bunu söyler.
+  • YouTube: "sesi kapat/aç, duraklat/oynat, tam ekran, sonraki, altyazı, reklamı atla" -> fareyle kontrol
+    çubuğunu açar (videoya TIKLAMAZ, çünkü video durur), düğmeyi görerek tıklar, sonucu ekranda DOĞRULAR;
+    olmazsa klavye kısayoluna geçer; yine olmazsa "doğrulanamadı" der.
+  • Sürükleme (tarifle kaynak ve hedef), kaydırarak arama, bekleme (indirme/yükleme bitti mi), ekranı okuma,
+    yakınlaştırma, dosya seçme penceresine yol yazma (yükleme), tarayıcı sekme/geri/yenile/indirilenler.
+  • Öğrenme: her görevin işe yarayan adımları (şifre/metin içerikleri GİZLENEREK) ve başarısız olanlar
+    kaydedilir; benzer görevde ajana "öğrenilen yöntem" olarak verilir. Bilmediği bir şeyi önce internette
+    araştırır. Liste: Bilgisayar Kontrolü sayfasının altı.
+  • Güvenlik: ödeme/satın alma/para gönderme/hesap silme dokunuşları Tam Kontrol açıkken bile sorulur;
+    şifre ve doğrulama kodunu SARI yazmaz; gizli anahtar/çerez dosyaları siteye yüklenmez.
+  • Sınır: Gmail/sosyal medyada insan gibi çalışması modelin ekranı doğru okumasına bağlıdır; her adım
+    ekranla doğrulanır, ama hatasız olduğu garanti edilemez. Yönetici penceresine yalnızca SARI yönetici
+    çalışıyorsa girdi gönderilebilir.
+
+YENİ YETENEKLER
+  • Tam Kontrol: sıradan işleri sormadan yapar. Güvenlik ayarı, şifre/ödeme, silme, kapatma,
+    yönetici (UAC) ve üzerine yazma HER ZAMAN sorulur. Alt çubuktaki "Tam Kontrol" düğmesiyle kapatılır.
+  • Klavye / fare düğmeleri: kapatırsan SARI tuş basamaz / tıklayamaz.
+  • Gizli mod: "kendini gizle" de veya Ayarlar'dan aç; arka planda dinlemeye devam eder.
+    Geri getirmek: Ctrl+Alt+F11 veya "göster".
+  • Temizlik: "bilgisayarı temizle" → geçici dosyalar, tarayıcı önbelleği, Prefetch, hata raporları,
+    Geri Dönüşüm taranır (boyut raporlanır) ve temizlenir. Yalnızca güvenli bir beyaz liste silinir.
+  • Performans: Yüksek Performans güç planı + Oyun Modu (geri alınabilir).
+  • Kayıt defteri: otomatik .reg yedeği alınır; güvenlik anahtarları engelli.
+  • Kodlama: "hesap makinesi yap" artık şık ARAYÜZLÜ uygulama üretir (düz CMD değil); Visual Studio /
+    VS Code yoksa resmi winget kaynağından kurar ve açar; her programlama dilini kullanır.
+  • YouTube: arama kutusuna tıklamak yerine sonuç adresini doğrudan açar.
+  • Öğrenme: açtığın programlar hatırlanır (Uygulamalar sayfası, hafıza).
+  • Ses: konuşma sonu algılama hızlandırıldı (~0,35 sn) ve daha küçük ses parçaları.
+
+ÖRNEK KOMUTLAR
+  "SARI, Not Defteri'ni aç ve 'Merhaba dünya' yaz."
+  "Bana Python ile hesap makinesi yap, test et, masaüstüne ZIP olarak bırak."
+  "Bu projeyi GitHub'a yükle."
+  "Masaüstündeki gereksiz dosyaları bul, silmeden önce bana sor."
+
+GÜVENLİK
+  Silme, program kurma, sistem ayarı, şifre/ödeme gibi işlerde ekranda Evet/Hayır penceresi çıkar.
+  Disk biçimlendirme gibi işler hiçbir şekilde yapılmaz.
+  ACİL DURDURMA:  "dur" demek  /  arayüze "dur" yazmak  /  Ctrl+Alt+F12  /  Güvenlik sayfasındaki
+                  kırmızı düğme  /  fareyi ekranın sol-üst köşesine götürmek.
+  Yönetici (UAC) penceresine fare/klavye gönderilemez: gerekirse Ayarlar → "Yönetici olarak yeniden başlat".
+
+SORUN GİDERME
+  RUN.bat --agent-selftest   → bilgisayar kontrol motoru tanısı (rapor yazar)
+  TESHIS.bat                 → genel kurulum tanısı
+
+════════════════════════════════════════════════════════════
+YAPI 2026.12.13-4  (bu turda yapilanlar)
+════════════════════════════════════════════════════════════
+KURULUM / DENETIM MASASI
+  • SARI_KURULUM.bat'a cift tikla → %LOCALAPPDATA%\Programs\SARI klasorune kurar, Baslat Menusu + Masaustu
+    kisayolu (SARI logosu ile) olusturur ve Denetim Masasi > Programlar ve Ozellikler'e (Ayarlar > Uygulamalar)
+    "SARI" kaydi ekler. Yonetici izni gerekmez. Kaldirmak icin oradan "Kaldir" (ayarlari saklama sorusu sorar).
+  • Istersen kurulum\SARI.iss dosyasini Inno Setup ile derleyip tek dosyalik SARI_Setup.exe uretebilirsin.
+ARAYUZ
+  • Yeni SARI logosu (altin "S" + kıvılcim): arayuz, pencere/gorev cubugu simgesi, kisayollar, kurulum kaydi.
+  • Ust yazilar/hava durumu cakismasi giderildi (yazi kutuya sigana kadar kuculur), hava aciklamasi Turkce.
+  • Siyah kenarlar kaldirildi (sahne pencereyle ayni zeminde, cerceve/yuvarlak kose yok).
+  • Pencere baslik cubugu koyu/altin boyanir (Windows 11'de kirmizi vurgu yerine). Windows 10'da sistem rengi kalabilir.
+  • Sohbet yazisinda "Pyt hon / mak ro" gibi parcalanma duzeltildi.
+CIP TAK (SES)
+  • Sesli Asistan ve Ayarlar sayfalarinda "Cip Tak": bir cipe tikla → oturum yeni sesle hemen yeniden kurulur
+    ve SARI yeni sesiyle kisa bir selam verir. Kalem simgesiyle cipin ADI istedigin zaman degisir
+    ("sicak sesin adini Elif yap" diye de soyleyebilirsin).
+  • Yeni varsayilan "Juniper" cipi: Gemini "Sulafat" sesi + sicak/samimi/dogal konusma stili talimati.
+    (ChatGPT'nin Juniper'inin birebiri degildir; Gemini'nin sunduklarindan en yakin karakter.)
+FARE YANINDA SARI ROZETI
+  • SARI calisirken/konusurken/fareyi kullanirken imlecin yaninda "SARI Yapay Zeka" rozeti gezer
+    (Kontrol sayfasindan kapatilabilir). Ekran goruntusune girmez, tiklamayi engellemez.
+AKICILIK
+  • GPU okumasi seyreltildi (PowerShell sureci 3 sn yerine 20 sn), animasyonlar bostayken ~25 fps, pencere gizliyken durur,
+    parlama azaltildi, Edge icin GPU rasterization bayraklari eklendi.
+DURUST NOT: Windows'a ozgu parcalar (baslik cubugu rengi, fare rozeti, kurulum kaydi, anlik ses degisimi) bu ortamda
+Windows olmadigi icin canli denenemedi; mantik testleri gecti. Sorun olursa TESHIS.bat ciktisini gonder.
+
+════════════════════════════════════════════════════════════
+YAPI 2026.12.13-5  (bu turda yapilanlar)
+════════════════════════════════════════════════════════════
+  • KURULUM: SARI_KURULUM.bat artik TAMAMEN TURKCE bir kurulum SIHIRBAZI acar (Hos geldiniz → klasor/secenekler →
+    kuruluyor → bitti). Masaustu/Baslat kisayollari SARI logosuyla yapilir, eski simgeli kisayol silinip yenilenir,
+    Windows simge onbellegi tazelenir. Denetim Masasi > Programlar ve Ozellikler'de "SARI" gorunur ve oradan kaldirilir.
+  • TAM YETKI (Ayarlar ve Bilgisayar Kontrolu): acinca silme/uzerine yazma/kurulum gibi ONAY isteyen her sey sormadan
+    yapilir (acarken bir kez uyarir). Diski bicimlendirme gibi geri donusu olmayan sistem islemleri yine ENGELLI kalir;
+    hepsi denetim kaydina yazilir; acil durdurma Ctrl+Alt+F12.
+  • Sayfalarda KAYDIRMA CUBUGU eklendi (Ayarlar vb. artik asagi kayiyor).
+  • BAGLANTI KOPMASI: arayuz-sunucu baglantisi koparsa otomatik ve kendiliginden yeniden kurulur; sunucu kuyrugu buyutuldu;
+    Edge'in arka planda sekmeyi uyutmasi kapatildi.
+  • KODLAMA: makro / otomasyon / tek kisilik trainer / egitim simulatoru isteklerini reddetme ve yarim birakma kurali; dosyalar
+    eksiksiz yazilir ve calistirilip dogrulanir. (Baskasina zarar veren/cevrimici anti-cheat atlatan hile ve zararli yazilim
+    yine yapilmaz; yerine mesru alternatif yapilir.)
+  • YOUTUBE SES: "sesi KIS" artik sessize almaz; ses cubugunu gorup istenen yuzdeye tiklar (volume_down/up/volume_30),
+    yontemi hafizaya (ogrenilen yontemler) yazar. "sesi kapat" yine mute.
+  • KONUM: Hava durumu bilgisayarin gercek konumunu (Windows Konum Servisi) kullanir; sehir otomatik bulunur.
+    Ayarlar > Izinler: Konum / Mikrofon / Kamera / Bildirim durumu + "Tum izinleri iste". Ilk acilista SARI izin ister.
+    NOT: Windows izinlerini yalnizca kullanici verebilir; SARI ilgili Windows sayfasini acar, anahtari ACMAN yeterli.
+
+════════════════════════════════════════════════════════════
+YAPI 2026.12.13-6
+════════════════════════════════════════════════════════════
+  • TEK DOSYA KURULUM: SARI_Kurulum.bat (icinde tum program + animasyonlu Turkce sihirbaz). Cift tikla, baska klasor/dosya gerekmez.
+    (Kendin uretmek istersen: python kurulum/yap_setup.py)
+  • BAGLANTI: Gemini Live oturumu ~15 dk'da sunucu tarafindan kapanir; artik oturum yenileme (resumption) + GoAway ile
+    kesintisiz yeniden baglanir, sohbet baglami korunur.
+  • SARI'NIN KENDI TARAYICISI: web_* araclari (web_open, web_look, web_click, web_type, web_media, web_scroll, web_tabs,
+    web_youtube, web_extension). Kendi profilli Edge/Chrome penceresi acar ve sayfayi DOM ile dogrudan okur/kontrol eder
+    (ekrana bakmaktan cok daha hizli). Videoda ses kis/kapat/durdur/ileri sar sayfadan dogrulanir. Sifre alanina yazmaz,
+    odeme/silme/eklenti kurulumu onay ister. Ayarlar'dan kapatilabilir ("SARI'nin kendi tarayicisi").
+  • MASAUSTU SIMGESI: kurulum yeni simge dosya adi kullanir, eski SARI/JARVIS/ERHAN kisayollarini siler, simge onbellegini tazeler.
+
+════════════════════════════════════════════════════════════
+YAPI 2026.12.13-7
+════════════════════════════════════════════════════════════
+  • MASAUSTU SIMGESI KOK NEDEN: BASLAT her acilista make_shortcut.py ile kisayolu ESKI (turkuaz) simgeyle yeniden yaziyordu.
+    Artik yeni altin "S" logosu (SARI_2026.ico) kullaniliyor; ilk acilista masaustu kisayolu da yenilenir.
+  • YOUTUBE: ayni videoyu iki kez acma ve "baska ac" deyince ayni videoyu acma hatasi duzeltildi (son acilanlar hatirlanir, atlanir).
+  • Yeni gelistirici/medya araclari (install_dev_tool): Unity Hub, Unreal, Godot, Blender, Inno Setup (setup exe), NSIS, ffmpeg,
+    DaVinci, Kdenlive, OBS, GIMP, Inkscape, Audacity, VLC, Postman, Docker, Flutter, Kotlin, IntelliJ, Sublime, Notepad++.
+  • Eklenti sayfalari (chrome://extensions) artik okunabilir/tiklanabilir (shadow DOM taranir); kurma/kaldirma onay ister.
+
+════════════════════════════════════════════════════════════
+YAPI 2026.12.13-8  — "TUM EKRANI GOR"
+════════════════════════════════════════════════════════════
+  • COK MONITOR: SARI artik yalnizca ana monitoru degil, uzerinde calistigin (on plandaki pencerenin) monitoru gorur ve
+    fareyi tum monitorlerde (negatif koordinatlar dahil) gezdirir. Ayar: screen_scope = active | primary | all.
+  • see_windows: acik TUM pencereler (program, baslik, monitor, on planda/simge durumunda, YANIT VERMIYOR, UYARI/HATA/ONAY penceresi,
+    YONETICI yetkisinde mi). Bu liste ajanin her adiminda otomatik gorulur → hata/uyari pencerelerini fark eder.
+  • look_at_window: pencereyi DOGRUDAN yakalar (baska pencerenin arkasinda olsa da; Visual Studio, Unity, Android Studio, oyunlar) ve yorumlar.
+  • screenshot_all: tum monitorlerin tek goruntusu.
+  • Yonetici yetkisinde calisan programlar (orn. Visual Studio "yonetici olarak calistir") SARI normal calisirken tiklama/yazmayi
+    ENGELLER (Windows UIPI). SARI bunu artik tespit eder; "SARI'yi yonetici olarak yeniden baslat" der / restart_as_admin ile yapar.
+  • Tam ekran (exclusive) DirectX oyunlari yakalanamaz (siyah): oyunu pencereli/cercevesiz modda ac.
+
+══════════════════════════════════════════════
+YAPI 2026.12.13-9  — TEMA, GIZLE/GOSTER, S ROZETI, CMD YOK
+══════════════════════════════════════════════
+  • CMD PENCERESI ARTIK ACILMAZ: kisayollar gizli PowerShell ile BASLAT.ps1 calistirir (VBScript kullanilmaz; yeni Windows surumlerinde kaldirilmis olabilir). Ilk kurulumda
+    (sanal ortam yokken) ilerleme gorunsun diye pencere acik kalir. Hata ayiklamak icin BASLAT.bat'a cift tikla (konsol gorunur) ya da SARI_KONSOL=1.
+  • FARE ROZETI: imlece bagli kucuk altin "S" (Ayarlar'dan acilip kapanir). SARI acikken hep gorunur, gorevde halka atar.
+    Ekran goruntusune de girer; SARI imlecin yerini (rozetin sol-ust kosesi = imlec ucu) gorerek tiklama/takibi daha iyi yapar.
+  • KONUM IZNI: ilk acilista YALNIZCA konum istenir (mikrofon/kamera/bildirim sayfalari acilmaz). Hangi anahtarlarin acilacagi anlatilir;
+    izin vermezsen sehir IP'den tahmin edilir. "Tum izinleri iste" dugmesi Ayarlar'da duruyor.
+  • TEMA PAKETI (Ayarlar > Gorunum ve Tema): Altin, Safir, Zumrut, Yakut, Ametist, Gun batimi, Okyanus, Neon, Cam, Minimal.
+    Sesle: "neon temasina gec", "cam tema", "arayuzu mavi yap".
+  • GOSTER/GIZLE: sistem durumu, saat, hava, avatar, baslik, mikrofon cubugu, hizli kartlar, sohbet, sol menu, profil, ust sekmeler, logo,
+    cevrimici, durum cubugu, FPS — her biri ayri. Elle (onay kutulari) veya sesle: "sohbeti gizle", "hava durumunu goster", "hepsini goster".
+  • Gercek Windows'ta DOGRULANMADI: CMD gizleme (wscript/pythonw), S rozeti, konum sayfasi akisi. Tema/gizleme arayuzu tarayicida denendi.
+
+══════════════════════════════════════════════
+YAPI 2026.12.13-10  — ACILIS DUZELTMESI + TASARIM-ONCE URETIM
+══════════════════════════════════════════════
+  • ACILMAMA: -9'daki SARI.vbs yolu kaldirildi (Windows'ta VBScript calismayabiliyor). Kisayol artik gizli PowerShell ile BASLAT.ps1'i calistirir;
+    ilk kurulumda gorunur pencere acilir; SARI 12 sn icinde hatayla kapanirsa hata mesaji GORUNUR konsolda gosterilir (sessiz kapanma yok).
+  • TASARIM-ONCE: yeni uygulama/site/arayuz isteginde SARI once plan + gorsel taslak (HTML/PNG, design_preview) uretir, onayini sorar (ask_user),
+    onaydan sonra taslagi hedef dilde (Python, C#, Kotlin, Unity, web...) BIREBIR uygular ve sonucu taslakla karsilastirir. Oneriler sunar.
+  • PROJE YOLU / DUZELTME: project_list (tam yollar), project_show (agac + Gezgin'de ac); mevcut projeyi okuyup hata ayiklama/duzeltme akisi.
+  • Gercek Windows'ta DOGRULANMADI: gizli baslatma ve hata konsolu akisi.
+
+══════════════════════════════════════════════
+YAPI 2026.12.13-11  — GORSEL TASARIM SOHBETTE + KURULUM SIHIRBAZI HER SEYI YAPAR
+══════════════════════════════════════════════
+  • TASARIM GORSELI: yeni uygulama/site isteginde SARI once Gemini ile tasarim GORSELI uretir ve SOHBETTE gosterir (tikla = buyut).
+    "uygula" dersen onayli gorseli birebir kodlar (her dilde), "sunu degistir" dersen gorseli revize eder. API anahtarin zaten girili ise ek ayar yok.
+    Gorsel uretilemezse (kota/model) HTML taslaga duser; hata aciklamasi yazilir.
+  • KURULUM SIHIRBAZI: Python (gerekirse winget ile), sanal ortam ve tum paketler artik SIHIRBAZIN ICINDE, hic CMD penceresi acmadan kurulur;
+    ilerleme cubugunda gorunur. Sihirbaz Gemini API anahtarini sorar (bos birakilabilir). Kurulum bitince SARI dogrudan acilir.
+  • Gercek Windows'ta DOGRULANMADI: sihirbazdaki Python/pip adimlari, Gemini gorsel modeli erisimi (hesabina bagli).
+
+══════════════════════════════════════════════
+YAPI 2026.12.13-12  — GERCEK FPS/HZ/PING, SISTEM BILGISI, SISTEM AYARLARI, GORSELIN AYNISI
+══════════════════════════════════════════════
+  • ALT CUBUK: "FPS: 165 / 165 Hz" = arayuzun gercek cizim hizi / monitorunun gercek yenileme hizi (Windows'tan okunur). Ping = Gemini sunucusuna gercek gecikme.
+  • HAKKINDA > SISTEM BILGILERI: anakart (uretici/model), BIOS, islemci, RAM (modul modul marka, parca no, DDR tipi, MHz), ekran karti + surucu,
+    monitor (ad, cozunurluk, Hz), diskler, Windows surumu. "Yenile" ile tazelenir. (VRAM 4 GB ustu kartlarda Windows'un sinirindan eksik gorunebilir.)
+  • SISTEM AYARLARI (sesle/yazıyla): "Edge'i kaldir", "Defender'i kapat", "Windows Update'i kapat", "SmartScreen'i kaldir", OneDrive, Copilot,
+    telemetri, widgets, Bing aramasi, hizli baslatma + hepsi icin "geri ac". Program kaldirma: uninstall_app (winget).
+    Her islem AYRINTILI ONAY ister (Tam Yetki'de bile), UAC acar, geri yukleme noktasi dener, sonucu dogrular, denetim kaydina yazar.
+    Windows'un kendi korumalari asilmaz: Defender "Kurcalama Korumasi" aciksa once onu kendin kapatirsin; Edge bazi Windows surumlerinde kaldirilamaz.
+  • GORSELIN AYNISI: sohbete gorsel ekle (ataç dugmesi veya Ctrl+V ile yapistir) → SARI gorseli acar ve ayni tasarimi yapar.
+  • Gercek Windows'ta DOGRULANMADI: tum sistem_tweak adimlari, donanim bilgisi sorgulari.
+
+══════════════════════════════════════════════
+YAPI 2026.12.13-13  — KURULUM HATASI, API ANAHTARI DOGRULAMA, ROZET, SUREKLI EKRAN, BILGISAYAR BAKIMI
+══════════════════════════════════════════════
+  • KURULUM "Paketler kurulamadi": buyuk ihtimalle PyAudio'nun hazir paketi Python 3.13+ icin yok. Sihirbaz artik Python 3.12/3.11'i tercih eder
+    (yoksa winget ile 3.12 kurar), 3.13+ ile yapilmis eski sanal ortami yeniler, toplu kurulum olmazsa paketleri TEK TEK dener ve hata ekraninda
+    HANGI paketin ve neden kurulamadigini yazar. Gercek Windows'ta DOGRULANMADI; yine olursa hata ekranindaki satirlari gonder.
+  • API ANAHTARI: sihirbaz ve uygulama anahtari Google'a sorarak DOGRULAR; reddedilirse kaydetmez, internet yoksa sorar.
+  • S ROZETI: ekranin sol ustunde takili kalma hatasi giderildi (baslangicta gizli, imlece gore konumlanir, sag-alt).
+  • TARAYICI: SARI'nin tarayicisi acilirken/yeni sekmede/sekme degistirirken artik ODAGI CALMAZ ve on plana gelmez ("goster" demedikce).
+  • SUREKLI EKRAN IZLEME: ekran arka planda saniyede ~60 kare (ayar: screen_watch_fps; 0 = alabildigi en yuksek) yakalanir, son kare bellekte hazirdir
+    (screenshot milisaniyede doner); acilan/kapanan/one gelen pencereler saatiyle kaydedilir ("ne actim?" → screen_activity). Kare diske yazilmaz.
+    Not: yuksek hiz islemciyi yorar; oyun oynarken dusurmek icin screen_watch_fps'i 15-30 yap.
+  • BILGISAYAR BAKIMI (pc_care): eksik/hatali surucu tespiti ve Windows Update'ten surucu kurma, sfc+DISM onarimi, VC++/DirectX/.NET resmi paketleri,
+    eksik DLL icin dogru resmi paketi bulma (DLL dosyasi dis sitelerden INDIRILMEZ), Defender virus taramasi (hizli/tam/klasor), tanim guncelleme, disk sagligi.
+
+YAPI 2026.12.13-14: Kurulum sihirbazi "Paketler kurulamadi" (ayrinti bos) hatasi: cikis kodu okunamiyordu ve gercekte kurulan paketler basarisiz sanildi.
+  Adimlar artik gizli cmd uzerinden calisir (cikti dosyaya, cikis kodu guvenilir); basari ayrica "import" denetimiyle teyit edilir; hata olursa ayrinti gosterilir.
+
+YAPI 2026.12.13-15: ACILMAMA TESHISI + SESLI KURULUM
+  • Kurulum sihirbazi Turkce ses ile anlatir (Windows'ta Turkce ses yuklu ise; "Sesli anlatim" kutusuyla kapatilir): hos geldin, adimlar, API anahtari
+    dogrulama sonucu (basarili/basarisiz), kurulum bitti/basarisiz, "ERHAN YAMAN tarafindan uretildim".
+  • SARI acilmazsa: artik sessiz kalmaz. 15 sn icinde kapanirsa hata penceresi acilir (hata metni + kayit yolu). Kayit: %LOCALAPPDATA%\SARI\sari_log.txt ve %TEMP%\sari_acilis_hata.txt.
+  • Onceki ornek gorunmez/takili kaldiysa (tek ornek kilidi) yeni acilista otomatik temizlenir.
+
+=== Build -16 ===
+- Duzeltme: "SARI acilamadi - The argument is null or empty (Satir 194)". Baslatici artik
+  System.Diagnostics.Process ile bos arguman gondermeden aciliyor; hata olursa log gosterilir.
+- Duzeltme: Kurulum sihirbazi sesi. Turkce ses yuklu degilse Windows'un varsayilan sesi kullanilir
+  ve onay kutusunda bu belirtilir.
+
+=== Build -17 ===
+- Ilk acilis OGRETICISI: sesli (Gemini dogal Turkce kadin sesi "Aoede"), "Atla" ve "Ogreticiyi atla" dugmeleri.
+  Adimlar: hos geldin patron -> seni tanıyayim (ad, soyad, yas, hitap) -> Gmail bagla -> konum -> neler yapabilirim -> hazirim.
+  Ayarlar > Hesaplar ve Profil'den tekrar acilir. Not: ChatGPT'deki "Julie" sesi kullanilamaz; Gemini'nin Turkce konusan sesi kullanilir.
+- Gmail (IMAP/SMTP + Google UYGULAMA SIFRESI): gelen/spam/cop kutusu listeleme-okuma, mail gonderme, silme (Cope tasir, her zaman sorar),
+  dogrulama kodu/onay baglantisi bulma (hesap acma). Sifre Windows DPAPI ile sifrelenir; sohbete/modele gitmez.
+- Zamanli isler: "saat 15:00'te su gruba mesaj at", hatirlatma, "her 30 sn mail kontrol et, yeni mail gelince haber ver" (en az 15 sn).
+  SARI kapaliyken calismaz.
+- Ayni anda 10 gorev; ust sol seritte calisan gorevler is turune gore renkli gorunur ve arayuz rengi o ise gore degisir.
+- Kurulum sihirbazi: API anahtari dogrulaninca Gemini dogal sesiyle konusur (ilk karsilama Windows sesiyle).
+- Profil: SARI sahibinin adini/yasini/hitabini bilir.
+- Sinirlar: Google Drive icin API yok (SARI tarayicisiyla yapilir); WhatsApp Web'e ilk giriste QR kodu telefonla okutulur.
+
+=== Build -18 ===
+- HIZ: "kendini tam ekrana al", "driverlari tara", "virus taramasi yap", "<program> ac" gibi basit komutlar yapay zeka dongusune girmeden
+  dogrudan calisir (saniyeler icinde). Program acilamazsa otomatik olarak normal ajana devredilir.
+- Ayni gorev 90 sn icinde kendi kendine tekrar baslatilamaz (basarisiz olursa tekrar denenebilir).
+- FPS: 60'a sabitleme kaldirildi (kare siniri kapali); arayuz gercek olculen FPS ve ekran Hz'ini gosterir (ornek "142 FPS · 165 Hz").
+- Acilista Ingilizce konusma engellendi: oturum Turkce kurala baglandi.
+- Kurulum anlatimi: robot sesi kaldirildi. Anahtar dogrulaninca Gemini'nin dogal, sade Turkce kadin sesi anlatir.
+- Hava durumu: ilce+il gosterir; yagmur/gunes/kar/bulut/gece/firtina icin canli animasyon; hissedilen, nem, ruzgar bilgisi.
+- Regedit: 'registry' araci (oku, listele, ekle/degistir, deger sil, anahtar sil, yedekle); degisiklikten once .reg yedegi, silme her zaman onay ister.
+- Komut anlama: belirsizse tek soru sorar, once ekrana bakar; son gorevler her oturum/ajan baglamina eklenir (unutkanlik azalir).
+- Gorsel uretmeden once gorseli analiz eder ve onay ister; yazilimda tum dillerde profesyonel kalite kurali.
+
+=== Build -19 ===
+- Arayuz takilmasi: ana neden (120 ayri golgeli dalga cubugu + 8 golgeli yay) duzeltildi; tek yol, hafif golge. Cizim agir kalirsa otomatik "hafif mod" acilir.
+- Takilmaya yol acabilen "kare siniri/dikey senkron kapat" bayraklari geri alindi (tavan = monitor Hz, akici).
+- Hz: Windows'un degeri ile pencerede olculen hizdan buyugu gosterilir. Monitor 165 Hz destekleyip Windows 60 Hz'de ise SARI sorar ve tek tikla en yuksege ayarlar.
+
+=== Build -20 ===
+- Tarayici tam ekran: 'web_window' araci pencereyi dogrudan tarayicidan (CDP) buyutur ve durumu GERI OKUYUP dogrular; dogrulanmazsa "yaptim" denmez.
+- SARI tarayicisi artik Chrome'u tercih eder (kuruluysa); "Chrome kur" -> resmi winget. Edge yedek.
+- Hazir eklentiler (yalniz SARI'nin kendi tarayici profilinde): uBlock Origin Lite (reklam engelleme, resmi GitHub surumu) +
+  SARI Hizlandirici (YouTube'da otomatik en yuksek kalite/HD ve reklam atlama). Performans modu bayraklari acik.
+  Not: uBlock Origin Lite ilk acilistan ~30 sn sonra arka planda indirilir; sonraki tarayici acilisinda yuklenir.
+- 'app_launch': sahibinden, letgo, dolap, trendyol, gmail, drive, whatsapp, spotify, discord, telegram... Kuruluysa direkt acar; resmi winget paketi varsa
+  (onayla) kurar; yoksa uygulama penceresi olarak acar ve masaustune kisayol birakir.
+
+Build -21
+- Kurulum sihirbazi: Ingilizce/robot Windows sesi KALDIRILDI; yalnizca Gemini dogal Turkce ses (model otomatik bulunur, hata gunlugu %TEMP%\sari_kurulum_ses.txt). Ses uretilemezse sessiz kalir.
+- Ogretici: secili ses (Kore vb.) ile Gemini TTS; tarayici robot sesi kaldirildi.
+- Sohbette "sesli yaniti cozumlerken hata" uyarisi (sessiz/arac turlari) kaldirildi.
+- Yeni 'fullscreen' araci: buyut -> F11 -> Alt+Enter -> kenarliksiz, gercek olculerle dogrulama. YouTube/muzik acilinca pencere on planda.
+- Yeni 'download' araci: dogrudan link, Google Drive, dosya siteleri (tarayici akisi); Defender taramasi. Captcha/bekleme asilmaz; korsan/crack indirilmez.
+- Windows uzerinde dogrulanmadi: PowerShell, win32, Gemini TTS, tarayici indirme akislari.
+
+Build -22
+- Kurulum artik gercek SARI_Kurulum.exe (sari S ikonlu), .bat degil.
+- Mikrofon: alcak frekans suzgeci, gurultu kapisi, surekli ortam sesi (muzik/TV/fan) algilama; Gemini konusma baslangic hassasiyeti dusuruldu; "arka plan seslerine cevap verme" kurali.
+- Pencere kapatma artik gercekten kapandigini dogrular ("tarayiciyi kapat"); SARI'nin kendi penceresi kapatilmaz.
+- Kurulum sesi: Turkce talimat + tr-TR dil kodu, Python/API/Gemini Turkce okunusla.
+- "fare simgesini ac/kapat" komutu (Ayarlar'da da anahtar var).
+- Windows'ta dogrulanmadi: exe, ikon, PowerShell, ses, pencere kapatma.
+
+Build -23
+- Kurulum sesi artik talimat/prompt okumaz (yalniz metin).
+- Gurultu kapisi gevsetildi (konusma bitince dinlemede kalma duzeltmesi); Gemini baslangic hassasiyeti eski haline. Sozu kesme daha hassas.
+- Karakter: gercek insan gibi, gulen/uzulen/tepki veren kadin ve erkek ses karakterleri.
+
+Build -24
+- Konum: acilista Windows konum izni (HKCU) acilir, konum alinir; olmazsa IP ile yaklasik konum.
+- Dinlemede kalma: gurultu kapisi varsayilan KAPALI; "konusuyor" durumu takilirsa otomatik sifirlanir; mikrofon teshis satiri sari_log'a yazilir.
+- Gmail dugmesi: Gmail sayfasini acar, bilgiler girilince baglanir ve gelen kutusunu sayarak onaylar.
+
+Build -25
+- Telefon baglantisi (Ayarlar > Hesaplar ve Profil > Telefon baglantisi; "telefonu bagla" komutu): ayni Wi-Fi'de QR/adres, bilgisayara ozgu anahtar, yeni telefon icin onay, ekran izleme + yazili komut + dur.
+- Ses/medya: media_control (Spotify vb. uygulama sesi, sistem sesi, oynat/sonraki). pycaw ile dogrular; yoksa kisayol (dogrulanamadi uyarisiyla).
+- Hava durumu: ilce ustte, il altinda, kesilmez.
+- Performans modu (Ayarlar + "performans modunu ac"): animasyonlar durur.
+- Windows'ta dogrulanmadi: telefon erisimi (guvenlik duvari), pycaw/Spotify, hepsi.
+
+Build -26
+- Guncelleme GitHub'dan: Ayarlar > Lisans ve guncelleme (depo kullanici/depo, Denetle, Guncelle ve yeniden baslat). SHA256 dogrulama, yedek, kullanici verisi korunur. Kendiliginden kurmaz, sorar.
+- Lisans: imzali seri anahtar (gunluk/haftalik/yillik/sinirsiz), GitHub licenses.json kayit defteri (silinen/iptal anahtar gecersiz). Sahip araci: kurulum/sari_yonetici.py (pakete girmez).
+- Onay kurali: SARI gorev baslatmak icin onay istemez; "onayliyorum" deyince baslatir.
+
+Build -27
+- Lisans yoksa acilista seri anahtar penceresi cikar. Yonetici paneli: SARI_Yonetici.exe (anahtar uret/iptal/sil, GitHub yayinla, surum cikar) - sahibe ozel, pakete girmez.
+
+Build -28
+- Lisans turu gorunur: Misafir (gunluk) / Pro / Sinirsiz; ust cubukta rozet. GitHub deposu alani kaldirildi (depo sabit).
+- Lisans yok/bitti: SARI sadece konusur ve bilgi verir, bilgisayari kullanmaz; ayarlar kilitlenir, yalnizca seri anahtar bolumu acik kalir.
+- Yeni surum cikinca ust cubukta "Guncelle" dugmesi belirir ve sesli asistan haber verir (kontrol 20 sn sonra, sonra 30 dk'da bir).
+
+Build -29
+- Lisans turu ust cubukta logonun altinda kucuk yazi (Sinirsiz/Pro/Misafir). "Lisans yok - anahtar gir" yazisina tiklayinca Ayarlar acilir. Guncelle dugmesi ust cubukta ayri.
+
+Build -30
+- Guncelleme artik GitHub deposundaki update/ klasorunden de alinir (Release gerekmez). Surum dosyasi: update/latest.json, paket: update/SARI_update.zip + .sha256.
+
+Build -32
+- Ortak beyin (tekrarsiz bilgi): sistem/beyin/*.json GitHub'dan guncellemeyle gelir, SARI'nin ogrendikleri yerelde birikir. Ayni bilgi iki kez eklenmez, celiskide sorar. "brain" araci + gorev basinda otomatik hatirlama. Sifre/kisisel veri kaydedilmez.
+- Bilgisayar gucu olcumu (hw_profile): yerel model onerisi (Ollama icin temel; kurulum/entegrasyon sonraki adim).
+
+Build -33
+- Sohbetten gorsel (make_image), belge Word/PDF (make_document) ve ses (make_audio) uretimi; sohbette kart + INDIR dugmesi; dosyalar Belgelerim\SARI_Cikti altina. Belge isteyince 1-2 tur kisa soru sorar, sonra hemen uretir.
+- Guncelleme artik API anahtarini EZMEZ (api_keys.json pakete girmez, korunur). Onceki guncellemeyle silindiyse anahtar _yedekler'den otomatik geri gelir.
+
+Build -34
+- Ses kesintisi duzeltmesi: oynatma on-tamponu + daha buyuk tampon.
+- Hava durumu: onWeather'daki hata giderildi (E tanimsizdi); yeni dijital gorunum (buyuk sicaklik, HIS/NEM/RUZ kutulari, aciklama tam gorunur).
+- Gorsel uretimi: hesaptaki gorsel modeller otomatik bulunur (ListModels).
+- "Oyun yap" = oyun gelistirme (acik kaynak motor/sablon, derle, calistir, exe/zip); gorsel cizmez. Bilgi: beyin/cikti.json.
+
+Build -35
+- Gorsel uretimi: Gemini calismazsa ucretsiz yedek servis (Pollinations, anahtarsiz; ~768 px, yavas/sinirli) devreye girer; sonuc sohbette Indir dugmesiyle gelir.
+
+Build -36
+- Ogrenme modu: teach_mode araci. Bir programi ilk kez gosterirken SARI ekrani izler, anlattigin her seyi o programa ozel hafizaya (brain) yazar; "bu ne?" dersen fare imlecinin civarini gorerek aciklar. Sifre/kisisel veri kaydetmez.
+- Kapat dugmesi eklendi (sol menu altinda). Acilis animasyonu + SARI baglanince kisa sesli karsilama.
+- Uzun gorevlerde (ornek: ilan tarama) artik zaman asimi var (sessiz 2 saat kalmaz) ve ilerlemeyi araliklarla SESLI ozetler.
+- "En ucuzu bul/siralat" gibi istekler icin compare_listings araci: acik sayfadaki (ve sonraki sayfalardaki) fiyatli ilanlari toplar, ucuzdan pahaliya siralar. Ayri sanal makine/kurulum GEREKMEZ, SARI'nin zaten actigi tarayici sekmesini kullanir.
+- Gorsel: Gemini calismazsa ucretsiz yedek servis (Pollinations) devreye girer.
+
+Build -37
+- Arka planda (ekran acmadan) coklu site fiyat/urun arastirmasi: price_research araci — Tavily / Brave Search / SerpApi / Firecrawl API'larindan (hangisinin anahtari Ayarlar'a girilmisse) akakce, cimri, hepsiburada, sahibinden, arabam gibi siteleri otomatik tarar, fiyata gore siralar, hem sohbete hem kalici NOT DEFTERINE yazar. Anahtarlar tamamen OPSIYONEL ve ucretsiz katmanlari var; SARI hesap acamaz, kullanici kendi anahtarini Ayarlar > "Arka plan fiyat/urun arastirmasi" bolumunden girer. Anahtar yoksa eskisi gibi compare_listings (tek site, ekrandan) calismaya devam eder.
+- compare_listings artik BIRDEN FAZLA siteyi SIRAYLA gezip biriktirebiliyor (kind=tara/ozet) — tum sonuclar tek siralı listede birlesir.
+- Gercek bug duzeltmesi: teach_mode ve compare_listings araclari SESLI/canli oturumdan cagrildiginda "Bilinmeyen arac" hatasi veriyordu (arac tanimli ama dagitima baglanmamisti); duzeltildi.
+- Hoparlorden mikrofona sizan kendi sesini (yanki) soz kesme (barge-in) sanip SARI'nin konusmasini kesmesi sorunu icin iyilestirme: SARI'nin o anki hoparlor cikis seviyesi izlenir, yuksekken soz-kesme esigi otomatik yukselir. Bu GERCEK yanki iptali (AEC) degil bir sezgisel iyilestirmedir; en guvenilir cozum kulaklik kullanmak veya hoparlor sesini kismaktir.
+- Acik kaynak: her guncellemede, derlenmis guncelleme paketinin yaninda DUZENLENEBILIR kaynak kodu da GitHub deposuna (kaynak/ klasoru) yuklenir ve ayrica zip olarak sohbette verilir.

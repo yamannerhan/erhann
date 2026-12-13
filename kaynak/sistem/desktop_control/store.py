@@ -1,0 +1,320 @@
+"""
+Yerel SQLite deposu: gorev gecmisi, islem (denetim) kaydi ve kalici notlar.
+
+Kullanici kayitlari gorebilir ve silebilir (manager uzerinden).
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+_lock = threading.RLock()
+_db_path: Path | None = None
+
+
+def db_path() -> Path:
+    global _db_path
+    if _db_path is None:
+        from app_paths import data_path
+
+        _db_path = data_path("memory", "erhan_desktop.db")
+    return _db_path
+
+
+def set_db_path(path: Path | str) -> None:
+    """Testler ve ozel kurulumlar icin."""
+    global _db_path
+    _db_path = Path(path)
+
+
+@contextmanager
+def _conn():
+    with _lock:
+        con = sqlite3.connect(str(db_path()), timeout=10)
+        con.row_factory = sqlite3.Row
+        try:
+            con.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS tasks(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    started REAL, finished REAL,
+                    goal TEXT, status TEXT, summary TEXT, steps INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS audit(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ts REAL, task_id INTEGER, tool TEXT, args TEXT,
+                    result TEXT, risk TEXT, approved INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS notes(
+                    key TEXT PRIMARY KEY, value TEXT, updated REAL
+                );
+                CREATE TABLE IF NOT EXISTS apps(
+                    name TEXT PRIMARY KEY, path TEXT, opens INTEGER DEFAULT 0,
+                    first_seen REAL, last_opened REAL
+                );
+                CREATE TABLE IF NOT EXISTS playbooks(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    goal TEXT, steps TEXT, ok INTEGER, summary TEXT,
+                    created REAL, uses INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS scenarios(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT UNIQUE, goal TEXT, created REAL, last_run REAL, runs INTEGER DEFAULT 0
+                );
+                """
+            )
+            yield con
+            con.commit()
+        finally:
+            con.close()
+
+
+# ── Gorevler ────────────────────────────────────────────────────────────────
+def start_task(goal: str) -> int:
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO tasks(started, goal, status) VALUES(?,?,?)",
+            (time.time(), goal, "running"),
+        )
+        return int(cur.lastrowid)
+
+
+def finish_task(task_id: int, status: str, summary: str, steps: int) -> None:
+    with _conn() as c:
+        c.execute(
+            "UPDATE tasks SET finished=?, status=?, summary=?, steps=? WHERE id=?",
+            (time.time(), status, summary[:4000], steps, task_id),
+        )
+
+
+def recent_tasks(limit: int = 10, query: str = "") -> list[dict]:
+    with _conn() as c:
+        if query:
+            like = f"%{query}%"
+            rows = c.execute(
+                "SELECT * FROM tasks WHERE goal LIKE ? OR summary LIKE ? "
+                "ORDER BY id DESC LIMIT ?",
+                (like, like, int(limit)),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                "SELECT * FROM tasks ORDER BY id DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def mark_stale_running_as_interrupted() -> int:
+    """Uygulama beklenmedik kapandiysa 'running' kalan gorevleri duzeltir."""
+    with _conn() as c:
+        cur = c.execute(
+            "UPDATE tasks SET status='interrupted', finished=? WHERE status='running'",
+            (time.time(),),
+        )
+        return cur.rowcount
+
+
+# ── Denetim kaydi ───────────────────────────────────────────────────────────
+_SECRET_KEYS = ("password", "sifre", "şifre", "token", "secret", "api_key", "apikey")
+
+
+def _redact(args: dict) -> dict:
+    out = {}
+    for k, v in (args or {}).items():
+        if any(s in str(k).lower() for s in _SECRET_KEYS):
+            out[k] = "***"
+        else:
+            sv = v if isinstance(v, (int, float, bool)) or v is None else str(v)
+            if isinstance(sv, str) and len(sv) > 400:
+                sv = sv[:400] + "…"
+            out[k] = sv
+    return out
+
+
+def log_audit(task_id: int | None, tool: str, args: dict, result: str,
+              risk: str = "ok", approved: bool | None = None) -> None:
+    try:
+        with _conn() as c:
+            c.execute(
+                "INSERT INTO audit(ts, task_id, tool, args, result, risk, approved) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (
+                    time.time(), task_id, tool,
+                    json.dumps(_redact(args), ensure_ascii=False),
+                    str(result)[:600], risk,
+                    None if approved is None else int(bool(approved)),
+                ),
+            )
+    except Exception:
+        pass
+
+
+def recent_audit(limit: int = 30, task_id: int | None = None) -> list[dict]:
+    with _conn() as c:
+        if task_id is not None:
+            rows = c.execute(
+                "SELECT * FROM audit WHERE task_id=? ORDER BY id DESC LIMIT ?",
+                (task_id, int(limit)),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                "SELECT * FROM audit ORDER BY id DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+
+# ── Kalici notlar (ajanin remember/recall araclari) ────────────────────────
+def remember(key: str, value: str) -> None:
+    with _conn() as c:
+        c.execute(
+            "INSERT INTO notes(key,value,updated) VALUES(?,?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated",
+            (key.strip()[:120], value.strip()[:2000], time.time()),
+        )
+
+
+def recall(query: str = "", limit: int = 20) -> list[dict]:
+    with _conn() as c:
+        if query:
+            like = f"%{query}%"
+            rows = c.execute(
+                "SELECT key,value FROM notes WHERE key LIKE ? OR value LIKE ? "
+                "ORDER BY updated DESC LIMIT ?",
+                (like, like, int(limit)),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                "SELECT key,value FROM notes ORDER BY updated DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def forget_note(key: str) -> int:
+    with _conn() as c:
+        return c.execute("DELETE FROM notes WHERE key=?", (key,)).rowcount
+
+
+# ── Silme (kullanici istegiyle) ─────────────────────────────────────────────
+def clear_history(include_notes: bool = False) -> dict:
+    with _conn() as c:
+        t = c.execute("DELETE FROM tasks").rowcount
+        a = c.execute("DELETE FROM audit").rowcount
+        n = 0
+        if include_notes:
+            n = c.execute("DELETE FROM notes").rowcount
+        return {"tasks": t, "audit": a, "notes": n}
+
+
+# ── Ogrenilen uygulamalar ───────────────────────────────────────────────────
+def learn_app(name: str, path: str = "") -> None:
+    """Acilan uygulamayi kaydeder; her acilista sayaci artirir."""
+    name = (name or "").strip()[:120]
+    if not name:
+        return
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            "INSERT INTO apps(name,path,opens,first_seen,last_opened) VALUES(?,?,1,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET opens=opens+1, last_opened=excluded.last_opened, "
+            "path=CASE WHEN excluded.path!='' THEN excluded.path ELSE apps.path END",
+            (name, (path or "")[:500], now, now),
+        )
+
+
+def list_apps(limit: int = 50) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute("SELECT * FROM apps ORDER BY opens DESC, last_opened DESC LIMIT ?",
+                         (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def forget_app(name: str) -> int:
+    with _conn() as c:
+        return c.execute("DELETE FROM apps WHERE name=?", (name,)).rowcount
+
+
+# ── Otomasyon senaryolari ───────────────────────────────────────────────────
+def add_scenario(name: str, goal: str) -> int:
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO scenarios(name,goal,created) VALUES(?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET goal=excluded.goal",
+            (name.strip()[:80], goal.strip()[:2000], time.time()),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def list_scenarios() -> list[dict]:
+    with _conn() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM scenarios ORDER BY name").fetchall()]
+
+
+def delete_scenario(sid: int) -> int:
+    with _conn() as c:
+        return c.execute("DELETE FROM scenarios WHERE id=?", (int(sid),)).rowcount
+
+
+def mark_scenario_run(sid: int) -> None:
+    with _conn() as c:
+        c.execute("UPDATE scenarios SET last_run=?, runs=runs+1 WHERE id=?", (time.time(), int(sid)))
+
+
+# ── Ogrenilen yontemler (playbook): basarili/basarisiz gorevlerden ders cikarma ──
+_STOP = {"ve", "ile", "bir", "bu", "su", "icin", "yap", "yapar", "misin", "mi", "mu", "de", "da", "ki", "ben", "sen",
+         "bana", "benim", "lutfen", "the", "a", "to", "of", "and", "tum", "her", "sey", "gibi", "olarak"}
+
+
+def _tokens(text: str) -> set[str]:
+    import re
+
+    tr = str.maketrans("ığüşöçİĞÜŞÖÇ", "igusocIGUSOC")
+    words = re.findall(r"[a-z0-9]{3,}", (text or "").translate(tr).lower())
+    out = set()
+    for w in words:
+        if w in _STOP:
+            continue
+        out.add(w[:6])          # Turkce ek farklarini tolere et (youtube'u / youtube'dan)
+    return out
+
+
+def save_playbook(goal: str, steps: list[str], ok: bool, summary: str = "") -> None:
+    if not goal.strip() or (ok and not steps):
+        return
+    with _conn() as c:
+        c.execute("INSERT INTO playbooks(goal,steps,ok,summary,created) VALUES(?,?,?,?,?)",
+                  (goal.strip()[:300], "\n".join(steps)[:2500], 1 if ok else 0, summary.strip()[:400], time.time()))
+        c.execute("DELETE FROM playbooks WHERE id NOT IN (SELECT id FROM playbooks ORDER BY created DESC LIMIT 300)")
+
+
+def find_playbooks(goal: str, limit: int = 2, min_score: float = 0.34) -> list[dict]:
+    """Benzer gorev icin daha once ise yarayan (ok=1) ve ise yaramayan (ok=0) yontemleri getirir."""
+    want = _tokens(goal)
+    if not want:
+        return []
+    with _conn() as c:
+        rows = c.execute("SELECT id,goal,steps,ok,summary FROM playbooks ORDER BY created DESC LIMIT 300").fetchall()
+    scored = []
+    for r in rows:
+        have = _tokens(r["goal"])
+        if not have:
+            continue
+        score = len(want & have) / max(1, min(len(want), len(have)))
+        if score >= min_score:
+            scored.append((score, r))
+    scored.sort(key=lambda t: (-t[0], -t[1]["ok"]))
+    out = [dict(r) for _, r in scored[: int(limit)]]
+    if out:
+        with _conn() as c:
+            for r in out:
+                c.execute("UPDATE playbooks SET uses=uses+1 WHERE id=?", (r["id"],))
+    return out
+
+
+def list_playbooks(limit: int = 30) -> list[dict]:
+    with _conn() as c:
+        return [dict(r) for r in c.execute(
+            "SELECT id,goal,ok,summary,uses,created FROM playbooks ORDER BY created DESC LIMIT ?", (int(limit),)).fetchall()]

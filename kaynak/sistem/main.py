@@ -1,0 +1,1388 @@
+#!/usr/bin/env python3
+"""
+SARI macOS — Gercek zamanli sesli yardimci cekirdegi
+macOS ortamina uyarlanmis calisma akisi
+"""
+
+import asyncio
+import datetime
+import threading
+import traceback
+import os
+import subprocess
+import sys
+import time
+import re
+from pathlib import Path
+
+from actions.platform_utils import (
+    IS_WIN,
+    acquire_single_instance,
+    attach_parent_console,
+    configure_console_output,
+    focus_window,
+)
+
+# Konsol ciktisini pythonw (konsolsuz) ve Turkce kod sayfasi icin guvenli yap.
+# Diger importlardan once calismali — bazi moduller import aninda yazdirir.
+configure_console_output()
+
+import pyaudio
+import psutil
+from google import genai
+from google.genai import types
+
+from app_config import get_app_config_value
+try:
+    from ui import JarvisUI           # eski Tk arayuzu (yedek: SARI_UI=tk)
+except Exception:                     # tkinter yoksa web arayuzu yine calisir
+    JarvisUI = object  # type: ignore
+from memory.memory_manager import load_memory, update_memory, delete_memory, format_memory_for_prompt
+from actions.open_app import open_app
+from actions.sys_info  import sys_info
+from actions.calendar import get_calendar_events, add_calendar_event, delete_calendar_event
+from actions.reminders import get_reminders, add_reminder
+from actions.browser   import browser_control
+from actions.shell     import shell_run
+from actions.whatsapp  import send_whatsapp_message, save_whatsapp_contact
+from actions.media     import play_media, control_media
+from actions.weather   import get_weather_summary
+from actions.screen_vision import analyze_screen
+from actions.youtube_stats import get_youtube_channel_report
+
+# SARI Desktop Control Engine — mevcut ozellikleri bozmamak icin korumali import
+try:
+    from desktop_control import env_loader as _erhan_env
+    _erhan_env.load_env()
+    from desktop_control.manager import DesktopController
+    from desktop_control.toolset import LIVE_TOOL_DECLARATIONS, LIVE_TOOL_NAMES
+except Exception as _desktop_err:  # noqa: BLE001
+    print(f"[SARI] Desktop Control yuklenemedi: {_desktop_err}")
+    DesktopController = None
+    LIVE_TOOL_DECLARATIONS = []
+    LIVE_TOOL_NAMES = set()
+
+# ── Paths ───────────────────────────────────────────────────────────────────
+from app_paths import resource_path
+
+BASE_DIR        = Path(__file__).resolve().parent
+PROMPT_PATH     = resource_path("core", "prompt.txt")
+
+
+# ── WebcamStreamer ──────────────────────────────────────────────────────────
+class WebcamStreamer:
+    """
+    Webcam'dan sürekli kare çeker ve en güncel JPEG'i bellekte tutar.
+    Queue yerine tek bir 'latest frame' yaklaşımı — eski kare birikimi olmaz.
+    """
+
+    JPEG_QUALITY = 72
+    MAX_DIM      = 640
+    WARMUP       = 6
+    # Gecici okuma hatalari normaldir (USB kamera, guc tasarrufu, baska
+    # uygulamanin kisa erisimi). Tek hatada akisi kapatmak yerine tolere et.
+    MAX_READ_FAILURES = 30
+    OPEN_ATTEMPTS = 3
+    CAPTURE_INTERVAL = 0.05   # ~20 FPS yakalama (CPU dostu)
+
+    def __init__(self):
+        self._latest: bytes | None = None
+        self._lock   = threading.Lock()
+        self._active = False
+        self._thread: threading.Thread | None = None
+
+    @property
+    def is_active(self) -> bool:
+        return self._active
+
+    def get_latest_frame(self) -> bytes | None:
+        """Thread-safe, her zaman en güncel kareyi döner."""
+        with self._lock:
+            return self._latest
+
+    def start(self) -> str:
+        with self._lock:
+            if self._active:
+                return "already_active"
+
+        # Onceki cekim thread'i kamerayi serbest birakana kadar BEKLE.
+        # Beklemezsek yeni VideoCapture "cihaz mesgul" diye acilamiyordu ve
+        # kamera kapatilip acildiktan sonra bir daha calismiyordu.
+        previous = self._thread
+        if previous and previous.is_alive():
+            previous.join(timeout=3.0)
+
+        with self._lock:
+            self._active = True
+            self._latest = None
+        t = threading.Thread(target=self._run, daemon=True)
+        self._thread = t
+        t.start()
+        return "ok"
+
+    def stop(self):
+        with self._lock:
+            self._active = False
+            self._latest = None
+
+    def _open_capture(self, cv2):
+        """
+        Kamerayi acar. Windows'ta DirectShow varsayilandan belirgin hizli
+        acilir (~1 sn). Kamera bir onceki oturumdan henuz serbest kalmamis
+        olabilecegi icin birkac kez denenir.
+        """
+        backends = []
+        if IS_WIN:
+            backends.append(("DirectShow", lambda: cv2.VideoCapture(0, cv2.CAP_DSHOW)))
+        backends.append(("varsayilan", lambda: cv2.VideoCapture(0)))
+
+        for attempt in range(1, self.OPEN_ATTEMPTS + 1):
+            for label, factory in backends:
+                try:
+                    cap = factory()
+                except Exception:
+                    continue
+                if cap is not None and cap.isOpened():
+                    return cap
+                try:
+                    if cap is not None:
+                        cap.release()
+                except Exception:
+                    pass
+            if attempt < self.OPEN_ATTEMPTS:
+                # Kamerayi baska bir surec/onceki thread hala tutuyor olabilir
+                time.sleep(0.6)
+        return None
+
+    def _run(self):
+        try:
+            import cv2
+        except ImportError:
+            print("[Webcam] opencv-python yüklü değil.")
+            with self._lock:
+                self._active = False
+            return
+
+        cap = self._open_capture(cv2)
+        if cap is None:
+            print("[Webcam] Kamera açılamadı.")
+            with self._lock:
+                self._active = False
+            return
+
+        # Isınma — sensörün otomatik pozlaması oturuncaya kadar bekle
+        for _ in range(self.WARMUP):
+            cap.read()
+
+        enc_params = [cv2.IMWRITE_JPEG_QUALITY, self.JPEG_QUALITY]
+        read_failures = 0
+
+        try:
+            while True:
+                with self._lock:
+                    if not self._active:
+                        break
+
+                ret, frame = cap.read()
+                if not ret or frame is None:
+                    # Tek basarisiz okuma akisi oldurmesin — bir sure dene
+                    read_failures += 1
+                    if read_failures >= self.MAX_READ_FAILURES:
+                        print("[Webcam] Kameradan kare alinamiyor, akis durduruldu.")
+                        break
+                    time.sleep(0.05)
+                    continue
+                read_failures = 0
+
+                h, w = frame.shape[:2]
+                if max(h, w) > self.MAX_DIM:
+                    s = self.MAX_DIM / max(h, w)
+                    frame = cv2.resize(frame, (int(w * s), int(h * s)))
+
+                frame = cv2.flip(frame, 1)  # yatay ayna — hem UI hem AI tutarlı
+                ok, buf = cv2.imencode(".jpg", frame, enc_params)
+                if ok:
+                    with self._lock:
+                        self._latest = buf.tobytes()
+
+                # ~20 FPS yakala. Onceden 33 FPS'ti ama her kare JPEG'e
+                # kodlandigi icin bosuna CPU yiyordu; UI onizlemesi icin
+                # 20 FPS gozle ayirt edilemeyecek kadar akici.
+                time.sleep(self.CAPTURE_INTERVAL)
+        finally:
+            cap.release()
+            with self._lock:
+                self._active = False
+                self._latest = None
+            print("[Webcam] Kamera serbest bırakıldı.")
+
+
+CONTROL_TOKEN_RE = re.compile(r"<ctrl\d+>", re.IGNORECASE)
+
+# ── Model ───────────────────────────────────────────────────────────────────
+LIVE_MODEL = "models/gemini-2.5-flash-native-audio-latest"
+
+# Webcam acikken modele kac saniyede bir kare gonderilecek.
+# 0.5 sn = akici "canli goruyor" hissi. Bilgisayar zorlanirsa (eski makine,
+# yuksek CPU) bu degeri 1.0-1.5'e cikarmak yeterlidir.
+WEBCAM_SEND_INTERVAL = 0.5
+
+# ── Audio ───────────────────────────────────────────────────────────────────
+FORMAT           = pyaudio.paInt16
+CHANNELS         = 1
+SEND_SAMPLE_RATE = 16000
+RECV_SAMPLE_RATE = 24000
+CHUNK_SIZE       = 512     # 32 ms (daha dusuk gecikme)
+pya              = pyaudio.PyAudio()
+
+
+import voice_dsp
+from voice_dsp import MicProcessor
+import voices
+
+
+def _pcm_level(data: bytes) -> float:
+    """16-bit PCM parcasinin 0..1 seviyesi (audioop Python 3.13'te yok)."""
+    try:
+        from array import array
+
+        a = array("h")
+        a.frombytes(data[: len(data) // 2 * 2])
+        if not a:
+            return 0.0
+        step = max(1, len(a) // 128)
+        peak = max(abs(a[i]) for i in range(0, len(a), step))
+        return min(1.0, peak / 12000.0)
+    except Exception:
+        return 0.0
+
+# ── Tool tanımları — paylaşılan modülden ────────────────────────────────────
+from tool_defs import TOOL_DECLARATIONS
+
+
+def get_api_key() -> str:
+    return str(get_app_config_value("gemini_api_key", "") or "")
+
+
+def load_system_prompt() -> str:
+    # Prompt tek dosyada tutulur; Windows'a uyarlamayi prompt_loader yapar.
+    from prompt_loader import load_system_prompt as _load
+
+    return _load()
+
+
+class JarvisLive:
+    def __init__(self, ui):
+        self.ui             = ui
+        self.session        = None
+        self.audio_in_queue = None
+        self._greeted = False
+        self.out_queue      = None
+        self._loop          = None
+        self._is_speaking   = False
+        self._play_epoch    = 0
+        self._out_rms       = 0.0     # SARI'nin o anki hoparlor cikis seviyesi (EWMA) — barge-in esigini yankidan korumak icin
+        self._speaking_lock = threading.Lock()
+        self._music_proc    = None
+        self._webcam_streamer = WebcamStreamer()
+        self._live_model     = LIVE_MODEL
+
+        self.ui.on_text_command  = self._on_text_command
+        self.ui.on_pause_toggle  = self._on_pause_toggle
+        self.ui.on_effects_state_change = self._on_effects_state_change
+        self.ui.on_webcam_toggle = self._on_webcam_toggle_ui
+        self._paused             = False
+        self._voice_switch       = False       # cip degisti → oturumu hemen yeniden kur
+        self._voice_sample       = False       # yeni seste kisa bir ornek cumle soyle
+        self.ui.on_voice_change  = self.apply_voice_now
+
+        # Bilgisayar kontrol motoru (opsiyonel; yuklenemezse eski ozellikler aynen calisir)
+        self.desktop = None
+        if DesktopController is not None:
+            try:
+                self.desktop = DesktopController(self.ui, self._inject_system_text)
+                try:
+                    self.ui.controller = self.desktop      # web arayuzu gorev/senaryo/gizli mod icin kullanir
+                except Exception:
+                    pass
+                self.ui.on_stop_command = self._on_stop_command
+            except Exception as e:  # noqa: BLE001
+                print(f"[SARI] Desktop Control baslatilamadi: {e}")
+
+    class _VoiceSwitch(Exception):
+        pass
+
+    def apply_voice_now(self, sample: bool = True):
+        """Cip degisince cagrilir (herhangi bir thread): oturum kapanir, yeni sesle aninda acilir."""
+        self._voice_switch = True
+        self._resume_handle = None          # ses oturum duzeyinde: yeni ses icin temiz oturum
+        self._voice_sample = bool(sample)
+        try:
+            self._flush_playback()
+        except Exception:
+            pass
+
+    async def _watch_voice_switch(self):
+        while True:
+            await asyncio.sleep(0.08)
+            if self._voice_switch:
+                raise self._VoiceSwitch()
+
+    def _on_pause_toggle(self, paused: bool):
+        self._paused = paused
+        if paused:
+            self._stop_music()
+
+    def _on_effects_state_change(self, enabled: bool):
+        if not enabled:
+            self._stop_music()
+
+    def _on_webcam_toggle_ui(self, activate: bool):
+        if activate:
+            status = self._webcam_streamer.start()
+            self.ui.set_webcam_active(status == "ok" or status == "already_active")
+        else:
+            self._webcam_streamer.stop()
+            self.ui.set_webcam_active(False)
+
+    def _focus_ui_section_for_tool(self, tool_name: str, args: dict):
+        if tool_name == "sys_info":
+            query = str(args.get("query", "")).strip().lower()
+            if query in {"time", "saat", "zaman", "date", "tarih"}:
+                self.ui.focus_panel("time", duration_ms=5200)
+            else:
+                self.ui.focus_panel("system", duration_ms=5200)
+        elif tool_name == "get_weather":
+            self.ui.focus_panel("weather", duration_ms=5600)
+
+    def _on_text_command(self, text: str):
+        if self._paused:
+            return
+        self.ui.write_log(f"Siz: {text}")
+        if not self._loop or not self.session:
+            self.ui.write_log("ERR: SARI bağlantısı henüz hazır değil.")
+            return
+        asyncio.run_coroutine_threadsafe(
+            self.session.send_client_content(
+                turns={"parts": [{"text": text}]},
+                turn_complete=True
+            ),
+            self._loop
+        )
+
+    def _inject_system_text(self, text: str):
+        """Gorev ilerlemesi/sonucunu Gemini Live'a verir; model bunu kullaniciya sesli soyler."""
+        if not self._loop or not self.session:
+            self.ui.write_log(f"SYS: {text[:160]}")
+            return
+        asyncio.run_coroutine_threadsafe(
+            self.session.send_client_content(
+                turns={"parts": [{"text": text}]},
+                turn_complete=True
+            ),
+            self._loop
+        )
+
+    def _on_stop_command(self):
+        """Arayuzde 'dur/stop/sus' yazilinca: ses kesilir ve calisan bilgisayar gorevi durdurulur."""
+        try:
+            if self.desktop and self.desktop.running:
+                self.ui.write_log("SYS: ⏹ Bilgisayar gorevi durduruluyor...")
+                self.desktop.stop_task()
+            if self._loop:
+                asyncio.run_coroutine_threadsafe(self._interrupt_audio(), self._loop)
+        except Exception:
+            pass
+
+    async def _interrupt_audio(self):
+        try:
+            if self.audio_in_queue:
+                while not self.audio_in_queue.empty():
+                    try:
+                        self.audio_in_queue.get_nowait()
+                    except Exception:
+                        break
+            if self.session:
+                await self.session.send_realtime_input(audio_stream_end=True)
+            self.set_speaking(False)
+        except Exception:
+            pass
+
+    def _stop_music(self):
+        proc = self._music_proc
+        if proc and proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+        self._music_proc = None
+
+    def set_speaking(self, value: bool):
+        with self._speaking_lock:
+            self._is_speaking = value
+        if value:
+            self.ui.set_state("SPEAKING")
+        else:
+            self.ui.set_state("LISTENING")
+
+    def speak_error(self, tool_name: str, error: str):
+        short = str(error)[:120]
+        self.ui.write_log(f"ERR: {tool_name} — {short}")
+        self.ui.write_debug(f"{tool_name}: {short}", level="ERROR")
+        self.ui.set_state("ERROR")
+
+    @staticmethod
+    def _result_looks_like_error(result) -> bool:
+        text = str(result or "").strip().lower()
+        if not text:
+            return False
+        error_markers = (
+            "hata",
+            "error",
+            "alinamadi",
+            "alınamadı",
+            "bulunamadi",
+            "bulunamadı",
+            "acilamadi",
+            "açılamadı",
+            "tamamlanamadi",
+            "tamamlanamadı",
+            "gecersiz",
+            "geçersiz",
+            "izin gerekiyor",
+            "izin gerekli",
+            "baglanti",
+            "bağlantı",
+            "gerekli.",
+        )
+        return any(marker in text for marker in error_markers)
+
+    @staticmethod
+    def _should_play_success_sfx(tool_name: str, args: dict, result) -> bool:
+        action_tools = {
+            "open_app",
+            "add_calendar_event",
+            "add_reminder",
+            "delete_calendar_event",
+            "remove_calendar_event",
+        }
+        if tool_name in action_tools:
+            return True
+
+        if tool_name == "send_whatsapp_message":
+            text = str(result or "").lower()
+            if bool(args.get("send_now", False)):
+                return "gönderildi" in text or "gonderildi" in text
+            return False
+
+        return False
+
+    @staticmethod
+    def _clean_transcript_text(text: str) -> tuple[str, bool]:
+        raw = str(text or "")
+        had_noise = False
+        if CONTROL_TOKEN_RE.search(raw):
+            had_noise = True
+            raw = CONTROL_TOKEN_RE.sub(" ", raw)
+        cleaned = []
+        for ch in raw:
+            if ch in "\n\r\t" or ord(ch) >= 32:
+                cleaned.append(ch)
+            else:
+                had_noise = True
+        normalized = " ".join("".join(cleaned).split())
+        return normalized.strip(), had_noise
+
+    def _build_config(self) -> types.LiveConnectConfig:
+        import datetime
+        memory  = load_memory()
+        mem_str = format_memory_for_prompt(memory)
+        sys_p   = load_system_prompt()
+        now     = datetime.datetime.now()
+        time_ctx = f"[ŞU ANKİ ZAMAN]\n{now.strftime('%A, %d %B %Y — %H:%M')}\n\n"
+
+        parts = [time_ctx, "[ONAY KURALI] Bilgisayar gorevini baslatmak icin kullanicidan ONAY ISTEME; istegi duyunca HEMEN ilgili araci cagir (run_computer_task vb.). Silme/odeme/sifre/guvenlik gibi riskli adimlarda onayi zaten bilgisayar ekraninda guvenlik penceresi sorar. Kullanici 'onayliyorum', 'tamam', 'evet', 'yap' derse bekleyen isi derhal baslat; 'ne onayi?' diye sorma, ayni soruyu tekrarlama. Duydugun HER cumleye kisa da olsa cevap ver veya araci cagir; sessiz kalma.\n\n[GURULTU KURALI] Arka plandaki sesleri (muzik, TV, YouTube/bilgisayar sesi, fan, baska insanlarin konusmasi, tikirti) KOMUT SAYMA ve cevap verme. Yalnizca sana dogrudan, net soylenen sozlere yanit ver; anlasilmayan/belirsiz sesi gormezden gel, 'anlayamadim' diye surekli sorma.\n\n[CIKTI KURALI] Kullanici gorsel/resim/logo isterse make_image (kendi prompt'unu verdiyse AYNEN kullan), belge isterse (tutanak, dilekce, savunma, rapor...) make_document (docx veya pdf), sesli dosya isterse make_audio cagir; hepsi SOHBETTE kart olur, Indir dugmesi vardir. Belge icin once gerekli bilgileri KISA sorularla topla (kimler, tarih, yer, olay, plaka/adres vb.); eksik bilgiyi UYDURMA, ama uzun sure sorma: en fazla 1-2 tur soru sor, kalanini makul varsayimlarla ve [.....] bos alanlarla doldur. Sonra HEMEN belgeyi uret. Gorsel alakasiz cikarsa tarifi duzeltip yeniden uret.\n\n[OYUN KURALI] 'Oyun yap' demek GORSEL cizmek DEGIL, calisan OYUN GELISTIRMEK demektir: make_image'i oyunun kendisi icin kullanma (sadece gerekirse sprite/arka plan icin). Once tek kisa soru sor (tur, 2D/3D, bilgisayar mi telefon mu), sonra run_computer_task ile: uygun ACIK KAYNAK motor/sablon sec (hizli 2D: Python+pygame; orta/buyuk: Godot (winget GodotEngine.GodotEngine); Android APK: Android Studio+Gradle; Unity yalniz kullanici ister ve hesabi varsa), mumkunse GitHub'daki lisansi uygun (MIT/Apache/GPL) hazir bir oyundan basla ve lisansi sakla, projeyi SARI_Projeler altina kur, derle/calistir, hata varsa duzelt, calisir halini kullaniciya ac ve exe/zip olarak ver. Bilgi icin brain recall 'oyun gelistirme'.\n\n[OGRENME MODU KURALI] Kullanici bir programi/siteyi ILK KEZ sana gosteriyorsa veya 'ogrenme modu'/'ogretiyorum' derse teach_mode(kind=baslat) cagir. Mod acikken: kullanici bir dugmeyi/alani anlatirsa (orn. 'burasi cikis plaka alani') HEMEN teach_mode(kind=ogren, text=...) ile kaydet, tekrar sorma. 'Bu ne?' derse veya fareyi bir yere goturup sorarsa teach_mode(kind=neresi) ile ACIKLA (fareyi SEN tasima, kullanicinin fareden gosterdigini oku). Bitince teach_mode(kind=bitir). Baska bir gorevde o programdan bahsedilince ONCE brain(recall) ile bu programda ogrendiklerine bak, varsa kullan.\n\n[ILAN/FIYAT KARSILASTIRMA KURALI] 'En ucuz evi/ürünü bul', 'hepsini kontrol et siralat' gibi istekte: tek tek ilani acip okumaya calisma (yavas/hatali olur); ONCE arama "
+          "sonuc sayfasina git (browser_navigate/type_text/click_element), SONRA compare_listings cagir; sonucu fiyata gore siralanmis olarak al, en ucuz 2-3'unu SESLI "
+          "soyle, tam listeyi sohbette birak.\n\n[UZUN TARAMA KURALI] Site/ilan taramasi gibi uzun suren web gorevlerinde: captcha/guvenlik duvarini ASLA asmaya calisma (site 'yavaslat'/dogrulama isterse SAYGI goster, kullaniciya soyle); ama gereksiz yere YAVAS da olma (bos beklemeleri uzatma). Ilerlemeyi SESLI kisaca ozetle (gorev motoru bunu zaten otomatik yapar); kullanici 'nerede kaldin' derse son durumu soyle. Cok uzarsa (zaman asimi) durur ve nereye kadar geldigini soyler; kullanicidan devam/daraltma ister.\n\n[FIYAT ARASTIRMA KURALI] 'Hepsini arastir', 'arka planda yap, bana sonra listele', 'tum siteleri tara' gibi genis/coklu-urun isteklerde ONCE run_computer_task ile bir gorev baslat (bu otomatik ARKA PLANDA calisir, sohbete donmeden konusmaya devam edebilirsin), o gorev icinde price_research aracini cagir (query, category: telefon|elektronik|ev|araba|genel) — akakce/cimri/hepsiburada/sahibinden/arabam gibi siteleri Tavily/Brave/SerpApi/Firecrawl API'lariyla EKRAN ACMADAN tarar, sonucu sohbete ve NOT DEFTERINE yazar. Hicbir API anahtari girilmemisse calismaz; o zaman kullaniciya KISACA hangi (ucretsiz) servisin anahtarini Ayarlar'dan girmesi gerektigini soyle (SARI hesap acamaz/anahtar uretemez), ve o ana kadar compare_listings (tek site, ekrandan, tur tur) ile devam et. Gorev bitince sonucu SESLI kisaca ozetle (en ucuz 2-3 secenek), detayi sohbette/not defterinde oldugunu soyle.\n\n[DIL KURALI] Ilk kelimenden itibaren HER ZAMAN TURKCE konus. Asla Ingilizce baslama, Ingilizce selam/giris cumlesi kurma; kullanici baska dilde konusursa bile Turkce yanit ver (kullanici acikca baska dil istemedikce). Konusma dogal, sade ve sicak olsun; robot gibi kalip cumleler kullanma.\n\n"]
+        if mem_str:
+            parts.append(mem_str + "\n\n")
+        try:
+            from desktop_control import mail_tools as _mt, profile as _pf
+
+            parts.append("[KULLANICI PROFILI]\n" + _pf.summary() + "\nGmail: "
+                         + ("bagli" if _mt.configured() else "bagli degil") + "\n")
+            from desktop_control.manager import DesktopController as _DC
+
+            parts.append(_DC.recent_tasks_text(6) + "\n\n")
+        except Exception:
+            pass
+        parts.append(sys_p)
+        chip = voices.chip_id_from_config()
+        if voices.style_for(chip):
+            parts.append("\n\n" + voices.style_for(chip))
+
+        extra = {}
+        if getattr(self, "_vad_ok", True):
+            try:
+                # Hizli konusma sonu algilama: kullanici susunca ~350 ms icinde cevap baslasin
+                extra["realtime_input_config"] = types.RealtimeInputConfig(
+                    automatic_activity_detection=types.AutomaticActivityDetection(
+                        disabled=False,
+                        start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+                        end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                        prefix_padding_ms=200,          # konusmanin ilk hecesi kesilmesin
+                        silence_duration_ms=420,        # susunca ~0.4 sn'de cevap baslar
+                    )
+                )
+            except Exception:
+                extra = {}
+        if getattr(self, "_resume_ok", True):
+            try:
+                # Oturum yenileme: Live API baglantisi ~10-15 dk'da kapanir (GoAway); handle ile kaldigi yerden kesintisiz surer.
+                extra["session_resumption"] = types.SessionResumptionConfig(handle=getattr(self, "_resume_handle", None))
+                extra["context_window_compression"] = types.ContextWindowCompressionConfig(
+                    sliding_window=types.SlidingWindow())
+            except Exception:
+                pass
+        return types.LiveConnectConfig(
+            **extra,
+            response_modalities=["AUDIO"],
+            output_audio_transcription={},
+            input_audio_transcription={},
+            system_instruction="\n".join(parts),
+            tools=[{"function_declarations": list(TOOL_DECLARATIONS) + (
+                list(LIVE_TOOL_DECLARATIONS) if self.desktop else [])}],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                        voice_name=voices.gemini_voice(chip)
+                    )
+                )
+            ),
+        )
+
+    async def _execute_tool(self, fc) -> types.FunctionResponse:
+        name = fc.name
+        args = dict(fc.args or {})
+        print(f"[SARI] 🔧 {name} {args}")
+        self.ui.set_state("THINKING")
+
+        loop   = asyncio.get_event_loop()
+        result = "Tamam."
+        had_exception = False
+
+        # Lisans yoksa/bittiyse yalnizca konusma + bilgi araclari calisir; bilgisayari kontrol eden her sey kapali
+        try:
+            from desktop_control import license_tools
+            _ok, _why = license_tools.require()
+        except Exception:
+            _ok, _why = True, ""
+        if not _ok and name not in ("save_memory", "delete_memory", "get_weather", "sys_info", "get_reminders", "get_calendar_events", "brain", "teach_mode"):
+            self.ui.set_state("LISTENING")
+            return types.FunctionResponse(id=fc.id, name=name, response={"result": (
+                "Lisans yok veya suresi bitti: bu islemi yapamam, yalnizca konusup bilgi verebilirim. "
+                "Kullaniciya Ayarlar'daki seri anahtar bolumunden lisans girmesini soyle. (" + _why + ")")})
+
+        try:
+            if name == "save_memory":
+                cat = str(args.get("category", "") or "notes").strip() or "notes"
+                key = str(args.get("key", "") or "").strip()
+                val = str(args.get("value", "") or "").strip()
+                if not key or not val:
+                    # Eskiden bu durumda da "ok" donuyordu; model kaydettigini
+                    # saniyor ama hicbir sey yazilmiyordu. Artik durumu bildiriyoruz.
+                    result = (
+                        "Hafizaya yazilamadi: key ve value dolu olmali. "
+                        "Ornek: category='identity', key='name', value='Erhan'"
+                    )
+                else:
+                    update_memory({cat: {key: {"value": val}}})
+                    print(f"[Memory] 💾 {cat}/{key} = {val}")
+                    result = f"Hafizaya kaydedildi: {cat}/{key} = {val}"
+
+            elif name == "delete_memory":
+                result = delete_memory(
+                    args.get("category", ""),
+                    args.get("key", ""),
+                    args.get("match_text", ""),
+                )
+
+            elif name == "open_app":
+                r = await loop.run_in_executor(
+                    None, lambda: open_app(args.get("app_name", "")))
+                result = r or f"{args.get('app_name')} açıldı."
+
+            elif name == "sys_info":
+                self._focus_ui_section_for_tool(name, args)
+                r = await loop.run_in_executor(
+                    None, lambda: sys_info(args.get("query", "all")))
+                result = r or "Bilgi alındı."
+
+            elif name == "get_weather":
+                self._focus_ui_section_for_tool(name, args)
+                r = await loop.run_in_executor(
+                    None, lambda: get_weather_summary(args.get("location") or None))
+                result = r or "Hava durumu bilgisi alindi."
+
+            elif name == "get_calendar_events":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: get_calendar_events(
+                        args.get("query", "today"),
+                        int(args.get("limit", 6) or 6),
+                    ),
+                )
+                result = r or "Takvim bilgisi alindi."
+
+            elif name == "add_calendar_event":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: add_calendar_event(
+                        args.get("title", ""),
+                        args.get("start_iso", ""),
+                        args.get("end_iso", ""),
+                        args.get("notes", ""),
+                        args.get("location", ""),
+                        args.get("calendar_name", ""),
+                        bool(args.get("all_day", False)),
+                    ),
+                )
+                result = r or "Takvim etkinligi eklendi."
+
+            elif name == "delete_calendar_event":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: delete_calendar_event(
+                        args.get("title", ""),
+                        args.get("start_iso", ""),
+                        args.get("calendar_name", ""),
+                        bool(args.get("delete_all_matches", False)),
+                    ),
+                )
+                result = r or "Takvim etkinligi silindi."
+
+            elif name == "get_reminders":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: get_reminders(
+                        args.get("query", "upcoming"),
+                        int(args.get("limit", 8) or 8),
+                        args.get("list_name", ""),
+                    ),
+                )
+                result = r or "Animsatici bilgisi alindi."
+
+            elif name == "add_reminder":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: add_reminder(
+                        args.get("title", ""),
+                        args.get("due_iso", ""),
+                        args.get("notes", ""),
+                        args.get("list_name", ""),
+                        args.get("priority", ""),
+                        bool(args.get("all_day", False)),
+                    ),
+                )
+                result = r or "Animsatici eklendi."
+
+            elif name == "browser_control":
+                r = await loop.run_in_executor(
+                    None, lambda: browser_control(
+                        args.get("action"),
+                        args.get("url"),
+                        args.get("query")
+                    ))
+                result = r or "Tamam."
+
+            elif name == "shell_run":
+                r = await loop.run_in_executor(
+                    None, lambda: shell_run(args.get("command", "")))
+                result = r or "Komut çalıştırıldı."
+
+            elif name == "toggle_webcam":
+                action = str(args.get("action", "start")).strip().lower()
+                if action == "start":
+                    status = self._webcam_streamer.start()
+                    if status == "ok":
+                        self.ui.set_webcam_active(True)
+                        result = (
+                            "Webcam akışı başlatıldı. "
+                            "Artık kameranı görüyorum — dilediğin zaman soru sorabilirsin."
+                        )
+                    elif status == "already_active":
+                        result = "Webcam zaten açık, görüntü alıyorum."
+                    else:
+                        result = "Webcam başlatılamadı: opencv-python yüklü değil."
+                else:
+                    self._webcam_streamer.stop()
+                    self.ui.set_webcam_active(False)
+                    result = "Webcam akışı durduruldu."
+
+            elif name == "play_media":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: play_media(
+                        args.get("query", ""),
+                        args.get("provider", "auto"),
+                        bool(args.get("autoplay", True)),
+                    ),
+                )
+                result = r or "Medya oynatma başlatıldı."
+
+            elif name == "control_media":
+                r = await loop.run_in_executor(
+                    None, lambda: control_media(args.get("action", "pause")))
+                result = r or "Medya komutu gonderildi."
+
+            elif name == "get_youtube_channel_report":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: get_youtube_channel_report(
+                        args.get("query", "overview"),
+                        args.get("handle", ""),
+                        int(args.get("video_limit", 6) or 6),
+                    ),
+                )
+                result = r or "YouTube kanal raporu alindi."
+
+            elif name == "analyze_screen":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: analyze_screen(
+                        args.get("query", "Ekranda ne var?"),
+                        args.get("target", "active_window"),
+                    ),
+                )
+                result = r or "Ekran analizi tamamlandi."
+
+            elif name == "send_whatsapp_message":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: send_whatsapp_message(
+                        args.get("message", ""),
+                        args.get("phone_number", ""),
+                        args.get("recipient_name", ""),
+                        bool(args.get("send_now", False)),
+                        args.get("app_target", "auto"),
+                    ),
+                )
+                result = r or "WhatsApp işlemi tamamlandı."
+
+            elif name == "save_whatsapp_contact":
+                r = await loop.run_in_executor(
+                    None,
+                    lambda: save_whatsapp_contact(
+                        args.get("display_name", ""),
+                        args.get("phone_number", ""),
+                        args.get("aliases", ""),
+                    ),
+                )
+                result = r or "WhatsApp kişisi kaydedildi."
+
+            elif self.desktop and name in LIVE_TOOL_NAMES:
+                result = await loop.run_in_executor(
+                    None, lambda: self.desktop.handle_live_tool(name, args))
+
+            else:
+                result = f"Bilinmeyen araç: {name}"
+
+        except Exception as e:
+            result = f"Hata: {e}"
+            had_exception = True
+            traceback.print_exc()
+            self.speak_error(name, e)
+
+        tool_failed = self._result_looks_like_error(result)
+        if tool_failed:
+            if not had_exception:
+                self.ui.set_state("ERROR")
+        elif self._should_play_success_sfx(name, args, result):
+            self.ui.play_success_sfx()
+
+        if not tool_failed and not self.ui.muted:
+            self.ui.set_state("LISTENING")
+
+        print(f"[SARI] 📤 {name} → {str(result)[:80]}")
+        return types.FunctionResponse(
+            id=fc.id, name=name,
+            response={"result": result}
+        )
+
+    async def _send_realtime(self):
+        while True:
+            msg = await self.out_queue.get()
+            await self.session.send_realtime_input(media=msg)
+
+    async def _stream_webcam_frames(self):
+        """
+        Webcam aktifken her 1.5s'de EN GÜNCEL kareyi session'a gönderir.
+        Queue'suz 'latest frame' yaklaşımı: model hep şimdiki görüntüyü görür.
+        """
+        _last_sent: bytes | None = None
+        while True:
+            if not self._webcam_streamer.is_active:
+                await asyncio.sleep(0.2)
+                continue
+
+            jpeg = self._webcam_streamer.get_latest_frame()
+            if jpeg is None or jpeg is _last_sent:
+                await asyncio.sleep(0.2)
+                continue
+
+            _last_sent = jpeg
+            try:
+                await self.session.send_realtime_input(
+                    media={"data": jpeg, "mime_type": "image/jpeg"}
+                )
+            except Exception as e:
+                print(f"[Webcam] Frame gönderilemedi: {e}")
+
+            await asyncio.sleep(WEBCAM_SEND_INTERVAL)
+
+    async def _update_ui_webcam_preview(self):
+        """UI önizlemesini ~24 FPS günceller. AI akışından bağımsız."""
+        frame_interval = 1.0 / 24.0   # ~0.0417 sn → 24 FPS
+        while True:
+            if self._webcam_streamer.is_active:
+                jpeg = self._webcam_streamer.get_latest_frame()
+                if jpeg:
+                    self.ui.update_webcam_preview(jpeg)
+            await asyncio.sleep(frame_interval)
+
+    def _barge_enabled(self) -> bool:
+        try:
+            from desktop_control import settings
+
+            return settings.get("barge_in") is not False
+        except Exception:
+            return True
+
+    async def _put_audio(self, msg: dict):
+        """Mikrofon kuyrugu dolarsa EN ESKI sesi at (gecikme birikmesin)."""
+        if self.out_queue.full():
+            try:
+                self.out_queue.get_nowait()
+            except Exception:
+                pass
+        try:
+            self.out_queue.put_nowait(msg)
+        except Exception:
+            pass
+
+    def _flush_playback(self):
+        """SARI'nin konusmasini aninda keser (kullanici araya girdi)."""
+        self._play_epoch += 1
+        self._out_rms = 0.0
+        q = self.audio_in_queue
+        if q:
+            while not q.empty():
+                try:
+                    q.get_nowait()
+                except Exception:
+                    break
+        self.set_speaking(False)
+
+    async def _listen_audio(self):
+        print("[SARI] 🎤 Mikrofon başladı")
+        stream = await asyncio.to_thread(
+            pya.open,
+            format=FORMAT, channels=CHANNELS,
+            rate=SEND_SAMPLE_RATE, input=True,
+            frames_per_buffer=CHUNK_SIZE,
+        )
+        proc = MicProcessor(self._barge_enabled())
+        n = 0
+        try:
+            while True:
+                data = await asyncio.to_thread(
+                    stream.read, CHUNK_SIZE, exception_on_overflow=False)
+                n += 1
+                if n % 100 == 0:
+                    proc.barge_in = self._barge_enabled()
+                with self._speaking_lock:
+                    speaking = self._is_speaking
+                # bekcisi: 'konusuyor' isareti takili kaldiysa (ses 8 sn.dir gelmiyor) mikrofonu geri ac
+                if speaking and time.time() - getattr(self, "_last_out_at", 0.0) > 8.0 and self.audio_in_queue.empty():
+                    self.set_speaking(False)
+                    speaking = False
+                if self.ui.muted or self._paused:
+                    lv = getattr(self.ui, "set_audio_level", None)
+                    if lv:
+                        try:
+                            lv("mic", 0.0)
+                        except Exception:
+                            pass
+                    continue
+                out, barge, level = proc.process(data, speaking, self._out_rms)
+                if n % 300 == 0:      # ~10 sn'de bir teshis (sari_log): mikrofon seviyesi / taban / konusma durumu
+                    try:
+                        self.ui.write_debug(f"Mikrofon: seviye={level:.2f} taban={proc.floor:.0f} kazanc={proc.gain:.1f} sari_konusuyor={speaking} gonderiliyor={out is not None}")
+                    except Exception:
+                        pass
+                lv = getattr(self.ui, "set_audio_level", None)
+                if lv:
+                    try:
+                        lv("mic", level)
+                    except Exception:
+                        pass
+                if barge:
+                    self._flush_playback()          # konusurken araya girdin: sus ve dinle
+                if out is not None:
+                    await self._put_audio({"data": out, "mime_type": "audio/pcm"})
+        except Exception as e:
+            print(f"[SARI] ❌ Mikrofon: {e}")
+            raise
+        finally:
+            stream.close()
+
+    async def _receive_audio(self):
+        print("[SARI] 👂 Alım başladı")
+        out_buf, in_buf = [], []
+        output_noise = False
+        output_noise_samples = []
+        try:
+            while True:
+                async for response in self.session.receive():
+                    if response.data:
+                        self._last_out_at = time.time()
+                        self.audio_in_queue.put_nowait(response.data)
+
+                    upd = getattr(response, "session_resumption_update", None)
+                    if upd is not None and getattr(upd, "new_handle", None):
+                        self._resume_handle = upd.new_handle
+                    if getattr(response, "go_away", None) is not None:
+                        print("[SARI] 🔄 Sunucu oturumu yenilemeyi istedi (GoAway); kesintisiz yeniden baglaniyor.")
+                        self._voice_switch = True      # ayni yeniden-baglanma yolu; handle ile devam eder
+
+                    if response.server_content:
+                        sc = response.server_content
+
+                        if getattr(sc, "interrupted", False):
+                            self._flush_playback()      # sunucu araya girildigini algiladi
+                            self.set_speaking(False)    # konusma durumu takili kalmasin: mikrofon yeniden acilsin
+                            out_buf, output_noise = [], False
+
+                        if sc.output_transcription and sc.output_transcription.text:
+                            self.set_speaking(True)
+                            raw_full = sc.output_transcription.text
+                            raw_txt = raw_full.strip()
+                            if raw_txt:
+                                txt, had_noise = self._clean_transcript_text(raw_txt)
+                                if txt and raw_full[:1].isspace():
+                                    txt = " " + txt   # parca kelime baslarini bozma
+                                if had_noise:
+                                    output_noise = True
+                                    if len(output_noise_samples) < 4:
+                                        output_noise_samples.append(raw_txt)
+                                if txt:
+                                    out_buf.append(txt)
+
+                        if sc.input_transcription and sc.input_transcription.text:
+                            raw_in = sc.input_transcription.text
+                            txt = raw_in.strip()
+                            if txt:
+                                if raw_in[:1].isspace():
+                                    txt = " " + txt
+                                in_buf.append(txt)
+                                self.ui.mark_user_activity(True)
+
+                        if sc.turn_complete:
+                            self.set_speaking(False)
+
+                            full_in = " ".join("".join(in_buf).split())
+                            if full_in:
+                                self.ui.write_log(f"Siz: {full_in}")
+                            in_buf = []
+
+                            full_out = " ".join("".join(out_buf).split())
+                            if full_out:
+                                self.ui.write_log(f"SARI: {full_out}")
+                                if output_noise_samples:
+                                    self.ui.write_debug(
+                                        "Kısmen filtrelenen ses transcripti: " + " | ".join(output_noise_samples),
+                                        level="WARN",
+                                    )
+                            elif output_noise:
+                                # Yalnizca kontrol belirteci (arac cagrisi/sessiz tur) geldi: kullaniciya hata gosterme, sessizce atla
+                                if output_noise_samples:
+                                    self.ui.write_debug(
+                                        "Filtrelenen ham transcript: " + " | ".join(output_noise_samples),
+                                        level="WARN",
+                                    )
+                            out_buf = []
+                            output_noise = False
+                            output_noise_samples = []
+
+                    if response.tool_call:
+                        fn_responses = []
+                        for fc in response.tool_call.function_calls:
+                            print(f"[SARI] 📞 {fc.name}")
+                            fr = await self._execute_tool(fc)
+                            fn_responses.append(fr)
+                        await self.session.send_tool_response(
+                            function_responses=fn_responses)
+
+        except Exception as e:
+            print(f"[SARI] ❌ Alım: {e}")
+            traceback.print_exc()
+            raise
+
+    async def _play_audio(self):
+        print("[SARI] 🔊 Ses çalma başladı")
+        stream = await asyncio.to_thread(
+            pya.open,
+            format=FORMAT, channels=CHANNELS,
+            rate=RECV_SAMPLE_RATE, output=True, frames_per_buffer=2400,
+        )
+        _last_w = 0.0
+        try:
+            while True:
+                chunk = await self.audio_in_queue.get()
+                # Kesintisiz ses: bos duruyorduysa kisa bir on-tampon biriktir (ag/CPU dalgalanmasi sesi bolmesin)
+                if time.time() - _last_w > 0.35:
+                    t_end = time.time() + 0.16
+                    while time.time() < t_end and len(chunk) < 14400:
+                        try:
+                            chunk += await asyncio.wait_for(self.audio_in_queue.get(), timeout=max(0.01, t_end - time.time()))
+                        except asyncio.TimeoutError:
+                            break
+                self.set_speaking(True)
+                lv = getattr(self.ui, "set_audio_level", None)
+                if lv:
+                    try:
+                        lv("out", _pcm_level(chunk))
+                    except Exception:
+                        pass
+                epoch = self._play_epoch
+                for i in range(0, len(chunk), 4800):        # 100 ms'lik dilimler: araya girilince <=100 ms'de durur
+                    if epoch != self._play_epoch:
+                        break
+                    slice_ = chunk[i:i + 4800]
+                    await asyncio.to_thread(stream.write, slice_)
+                    _last_w = time.time()
+                    self._out_rms = 0.5 * self._out_rms + 0.5 * voice_dsp.rms(slice_)
+        except Exception as e:
+            print(f"[SARI] ❌ Ses: {e}")
+            raise
+        finally:
+            self.set_speaking(False)
+            self._out_rms = 0.0
+            stream.close()
+
+    async def run(self):
+        connect_attempts = 0
+        while True:
+            # Duraklatılmışsa bağlanma, bekle
+            if self._paused:
+                await asyncio.sleep(1)
+                continue
+
+            try:
+                # Client'ı her bağlanışta yeniden oluştur ve anahtarı tazeden oku.
+                # Böylece yeni girilen API anahtarı anında geçerli olur; ilk
+                # deneme başarısız olsa bile otomatik tekrar (3sn) kendini onarır.
+                client = genai.Client(
+                    api_key=get_api_key(),
+                    http_options={"api_version": "v1alpha"}
+                )
+                print("[SARI] 🔌 Bağlanıyor...")
+                self.ui.set_state("THINKING")
+                config = self._build_config()
+                self._voice_switch = False
+
+                async with (
+                    client.aio.live.connect(model=self._live_model, config=config) as session,
+                    asyncio.TaskGroup() as tg,
+                ):
+                    self.session        = session
+                    self._loop          = asyncio.get_event_loop()
+                    self.audio_in_queue = asyncio.Queue()
+                    self.out_queue      = asyncio.Queue(maxsize=10)
+
+                    print("[SARI] ✅ Bağlandı.")
+                    getattr(self.ui, "set_api_status", lambda *_: None)(True)
+                    connect_attempts = 0          # başarılı bağlantı → sayaç sıfırla
+                    self.ui.set_state("LISTENING")
+                    self.ui.write_log("SYS: SARI hazır. Dinliyorum...")
+
+                    tg.create_task(self._send_realtime())
+                    tg.create_task(self._listen_audio())
+                    tg.create_task(self._receive_audio())
+                    tg.create_task(self._play_audio())
+                    tg.create_task(self._stream_webcam_frames())
+                    tg.create_task(self._update_ui_webcam_preview())
+                    tg.create_task(self._watch_voice_switch())
+                    if not self._greeted:
+                        self._greeted = True
+                        await session.send_client_content(
+                            turns={"parts": [{"text": (
+                                "[SISTEM] SARI simdi acildi/baglandi. Kullaniciya KISA, sicak, dogal bir acilis selami ver "
+                                "(en fazla 10 kelime, 'hazirim' / 'seni dinliyorum' havasinda; arac cagirma, ingilizce baslama).")}]},
+                            turn_complete=True)
+                    if self._voice_sample:
+                        self._voice_sample = False
+                        nm = voices.display_name(voices.chip_id_from_config())
+                        await session.send_client_content(
+                            turns={"parts": [{"text": (
+                                f"[SISTEM] Ses degisti; artik '{nm}' sesiyle konusuyorsun. Kullaniciya bu yeni sesle "
+                                "tek kisa, sicak, dogal bir cumleyle selam ver (en fazla 12 kelime, arac cagirma).")}]},
+                            turn_complete=True)
+
+            except Exception as e:
+                if self._voice_switch:
+                    self._voice_switch = False
+                    self.set_speaking(False)
+                    print("[SARI] 🎙️ Ses çipi değişti; yeni sesle yeniden bağlanıyor...")
+                    connect_attempts = 0
+                    await asyncio.sleep(0.15)
+                    continue
+                print(f"[SARI] ⚠️ {e}")
+                traceback.print_exc()
+                getattr(self.ui, "set_api_status", lambda *_: None)(False)
+                self.set_speaking(False)
+                # Webcam akışını durdur — yeni session'da yeniden başlayacak
+                if self._webcam_streamer.is_active:
+                    self._webcam_streamer.stop()
+                    self.ui.set_webcam_active(False)
+
+                # Hizli ses ayari reddedildiyse sade yapilandirmaya don (yalnizca bir kez)
+                if getattr(self, "_vad_ok", True) and any(
+                        k in str(e).lower() for k in ("1007", "invalid argument", "realtime_input", "activity")):
+                    self._vad_ok = False
+                    self._resume_ok = False
+                    print("[SARI] Hizli ses ayari kapatildi; sade yapilandirma ile yeniden deneniyor.")
+
+                # Ses modeli emekliye ayrildiysa (404) erisilebilen yenisini otomatik bul
+                try:
+                    import gemini_models
+
+                    if gemini_models.is_model_missing(e):
+                        found = gemini_models.find_live_model(
+                            genai.Client(api_key=get_api_key(), http_options={"api_version": "v1alpha"}),
+                            self._live_model)
+                        if found:
+                            print(f"[SARI] Ses modeli degisti: {self._live_model} → {found}")
+                            self._live_model = found
+                except Exception:
+                    pass
+
+                connect_attempts += 1
+                if connect_attempts >= 2:
+                    self._resume_handle = None      # bozuk/eskimis handle dongusu olmasin
+                # İlk birkaç deneme sessiz: yeni girilen API anahtarı Google
+                # tarafında saniyeler içinde aktifleşebilir. Kullanıcıya hemen
+                # "hatalı anahtar" göstermeyip kısa aralıkla otomatik tekrar dene.
+                if connect_attempts <= 3:
+                    self.ui.set_state("INITIALISING")
+                    print(f"[SARI] 🔄 Bağlanmayı tekrar deniyor ({connect_attempts}/3)...")
+                    await asyncio.sleep(2)
+                else:
+                    self.ui.write_log(
+                        f"ERR: SARI baglanamiyor — API anahtarini ve internet "
+                        f"baglantisini kontrol et. ({e})"
+                    )
+                    self.ui.set_state("ERROR")
+                    print("[SARI] 🔄 5 saniyede yeniden bağlanıyor...")
+                    await asyncio.sleep(5)
+
+
+def run_selftest() -> int:
+    """
+    Kurulum tanisi: `JARVIS.exe --selftest`
+
+    Arayuzu acmadan yollari, kritik modulleri ve temel araclari dener.
+    Destek isterken kullaniciya "bunu calistirip ciktiyi gonder" demek icin.
+    """
+    import app_paths
+
+    # Penceresiz .exe'de konsol yoktur → ciktiyi dosyaya da yaz.
+    lines: list[str] = []
+
+    def out(text=""):
+        lines.append(str(text))
+        print(text)
+
+    out("SARI — kurulum tanisi\n")
+    out(app_paths.describe())
+
+    ok = bad = 0
+
+    def check(label, fn):
+        nonlocal ok, bad
+        try:
+            detail = fn()
+            out(f"  [OK]   {label}" + (f" — {detail}" if detail else ""))
+            ok += 1
+        except Exception as exc:
+            out(f"  [HATA] {label} — {type(exc).__name__}: {exc}")
+            bad += 1
+
+    out("\nKritik moduller:")
+    for mod in ("win32com.client", "pythoncom", "win32gui", "cv2",
+                "pyaudio", "mss", "psutil", "PIL.Image", "google.genai"):
+        check(mod, lambda m=mod: __import__(m) and "")
+
+    out("\nGomulu kaynaklar:")
+    for rel in (("core", "prompt.txt"), ("Fonts", "Grift-Regular.ttf"), ("SFX", "HUD.mp3")):
+        check("/".join(rel), lambda r=rel: "bulundu" if app_paths.resource_path(*r).exists()
+              else (_ for _ in ()).throw(FileNotFoundError(app_paths.resource_path(*r))))
+
+    out("\nYazma izni:")
+
+    def _write_probe():
+        p = app_paths.data_path("config", ".probe")
+        p.write_text("ok", encoding="utf-8")
+        p.unlink()
+        return str(p.parent)
+
+    check("veri klasorune yazilabiliyor", _write_probe)
+
+    out("\nAyarlar:")
+    check("API anahtari girilmis mi",
+          lambda: "evet" if get_app_config_value("gemini_api_key", "") else "HAYIR (uygulamadan gir)")
+
+    out("\nAraclar:")
+    check("sys_info", lambda: sys_info("battery"))
+    check("takvim", lambda: get_calendar_events("today"))
+    check("PowerShell", lambda: shell_run("Write-Output tamam"))
+    check("COM (kisayol/Outlook icin)", lambda: _com_probe())
+
+    out(f"\nSONUC: {ok} basarili, {bad} hatali")
+
+    try:
+        log = app_paths.data_path("jarvis_tani.log")
+        log.write_text("\n".join(lines), encoding="utf-8")
+        print(f"\nRapor kaydedildi: {log}")
+    except Exception:
+        pass
+
+    return 1 if bad else 0
+
+
+def _com_probe() -> str:
+    from actions.platform_utils import com_context
+
+    with com_context():
+        import win32com.client
+
+        shell = win32com.client.Dispatch("WScript.Shell")
+        return "WScript.Shell olusturuldu"
+
+
+def _dispatch_web_modes():
+    """
+    Telefon/web modlari. .exe icinde "python server.py" calistirilamadigi icin
+    JARVIS.exe kendini bu bayraklarla yeniden cagirir.
+    """
+    argv = sys.argv[1:]
+
+    if "--web" in argv:
+        # Penceresiz .exe'nin ciktisi hicbir yere gitmiyordu; TELEFON.bat'in
+        # konsoluna baglan ki adres ve QR kodu gorunsun.
+        attach_parent_console()
+        from jarvis_web.launcher import run_orchestrator
+
+        raise SystemExit(run_orchestrator())
+
+    if "--web-server" in argv:
+        # server.py kendi argparse'ini kullaniyor — kendi bayragimizi cikar
+        sys.argv = [sys.argv[0]] + [a for a in argv if a != "--web-server"]
+        from jarvis_web.server import main as server_main
+
+        raise SystemExit(server_main() or 0)
+
+    if "--web-agent" in argv:
+        sys.argv = [sys.argv[0]] + [a for a in argv if a != "--web-agent"]
+        from jarvis_web.agent import main as agent_main
+
+        try:
+            asyncio.run(agent_main())
+        except KeyboardInterrupt:
+            pass
+        raise SystemExit(0)
+
+
+def _make_ui():
+    """Varsayilan: yeni SARI v3.0 PRO web arayuzu. SARI_UI=tk ile eski Tk arayuzu."""
+    if os.environ.get("SARI_UI", "web").strip().lower() != "tk":
+        try:
+            from sari_ui.server import SariUI
+
+            return SariUI()
+        except Exception as e:  # noqa: BLE001
+            print(f"[SARI] Web arayuzu baslatilamadi ({type(e).__name__}: {e}); Tk arayuzu kullaniliyor.")
+            traceback.print_exc()
+    return JarvisUI()
+
+
+def main():
+    if "--selftest" in sys.argv:
+        raise SystemExit(run_selftest())
+
+    if "--agent-selftest" in sys.argv:
+        from desktop_control.selftest import run as _agent_selftest
+
+        raise SystemExit(_agent_selftest())
+
+    _dispatch_web_modes()
+
+    if os.environ.get("TERM_PROGRAM") == "vscode":
+        print("[SARI] VS Code icinden baslatildi.")
+
+    # Zaten calisan bir SARI varsa yenisini acma, mevcut pencereyi one getir.
+    # (Yonetici olarak yeniden baslatmada eski ornegin kapanmasini bekle.)
+    got = acquire_single_instance()
+    if not got and "--elevated-restart" in sys.argv:
+        for _ in range(40):
+            time.sleep(0.5)
+            if acquire_single_instance():
+                got = True
+                break
+    if not got:
+        print("[SARI] Zaten calisiyor — mevcut pencere one getiriliyor.")
+        focused = False
+        for t in ("SARI v3.0 PRO", "SARI"):
+            if focus_window(t):
+                focused = True
+                break
+        if focused:
+            return
+        # Pencere yoksa onceki ornek TAKILI KALMIS demektir (gorunmeyen arka plan sureci): temizle ve yeniden ac.
+        try:
+            import psutil
+
+            me = os.getpid()
+            here = str(Path(__file__).resolve()).lower()
+            for pr in psutil.process_iter(["pid", "cmdline"]):
+                try:
+                    cl = " ".join(pr.info.get("cmdline") or []).lower()
+                    if pr.info["pid"] != me and "main.py" in cl and (here in cl or "sistem" in cl or "sari" in cl):
+                        print(f"[SARI] Takili kalmis eski SARI sureci kapatiliyor (pid {pr.info['pid']}).")
+                        pr.kill()
+                except Exception:
+                    pass
+            time.sleep(1.5)
+            got = acquire_single_instance()
+        except Exception:
+            got = False
+        if not got:
+            return
+
+    print("[SARI] Baslatiliyor: arayuz hazirlaniyor...")
+    ui = _make_ui()
+
+    def runner():
+        ui.wait_for_api_key()
+        jarvis = JarvisLive(ui)
+        try:
+            asyncio.run(jarvis.run())
+        except KeyboardInterrupt:
+            print("\n🔴 Kapatılıyor...")
+
+    threading.Thread(target=runner, daemon=True).start()
+    ui.root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
