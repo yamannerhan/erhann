@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.13-42",
-  "notes": "GitHub Eklenti Magazasi: tiklanabilir kurulum, devre disi/etkinlestir/guncelle/kaldir/geri yukle (sohbetten de), basit on-guvenlik taramasi. price_research artik 13 yeni kategori/onlarca site ile (market, yemek, emlak, oto, mobilya, tekstil, kozmetik, insaat, evcilhayvan, kitap, spor, bebek, uluslararasi) coklu-kaynak arastirma yapiyor."
+  "build": "2026.12.13-43",
+  "notes": "Build -43: Gemini/Ollama saglayici gecisi artik GERCEK (metin sohbetini gercekten yonlendirir, onayli durum mesajlariyla); GitHub eklenti magazasi kartlari avatar/lisans/son-guncelleme ve kurulum-turu (dogrudan/adaptor/chrome uzantisi/uyumsuz) gosterir, arama hatasi artik sessizce bos liste olarak gosterilmiyor; kurulumda artik mumkunse sabit surum (release) tercih ediliyor ve indirilen eklentinin kendi manifest.json'u artik ezilmiyor; SARI'nin kendi tarayicisi icin Chrome/Edge secimi duzeltildi (Chrome kurulu olsa bile Edge donen eski hata giderildi) ve Chrome Web Store'da gercek uzanti aramasi eklendi (kurulum her zaman tarayicinin kendi onayiyla)."
 }

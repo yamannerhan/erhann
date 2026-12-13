@@ -619,7 +619,55 @@ def test_gh_extensions_install_downloads_and_registers_on_confirm(tmp_path, monk
         items = gh_extensions.list_installed()
         assert any(i["name"] == "bar" and i["runnable"] for i in items)
         assert (tmp_path / "bar" / "main.py").is_file()
-        assert (tmp_path / "bar" / "manifest.json").is_file()
+        # kendi kayit dosyamiz "_sari_eklenti.json" adiyla ayrilir; repo'nun kendi manifest.json'u
+        # varsa (orn. gercek bir Chrome uzantisiysa) UZERINE YAZILMAZ
+        assert (tmp_path / "bar" / "_sari_eklenti.json").is_file()
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_gh_extensions_install_does_not_clobber_repo_own_manifest(tmp_path, monkeypatch):
+    """Repo'nun KENDI manifest.json'u (orn. gercek bir Chrome uzantisi) kurulum sirasinda UZERINE YAZILMAMALI."""
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("repo-main/manifest.json", '{"manifest_version": 3, "name": "Real Chrome Ext"}')
+        z.writestr("repo-main/background.js", "console.log('hi')")
+    zip_bytes = buf.getvalue()
+
+    class FakeMeta:
+        status_code = 200
+        def json(self):
+            return {"description": "a chrome ext", "default_branch": "main", "name": "ext",
+                     "html_url": "https://github.com/foo/ext", "license": {}, "pushed_at": "2026"}
+
+    class FakeZipResp:
+        content = zip_bytes
+
+    import requests as _requests
+    def fake_get(url, *a, **k):
+        if "zipball" in url:
+            return FakeZipResp()
+        return FakeMeta()
+    monkeypatch.setattr(_requests, "get", fake_get)
+    safety.set_confirm_handler(lambda t, m: True)
+    try:
+        import json as _json
+
+        msg = gh_extensions.install(ToolContext(), "foo/ext")
+        assert "CHROME UZANTISI" in msg
+        orig = _json.loads((tmp_path / "ext" / "manifest.json").read_text(encoding="utf-8"))
+        assert orig.get("name") == "Real Chrome Ext"
+        items = gh_extensions.list_installed()
+        it = [i for i in items if i["name"] == "ext"][0]
+        assert it["install_type"] == "chrome_uzantisi"
+        assert it["runnable"] is False
     finally:
         safety.set_confirm_handler(None)
 
@@ -723,6 +771,25 @@ def test_gh_extensions_search_items_structured(monkeypatch):
     assert items and items[0]["full_name"] == "foo/bar" and items[0]["stars"] == 5
 
 
+def test_gh_extensions_search_items_includes_avatar_license_updated(monkeypatch):
+    from desktop_control import gh_extensions
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"items": [{"full_name": "foo/bar", "stargazers_count": 5, "language": "Python",
+                                "description": "desc", "html_url": "https://github.com/foo/bar",
+                                "owner": {"avatar_url": "https://avatars.githubusercontent.com/u/1"},
+                                "license": {"spdx_id": "MIT"}, "pushed_at": "2026-01-01T00:00:00Z"}]}
+
+    import requests as _requests
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeResp())
+    items = gh_extensions.search_items("x")
+    assert items[0]["avatar_url"] == "https://avatars.githubusercontent.com/u/1"
+    assert items[0]["license"] == "MIT"
+    assert items[0]["updated_at"] == "2026-01-01T00:00:00Z"
+
+
 def test_ext_management_api_handlers_registered():
     from sari_ui import api
     for name in ("ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates"):
@@ -734,3 +801,349 @@ def test_price_research_new_categories_present():
     for cat in ("market", "yemek", "emlak", "oto", "mobilya", "tekstil", "kozmetik", "insaat",
                 "evcilhayvan", "kitap", "spor", "bebek", "uluslararasi"):
         assert cat in web_research.CATEGORY_SITES and web_research.CATEGORY_SITES[cat]
+
+
+def test_ai_status_switch_invalid_mode():
+    from desktop_control import ai_status
+    ok, msg = ai_status.switch("uzay")
+    assert ok is False
+    assert "Gecersiz" in msg
+
+
+def test_ai_status_switch_ollama_not_installed(monkeypatch):
+    from desktop_control import ai_status, ollama_tools, settings
+    monkeypatch.setattr(ollama_tools, "installed", lambda: False)
+    settings.set_value("ai_provider_mode", "otomatik")
+    ok, msg = ai_status.switch("ollama")
+    assert ok is False
+    assert "kurulu degil" in msg
+    assert settings.get("ai_provider_mode") == "otomatik"
+
+
+def test_ai_status_switch_ollama_not_running(monkeypatch):
+    from desktop_control import ai_status, ollama_tools, settings
+    monkeypatch.setattr(ollama_tools, "installed", lambda: True)
+    monkeypatch.setattr(ollama_tools, "running", lambda: False)
+    settings.set_value("ai_provider_mode", "otomatik")
+    ok, msg = ai_status.switch("ollama")
+    assert ok is False
+    assert "calismiyor" in msg
+    assert settings.get("ai_provider_mode") == "otomatik"
+
+
+def test_ai_status_switch_ollama_no_models(monkeypatch):
+    from desktop_control import ai_status, ollama_tools, settings
+    monkeypatch.setattr(ollama_tools, "installed", lambda: True)
+    monkeypatch.setattr(ollama_tools, "running", lambda: True)
+    monkeypatch.setattr(ollama_tools, "installed_models", lambda: [])
+    settings.set_value("ai_provider_mode", "otomatik")
+    ok, msg = ai_status.switch("yerel")
+    assert ok is False
+    assert "model yok" in msg
+    assert settings.get("ai_provider_mode") == "otomatik"
+
+
+def test_ai_status_switch_ollama_success(monkeypatch):
+    from desktop_control import ai_status, ollama_tools, settings
+    monkeypatch.setattr(ollama_tools, "installed", lambda: True)
+    monkeypatch.setattr(ollama_tools, "running", lambda: True)
+    monkeypatch.setattr(ollama_tools, "installed_models", lambda: ["qwen2.5-coder:7b"])
+    settings.set_value("ai_provider_mode", "otomatik")
+    ok, msg = ai_status.switch("ollama")
+    assert ok is True
+    assert "Ollama gecisi yapildi" in msg
+    assert "qwen2.5-coder:7b" in msg
+    assert settings.get("ai_provider_mode") == "ollama"
+    settings.set_value("ai_provider_mode", "otomatik")
+
+
+def test_ai_status_switch_gemini_no_key(monkeypatch):
+    from desktop_control import ai_status, settings
+    import app_config
+    monkeypatch.setattr(app_config, "has_gemini_api_key", lambda: False)
+    from desktop_control import env_loader
+    monkeypatch.setattr(env_loader, "env_api_key", lambda: "")
+    settings.set_value("ai_provider_mode", "ollama")
+    ok, msg = ai_status.switch("gemini")
+    assert ok is False
+    assert "anahtari kayitli degil" in msg
+    assert settings.get("ai_provider_mode") == "ollama"
+    settings.set_value("ai_provider_mode", "otomatik")
+
+
+def test_ai_status_switch_gemini_success(monkeypatch):
+    from desktop_control import ai_status, settings
+    import app_config
+    monkeypatch.setattr(app_config, "has_gemini_api_key", lambda: True)
+    settings.set_value("ai_provider_mode", "ollama")
+    ok, msg = ai_status.switch("gemini")
+    assert ok is True
+    assert msg == "Gemini gecisi yapildi."
+    assert settings.get("ai_provider_mode") == "gemini"
+    settings.set_value("ai_provider_mode", "otomatik")
+
+
+def test_ai_providers_tool_switch_dispatch(monkeypatch):
+    from desktop_control import toolset, ai_status
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(ai_status, "switch", lambda mode: (True, "Gemini gecisi yapildi."))
+    ctx = ToolContext(ui=None)
+    r = toolset.dispatch(ctx, "ai_providers", {"kind": "gec", "mode": "gemini"})
+    assert r.text == "Gemini gecisi yapildi."
+
+
+def test_setting_api_ai_provider_mode_writes_log_and_rejects_bad_switch(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ai_status, settings
+
+    class FakeUI:
+        def __init__(self):
+            self.logs = []
+        def write_log(self, m):
+            self.logs.append(m)
+        def push_settings(self):
+            pass
+        def settings_payload(self):
+            return {}
+        muted = False
+
+    monkeypatch.setattr(ai_status, "switch", lambda mode: (False, "Gecis yapilamadi; test nedeni."))
+    ui = FakeUI()
+    res = api.setting(ui, {"key": "ai_provider_mode", "value": "ollama"})
+    assert res["ok"] is False
+    assert any("Gecis yapilamadi" in m for m in ui.logs)
+
+    monkeypatch.setattr(ai_status, "switch", lambda mode: (True, "Ollama gecisi yapildi. Su anda x kullaniliyor."))
+    ui2 = FakeUI()
+    res2 = api.setting(ui2, {"key": "ai_provider_mode", "value": "ollama"})
+    assert res2["ok"] is True
+    assert any("Ollama gecisi yapildi" in m for m in ui2.logs)
+
+
+def test_ollama_text_chat_no_model_raises(monkeypatch):
+    from desktop_control import ollama_tools
+    import pytest
+
+    monkeypatch.setattr(ollama_tools, "running", lambda: True)
+    monkeypatch.setattr(ollama_tools, "installed_models", lambda: [])
+    with pytest.raises(ValueError):
+        ollama_tools.text_chat("merhaba")
+
+
+def test_ollama_text_chat_not_running_raises(monkeypatch):
+    from desktop_control import ollama_tools
+    import pytest
+
+    monkeypatch.setattr(ollama_tools, "running", lambda: False)
+    with pytest.raises(ValueError):
+        ollama_tools.text_chat("merhaba")
+
+
+def test_provider_status_api_handler_registered_and_shape(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ollama_tools, settings
+
+    assert "provider_status" in api.HANDLERS
+    monkeypatch.setattr(ollama_tools, "installed", lambda: True)
+    monkeypatch.setattr(ollama_tools, "running", lambda: True)
+    monkeypatch.setattr(ollama_tools, "installed_models", lambda: ["m1"])
+    settings.set_value("ai_provider_mode", "otomatik")
+    r = api.provider_status(None, {})
+    assert r["ok"] is True
+    assert r["mode"] == "otomatik"
+    assert r["ollama_installed"] is True
+    assert r["ollama_running"] is True
+    assert r["ollama_models"] == ["m1"]
+
+
+def test_gh_extensions_search_items_ex_distinguishes_error_from_empty(monkeypatch):
+    from desktop_control import gh_extensions
+
+    class FakeNoNet:
+        def __call__(self, *a, **k):
+            raise OSError("ag yok")
+
+    import requests as _requests
+    monkeypatch.setattr(_requests, "get", FakeNoNet())
+    items, err = gh_extensions.search_items_ex("x")
+    assert items == [] and err
+
+    class FakeRate:
+        status_code = 403
+        def json(self):
+            return {}
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeRate())
+    items2, err2 = gh_extensions.search_items_ex("x")
+    assert items2 == [] and "rate-limit" in err2
+
+    class FakeEmpty:
+        status_code = 200
+        def json(self):
+            return {"items": []}
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeEmpty())
+    items3, err3 = gh_extensions.search_items_ex("nosuchthing12345")
+    assert items3 == [] and "bulunamadi" in err3
+
+
+def test_ext_search_api_surfaces_error_not_silent_empty(monkeypatch):
+    from sari_ui import api
+    from desktop_control import gh_extensions
+
+    monkeypatch.setattr(gh_extensions, "search_items_ex", lambda q, limit=8: ([], "GitHub'a ulasilamadi: test"))
+    r = api.ext_search(None, {"query": "x"})
+    assert r["ok"] is False
+    assert "ulasilamadi" in r["error"]
+
+
+def test_gh_extensions_install_prefers_pinned_release_tag(tmp_path, monkeypatch):
+    import io, zipfile
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("foo-bar-v2/main.py", "print('merhaba')\n")
+    zip_bytes = buf.getvalue()
+
+    class FakeMeta:
+        status_code = 200
+        def json(self):
+            return {"description": "test", "default_branch": "main", "name": "bar",
+                     "html_url": "https://github.com/foo/bar", "license": {}, "pushed_at": "2026"}
+
+    class FakeRelease:
+        status_code = 200
+        def json(self):
+            return {"tag_name": "v2.0.0"}
+
+    class FakeZipResp:
+        content = zip_bytes
+
+    seen_refs = []
+    import requests as _requests
+    def fake_get(url, *a, **k):
+        if "zipball" in url:
+            seen_refs.append(url.rsplit("/", 1)[-1])
+            return FakeZipResp()
+        if "releases/latest" in url:
+            return FakeRelease()
+        return FakeMeta()
+    monkeypatch.setattr(_requests, "get", fake_get)
+    safety.set_confirm_handler(lambda t, m: True)
+    try:
+        msg = gh_extensions.install(ToolContext(), "foo/bar")
+        assert "Sabit surum" not in msg  # confirm metni onaylama aninda gosterilir, mesajda degil
+        assert seen_refs == ["v2.0.0"]
+        reg = gh_extensions._load_registry()
+        assert reg["bar"]["release_tag"] == "v2.0.0"
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_find_browser_prefers_chrome_even_when_edge_x86_exists_first(tmp_path, monkeypatch):
+    """ESKI HATA: Edge genelde 'Program Files (x86)' altina, Chrome ise duz 'Program Files' altina kurulur;
+    eski kod TEK klasor-sirali liste kullandigi icin Chrome kurulu olsa bile Edge'i buluyordu."""
+    from desktop_control import sari_browser, settings
+
+    x86 = tmp_path / "x86"; pf = tmp_path / "pf"; local = tmp_path / "local"
+    for d in (x86, pf, local):
+        d.mkdir()
+    edge_exe = x86 / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+    edge_exe.parent.mkdir(parents=True)
+    edge_exe.write_text("x")
+    chrome_exe = pf / "Google" / "Chrome" / "Application" / "chrome.exe"
+    chrome_exe.parent.mkdir(parents=True)
+    chrome_exe.write_text("x")
+
+    monkeypatch.setattr(sari_browser, "IS_WIN", True)
+    monkeypatch.setenv("ProgramFiles(x86)", str(x86))
+    monkeypatch.setenv("ProgramFiles", str(pf))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    settings.set_value("browser_choice", "chrome")
+    found = sari_browser.find_browser()
+    assert found == str(chrome_exe)
+    settings.set_value("browser_choice", "otomatik")
+
+
+def test_find_browser_edge_preference_picks_edge(tmp_path, monkeypatch):
+    from desktop_control import sari_browser
+
+    x86 = tmp_path / "x86"; pf = tmp_path / "pf"
+    x86.mkdir(); pf.mkdir()
+    edge_exe = x86 / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+    edge_exe.parent.mkdir(parents=True)
+    edge_exe.write_text("x")
+    chrome_exe = pf / "Google" / "Chrome" / "Application" / "chrome.exe"
+    chrome_exe.parent.mkdir(parents=True)
+    chrome_exe.write_text("x")
+
+    monkeypatch.setattr(sari_browser, "IS_WIN", True)
+    monkeypatch.setenv("ProgramFiles(x86)", str(x86))
+    monkeypatch.setenv("ProgramFiles", str(pf))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    found = sari_browser.find_browser(preferred="edge")
+    assert found == str(edge_exe)
+
+
+def test_browser_setup_use_chrome_use_edge(monkeypatch):
+    from desktop_control import browser_boost, settings
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(browser_boost, "sari_browser", __import__("desktop_control.sari_browser", fromlist=["x"]), raising=False)
+    import desktop_control.sari_browser as sb
+    monkeypatch.setattr(sb, "find_browser", lambda *a, **k: None)
+    msg = browser_boost.setup(ToolContext(), "use_chrome")
+    assert settings.get("browser_choice") == "chrome"
+    assert "bulunamadi" in msg
+    msg2 = browser_boost.setup(ToolContext(), "use_edge")
+    assert settings.get("browser_choice") == "edge"
+    settings.set_value("browser_choice", "otomatik")
+
+
+def test_setting_api_browser_choice(monkeypatch):
+    from sari_ui import api
+    from desktop_control import settings
+
+    class FakeUI:
+        def write_log(self, m): pass
+        def push_settings(self): pass
+        def settings_payload(self): return {}
+        muted = False
+
+    res = api.setting(FakeUI(), {"key": "browser_choice", "value": "edge"})
+    assert res["ok"] is True
+    assert settings.get("browser_choice") == "edge"
+    assert "Edge" in res["message"]
+    settings.set_value("browser_choice", "chrome")
+
+
+def test_web_store_search_declared_and_dispatch(monkeypatch):
+    from desktop_control import sari_browser, toolset
+    from desktop_control.context import ToolContext
+
+    assert "web_store_search" in toolset.LIVE_TOOL_NAMES and "web_store_search" in toolset.AGENT_TOOL_NAMES
+
+    class FakeBrowser:
+        def chrome_store_search(self, query, limit=8):
+            return [{"name": "Dark Reader", "desc": "Koyu tema", "url": "https://chromewebstore.google.com/detail/x", "icon": ""}]
+
+    monkeypatch.setattr(sari_browser, "get", lambda: FakeBrowser())
+    r = toolset.dispatch(ToolContext(), "web_store_search", {"query": "dark mode"})
+    assert "Dark Reader" in r.text
+    assert "GITHUB ACIK KAYNAK EKLENTILERI DEGIL" in r.text
+
+
+def test_web_store_search_empty_result_is_explicit_not_silent(monkeypatch):
+    from desktop_control import sari_browser, toolset
+    from desktop_control.context import ToolContext
+
+    class FakeBrowser:
+        def chrome_store_search(self, query, limit=8):
+            return []
+
+    monkeypatch.setattr(sari_browser, "get", lambda: FakeBrowser())
+    r = toolset.dispatch(ToolContext(), "web_store_search", {"query": "xyzzy123"})
+    assert "sonuc bulunamadi" in r.text

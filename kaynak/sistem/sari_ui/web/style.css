@@ -203,6 +203,7 @@ body[data-view=chat] .tbtn,body[data-view=chat] #msgIn{font-size:12px}
 .cardx h3{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px}.cardx h3 .ic{color:var(--gold);font-size:15px}
 .cols{display:grid;gap:12px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1fr 1fr 1fr}.c4{grid-template-columns:repeat(4,1fr)}
 .btn{height:28px;padding:0 13px;border-radius:7px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(var(--rgb),.2),rgba(var(--rgb),.05));font-size:11px;font-weight:600;color:#fff;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.on{background:linear-gradient(180deg,rgba(var(--rgb),.55),rgba(var(--rgb),.3));box-shadow:0 0 8px var(--gold)}
 .btn .ic{font-size:14px;color:var(--gold2)}
 .btn:hover{box-shadow:0 0 12px rgba(var(--rgb),.55)}
 .btn.sm{height:23px;padding:0 9px;font-size:10px}

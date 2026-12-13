@@ -126,7 +126,8 @@ const Pages = (() => {
         const r = await api('ext_list', {}); const it = r.items || []; const b = $('#extBody', root);
         b.innerHTML = it.length ? it.map(e => {
           const warn = (e.warnings || []).length ? `<div style="color:var(--red,#ff4d4d);font-size:11px;margin-top:2px">UYARI: ${esc(e.warnings.join(', '))}</div>` : '';
-          const info = `<div>${esc(e.license || 'bilinmiyor')} · ${esc(e.permissions || '')}${e.status === 'disabled' ? ' · <b style="color:var(--dim)">DEVRE DIŞI</b>' : ''}</div>${warn}`;
+          const itype = e.install_type_label ? `<div style="margin-top:2px">${esc(e.install_type_label)}</div>` : '';
+          const info = `<div>${esc(e.license || 'bilinmiyor')} · ${esc(e.permissions || '')}${e.status === 'disabled' ? ' · <b style="color:var(--dim)">DEVRE DIŞI</b>' : ''}</div>${itype}${warn}`;
           const acts = [];
           if (e.status === 'enabled'){
             if (e.runnable) acts.push(`<button class="btn sm gold" data-run="${esc(e.name)}"><i data-i="play"></i>Çalıştır</button>`);
@@ -150,10 +151,22 @@ const Pages = (() => {
       bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
       bind('extSearchBtn', async () => {
         const q = $('#extQ', root).value.trim(); if (!q) return;
-        const r = await api('ext_search', {query:q}); const items = r.items || [];
         const wrap = $('#extSearchOut', root), sb = $('#extSearchBody', root);
         wrap.style.display = 'block';
-        sb.innerHTML = items.length ? items.map(it => `<tr><td><a href="#" data-open-url="${esc(it.url)}">${esc(it.full_name)}</a><div class="note">${it.stars} yildiz · ${esc(it.language)}</div></td><td style="font-size:11px">${esc(it.desc)}</td><td style="text-align:right"><button class="btn sm gold" data-install="${esc(it.full_name)}"><i data-i="plus"></i>Kur</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">Sonuç bulunamadı.</td></tr>';
+        sb.innerHTML = '<tr><td colspan="3" class="empty">Aranıyor…</td></tr>';
+        const r = await api('ext_search', {query:q});
+        if (!sb.isConnected) return;
+        if (!r.ok){
+          sb.innerHTML = `<tr><td colspan="3" class="empty">Arama başarısız: ${esc(r.error || 'bilinmeyen hata')}. <button class="btn sm" id="extRetry">Tekrar dene</button></td></tr>`;
+          const rb = $('#extRetry', sb); if (rb) rb.onclick = () => $('#extSearchBtn', root).click();
+          return;
+        }
+        const items = r.items || [];
+        sb.innerHTML = items.length ? items.map(it => {
+          const av = it.avatar_url ? `<img src="${esc(it.avatar_url)}" style="width:22px;height:22px;border-radius:6px;vertical-align:middle;margin-right:6px">` : '';
+          const upd = it.updated_at ? new Date(it.updated_at).toLocaleDateString('tr-TR') : '—';
+          return `<tr><td>${av}<a href="#" data-open-url="${esc(it.url)}">${esc(it.full_name)}</a><div class="note">${it.stars} yıldız · ${esc(it.language)} · ${esc(it.license || 'lisans yok')} · son güncelleme ${upd}</div></td><td style="font-size:11px">${esc(it.desc)}</td><td style="text-align:right"><button class="btn sm gold" data-install="${esc(it.full_name)}"><i data-i="plus"></i>Kur</button></td></tr>`;
+        }).join('') : '<tr><td colspan="3" class="empty">Sonuç bulunamadı. Daha genel bir terimle tekrar dene.</td></tr>';
         fillIcons(sb);
         $$('[data-install]', sb).forEach(x => x.onclick = async () => { const rr = await api('ext_install', {repo:x.dataset.install}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
         $$('[data-open-url]', sb).forEach(x => x.onclick = e => { e.preventDefault(); api('open_url', {url:x.dataset.openUrl}); });
@@ -215,6 +228,7 @@ const Pages = (() => {
           ${setRow('swAuto', 'Windows ile başlat', 'Bilgisayar açılınca SARI otomatik başlar (Başlangıç klasörüne kısayol ekler).', 0)}`)}
         <div style="display:flex;flex-direction:column;gap:12px">
           ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div>`)}
+          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir. Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
           ${card('Görünüm ve Tema', 'layers', `<div id="themeBox" class="theme-grid"></div><div class="note" style="margin:8px 0 6px">Tema ya da rengi sesle de değiştirebilirsin: “neon temasına geç”, “arayüzü mavi yap”.</div><div class="ptl">Göster / gizle</div><div id="hideBox" class="hide-grid"></div><div class="flex wrap" style="margin-top:8px"><button class="btn" id="hideAll"><i data-i="check"></i>Hepsini göster</button></div>`)}
           ${card('Hesaplar ve Profil', 'shield', `<div id="acctBox" class="note">Yükleniyor…</div>`)}
           ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Bir çipe tıkla: ses anında değişir. kalem ile adını değiştir.</div>`)}
@@ -245,8 +259,28 @@ const Pages = (() => {
       bind('btnKey', () => apiKeyDialog());
       bind('btnElev', async () => { if (!await confirmBox('Yönetici olarak yeniden başlat', 'Windows UAC penceresi açılacak; onaylarsan SARI yönetici yetkisiyle yeniden başlar.', 'Devam')) return; const x = await api('elevate', {}); toast(x.message || x.error, !x.ok); });
       bind('btnClr', async () => { if (!await confirmBox('Geçmiş silinsin mi?', 'Görev geçmişi ve işlem kayıtları silinir. Öğrenilen programlar ve notlar kalır.', 'Sil', true)) return; const x = await api('clear_history', {}); toast(x.message || x.error, !x.ok); });
+      await paintProvider();
+      const pp = $('#provPills', root);
+      if (pp) pp.querySelectorAll('[data-pv]').forEach(b => b.onclick = async () => {
+        const x = await api('setting', {key:'ai_provider_mode', value: b.dataset.pv});
+        toast(x.message || x.error, !x.ok);
+        await paintProvider();
+      });
     }
   };
+
+  async function paintProvider(){
+    const el = $('#provPills', root); if (!el || !el.isConnected) return;
+    const r = await api('provider_status', {});
+    if (!r.ok) return;
+    el.querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === r.mode || (b.dataset.pv === 'ollama' && r.mode === 'yerel')));
+    const now = $('#provNow', root);
+    if (now) now.innerHTML = r.mode === 'gemini' ? (r.gemini_key ? '<span class="tag ok">GEMİNİ</span>' : '<span class="tag no">GEMİNİ (anahtar yok)</span>')
+      : (r.mode === 'ollama' || r.mode === 'yerel') ? (r.ollama_running && r.ollama_models.length ? `<span class="tag ok">OLLAMA — ${esc(r.ollama_models[0])}</span>` : '<span class="tag no">OLLAMA (hazır değil)</span>')
+      : '<span class="tag na">OTOMATİK (Gemini ana, gerekirse Ollama yedek)</span>';
+    const os = $('#provOllama', root);
+    if (os) os.innerHTML = !r.ollama_installed ? '<span class="tag na">kurulu değil</span>' : !r.ollama_running ? '<span class="tag no">kurulu, çalışmıyor</span>' : `<span class="tag ok">çalışıyor (${r.ollama_models.length} model)</span>`;
+  }
 
 
   /* ─── Çip Tak: ses çipleri ─── */

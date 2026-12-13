@@ -124,12 +124,14 @@ def _make_backup(slug: str, folder: Path) -> str:
 
 
 # ── Arama ────────────────────────────────────────────────────────────────
-def search_items(query: str, limit: int = 8) -> list[dict]:
+def search_items_ex(query: str, limit: int = 8) -> tuple[list[dict], str]:
+    """search_items'in HATAYI DA AYIRT EDEN hali: (sonuclar, hata_mesaji). Hata bossa sonuc gercekten yok
+    demektir; doluysa UI/ses katmani bunu SESSIZCE bos liste gibi gostermemeli, nedenini soylemeli."""
     import requests
 
     q = (query or "").strip()
     if not q:
-        return []
+        return [], "Ne aranacagini soylemedin."
     try:
         r = requests.get(
             "https://api.github.com/search/repositories",
@@ -137,18 +139,31 @@ def search_items(query: str, limit: int = 8) -> list[dict]:
             headers={"Accept": "application/vnd.github+json"},
             timeout=20,
         )
-    except Exception:
-        return []
+    except Exception as e:  # noqa: BLE001
+        return [], f"GitHub'a ulasilamadi (internet baglantisi yok veya engellendi): {type(e).__name__}: {e}"
+    if r.status_code == 403:
+        return [], "GitHub API istek siniri (rate-limit) doldu; birkac dakika sonra tekrar dene."
     if r.status_code != 200:
-        return []
+        return [], f"GitHub hatasi (kod {r.status_code})."
     out = []
     for it in (r.json() or {}).get("items") or []:
+        owner = it.get("owner") or {}
         out.append({
             "full_name": it.get("full_name"), "stars": it.get("stargazers_count", 0),
             "language": it.get("language") or "?", "desc": (it.get("description") or "").strip()[:160],
-            "url": it.get("html_url") or "",
+            "url": it.get("html_url") or "", "avatar_url": owner.get("avatar_url") or "",
+            "license": ((it.get("license") or {}) or {}).get("spdx_id") or "",
+            "updated_at": it.get("pushed_at") or it.get("updated_at") or "",
         })
-    return out
+    if not out:
+        return [], f"'{q}' icin acik kaynak sonuc bulunamadi."
+    return out, ""
+
+
+def search_items(query: str, limit: int = 8) -> list[dict]:
+    """Geriye-uyumlu basit siniri: hatayi ayirt etmez, sadece listeyi dondurur (voice/metin ozeti icin)."""
+    items, _err = search_items_ex(query, limit)
+    return items
 
 
 def search(query: str, limit: int = 8) -> str:
@@ -191,6 +206,32 @@ def _detect_run_hint(folder: Path) -> str:
     return ""
 
 
+_INSTALL_TYPE_LABELS = {
+    "adaptor_gerekli": "Adaptor gerekiyor (SARI, bulunan calistirma komutuyla ayri bir surec olarak baslatir)",
+    "chrome_uzantisi": "Chrome uzantisi (SARI'ye degil Chrome'a kurulur; asistan icinden calistirilamaz)",
+    "ayri_uygulama": "Ayri uygulama (kurulum dosyasi/derlenmis program; SARI icine gomulemez)",
+    "uyumsuz": "Uyumsuz (calistirma yontemi tespit edilemedi)",
+}
+
+
+def _classify_install_type(dest: Path, run_hint: str) -> str:
+    """DURUST siniflandirma: SARI'nin eklentiler icin resmi bir arayuz/API'si YOK, bu yuzden hicbir repo
+    'dogrudan entegre' SAYILMAZ — ya ayri bir surec olarak calistirilir (adaptor_gerekli) ya da hic calistirilamaz."""
+    mf = dest / "manifest.json"
+    if mf.is_file():
+        try:
+            d = json.loads(mf.read_text(encoding="utf-8", errors="ignore"))
+            if isinstance(d, dict) and "manifest_version" in d:
+                return "chrome_uzantisi"
+        except Exception:
+            pass
+    if run_hint:
+        return "adaptor_gerekli"
+    if list(dest.rglob("*.exe")) or list(dest.rglob("*.msi")):
+        return "ayri_uygulama"
+    return "uyumsuz"
+
+
 def install(ctx, repo: str) -> str:
     from . import safety
 
@@ -216,11 +257,25 @@ def install(ctx, repo: str) -> str:
     dest = _ext_root() / slug
     updating = dest.is_dir()
 
+    # SABIT SURUM TERCIHI: kontrolsuz "en guncel main dal" yerine, varsa son RESMI release etiketi kullanilir
+    # (daha ongorulebilir/denetlenebilir). Release yoksa ana dala duser, bunu ACIKCA soyler.
+    release_tag = ""
+    try:
+        rel = requests.get(f"https://api.github.com/repos/{full_name}/releases/latest", timeout=15,
+                            headers={"Accept": "application/vnd.github+json"})
+        if rel.status_code == 200:
+            release_tag = (rel.json() or {}).get("tag_name") or ""
+    except Exception:
+        release_tag = ""
+    ref = release_tag or default_branch
+    surum_notu = (f"Sabit surum (release) kullanilacak: {release_tag}" if release_tag
+                  else f"Bu depoda resmi bir 'release' yok; ana dalin ({default_branch}) GUNCEL durumu indirilecek (daha az ongorulebilir).")
+
     safety.gate(
         getattr(ctx, "task_id", None), "github_extension",
         {"kind": "kur", "repo": full_name},
         safety.Risk(safety.CONFIRM, "internetten indirilen calistirilabilir kod (GitHub acik kaynak eklenti)"),
-        (f"GitHub'dan acik kaynak bir proje {'GUNCELLENECEK' if updating else 'indirilecek'}: {full_name}\n({desc[:200]})\n\n"
+        (f"GitHub'dan acik kaynak bir proje {'GUNCELLENECEK' if updating else 'indirilecek'}: {full_name}\n({desc[:200]})\n\n{surum_notu}\n\n"
          "Sadece dosyalar indirilir, HENUZ calistirilmaz/derlenmez. Kodu tam inceleyip guvenilir oldugunu "
          "GARANTI EDEMEM (herkese acik bir depo; otomatik taramam yalniz bariz supheli desenleri yakalayan "
          "basit bir on-kontroldur, kesin degildir). 'Eklentiler' klasorune konulacak."
@@ -231,7 +286,7 @@ def install(ctx, repo: str) -> str:
         _make_backup(slug, dest)
 
     try:
-        data = requests.get(f"https://api.github.com/repos/{full_name}/zipball/{default_branch}", timeout=120).content
+        data = requests.get(f"https://api.github.com/repos/{full_name}/zipball/{ref}", timeout=120).content
         z = zipfile.ZipFile(io.BytesIO(data))
         if dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
@@ -256,6 +311,7 @@ def install(ctx, repo: str) -> str:
     run_hint = _detect_run_hint(dest)
     deps = "requirements.txt" if (dest / "requirements.txt").is_file() else "package.json" if (dest / "package.json").is_file() else ""
     warnings = _heuristic_scan(dest)
+    install_type = _classify_install_type(dest, run_hint)
 
     scan_note = ""
     exes = list(dest.rglob("*.exe")) + list(dest.rglob("*.dll"))
@@ -275,23 +331,34 @@ def install(ctx, repo: str) -> str:
         "dependencies": deps,
         "permissions": "yalnizca kendi klasoru (Eklentiler/" + slug + ") icinde dosya okuma/yazma" + (" + calistirilabilir dosya" if run_hint else ""),
         "version": info.get("pushed_at") or "",
+        "release_tag": release_tag,
         "installed_at": time.time(),
         "icon": (info.get("name") or slug)[:1].upper(),
         "status": "enabled",
         "warnings": warnings,
+        "install_type": install_type,
+        "install_type_label": _INSTALL_TYPE_LABELS.get(install_type, install_type),
     }
     reg = _load_registry()
     reg[slug] = entry
     _save_registry(reg)
     try:
-        (dest / "manifest.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
+        # DIKKAT: "manifest.json" DEGIL — repo'nun kendi manifest.json'u olabilir (orn. gercek bir Chrome
+        # uzantisiysa calismasi icin GEREKLIDIR), ustune yazmak onu bozar. Kendi kayit dosyamizi ayri adla tutariz.
+        (dest / "_sari_eklenti.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
         pass
 
     warn_part = f"\n\nDIKKAT — on-taramada supheli desen(ler) bulundu: {', '.join(warnings)}. Kurulumu yine de kullaniciya sordum; calistirmadan once dosyalari incelemeni oneririm." if warnings else ""
-    run_part = (f" Calistirma yontemi tahmin edildi: {run_hint}. "
-                f"Calistirmak icin '{reg[slug]['name']} eklentisini calistir' de (her calistirmada onay istenir)."
-                if run_hint else " Otomatik bir calistirma yontemi bulamadim; dosyalara Eklentiler klasorunden bakabilirsin.")
+    if install_type == "chrome_uzantisi":
+        run_part = " BU BIR CHROME UZANTISI (manifest.json'u var) — SARI icinden calistirilamaz; asistan icine gomulmez, sadece dosyalari indirildi. Chrome'a kurmak icin Chrome'un kendi 'Uzantilari Yukle' (gelistirici modu) ekranini kullanman gerekir."
+    elif install_type == "ayri_uygulama":
+        run_part = " Bu AYRI BIR UYGULAMA (kurulum/derlenmis program) — SARI icine gomulemez, dosyalar Eklentiler klasorunde duruyor, elle kurman/calistirman gerekir."
+    elif install_type == "uyumsuz":
+        run_part = " UYUMSUZ: otomatik bir calistirma yontemi bulamadim (python/npm giris dosyasi veya .exe yok); dosyalara Eklentiler klasorunden bakabilirsin."
+    else:
+        run_part = (f" Calistirma yontemi tahmin edildi: {run_hint}. "
+                    f"Calistirmak icin '{reg[slug]['name']} eklentisini calistir' de (her calistirmada onay istenir).")
     verb = "guncellendi" if updating else "indirildi"
     return f"'{info.get('name') or slug}' {verb} ve Uygulamalar panelinde gorunecek.{run_part}{scan_note}{warn_part}"
 
@@ -306,10 +373,13 @@ def list_installed(status: str = "") -> list[dict]:
             continue
         if not status and st == "removed":
             continue
+        itype = e.get("install_type", "")
         out.append({"slug": slug, "name": e.get("name", slug), "desc": e.get("desc", ""),
-                     "icon": e.get("icon", "E"), "runnable": bool(e.get("run_hint")) and st == "enabled",
+                     "icon": e.get("icon", "E"),
+                     "runnable": bool(e.get("run_hint")) and st == "enabled" and itype not in ("chrome_uzantisi", "ayri_uygulama", "uyumsuz"),
                      "url": e.get("url", ""), "status": st, "license": e.get("license", ""),
                      "permissions": e.get("permissions", ""), "warnings": e.get("warnings") or [],
+                     "install_type": itype, "install_type_label": e.get("install_type_label", ""),
                      "has_backup": (_backup_root() / f"{slug}.zip").is_file()})
     return sorted(out, key=lambda x: x["name"].lower())
 

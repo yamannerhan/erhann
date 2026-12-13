@@ -207,6 +207,13 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           {"query": (S, "aranacak"), "play_first": (B, "ilk videoyu oynat"), "again": (B, "ayni videoyu tekrar ac")}, ["query"]),
     _decl("web_extension", "SARI tarayicisina eklenti kur: Chrome Web Store/Edge eklenti adresi veya 32 harfli kimlik. Ekle'ye basar; tarayicinin onay penceresini kullanici onaylar.",
           {"ref": (S, "adres veya eklenti kimligi")}, ["ref"]),
+    _decl("web_store_search", "CHROME WEB STORE ARAMA (gercek tarayici uzantilari — github_extension'daki acik kaynak projelerle KARISTIRMA, bunlar FARKLI bir sey: "
+          "tarayiciya kurulan browser extension'lari). Kullanici 'chrome eklentilerini/uzantilarini goster/ara' derse kullan. Resmi bir arama API'si yok; SARI'nin kendi "
+          "tarayicisinda GERCEK magaza arama sayfasi acilir ve sonuclar okunur (best-effort, magaza sayfa yapisi degisirse sonuc gelmeyebilir — o zaman kullaniciya acikca soyle, "
+          "BOS SONUCU SESSIZCE GOSTERME). HICBIR SEYI OTOMATIK KURMAZ. Kurmak icin kullanici bir sonuc secince web_extension(ref=<url>) cagir — bu da tarayicinin KENDI 'Ekle' "
+          "onay penceresini acar, kullanici kendisi onaylar; SARI bu onayi atlayamaz/zorlayamaz. Kaldirmak icin Chrome'un kendi 'chrome://extensions' sayfasini ac (web_open) ve "
+          "kullaniciya orada nasil kaldiracagini goster — SARI gizli/otomatik kaldirma YAPMAZ.",
+          {"query": (S, "aranacak uzanti, ornek 'reklam engelleyici'"), "limit": (I, "en fazla kac sonuc (varsayilan 8)")}, ["query"]),
     _decl("see_windows", "TUM acik pencereleri listele: program, baslik, hangi monitorde, on planda mi, simge durumunda mi, YANIT VERMIYOR / UYARI-HATA-ONAY penceresi var mi. "
           "Bir programi (Visual Studio, oyun, vb.) goremiyorsan once bunu cagir, sonra focus_window ile one getir.", {}),
     _decl("look_at_window", "Belirli bir PENCEREYI dogrudan yakala ve sorunu yanitla/yorumla (baska pencerelerin arkasinda olsa da; Visual Studio, Unity, Android Studio, "
@@ -238,9 +245,14 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           {"max_pages": (I, "kac sayfa/ekran taransin (varsayilan 3, en fazla 8)"), "max_price": (I, "ust fiyat siniri (istege bagli)"),
            "min_rooms": (S, "ornek '2+1' (istege bagli)"), "kind": (S, "tara (topla, varsayilan) | ozet (biriken hepsini fiyata gore birlestirip don)"),
            "site": (S, "bu taramanin hangi site oldugu, ornek 'sahibinden' (istege bagli, ozet listesinde gorunur)")}, []),
-    _decl("ai_providers", "YAPAY ZEKA SAGLAYICI DURUMU: Gemini'nin su an hangi modelleri kullanabildigini (API'den canli listelenir), "
-          "son Gemini hatasini ve Ollama'nin kurulu/calisir durumunu gosterir. Kullanici 'yapay zeka durumu nedir', 'neden hata verdin', "
-          "'ollama calisiyor mu' gibi sorarsa kullan.", {}, []),
+    _decl("ai_providers", "YAPAY ZEKA SAGLAYICI DURUMU VE GECISI: kind=durum (varsayilan) — Gemini'nin su an hangi modelleri kullanabildigini "
+          "(API'den canli listelenir), son Gemini hatasini ve Ollama'nin kurulu/calisir durumunu gosterir; 'yapay zeka durumu nedir', 'neden hata "
+          "verdin', 'ollama calisiyor mu' sorularinda kullan. kind=gec (mode='gemini'|'ollama'|'otomatik') — METIN SOHBETININ hangi saglayiciya "
+          "gidecegini GERCEKTEN degistirir (kozmetik degil): 'ollama'ya gec/yerel modele gec' derse mode=ollama, 'gemini'ye gec/bulut modele don' "
+          "derse mode=gemini, 'otomatik moda al' derse mode=otomatik cagir. Gecis oncesi Ollama/Gemini erisimi GERCEKTEN dogrulanir; basarisiz olursa "
+          "onceki saglayici degismeden kalir ve nedeni soylenir — SESSIZCE basarili gibi davranma. SES her zaman Gemini Live uzerinden gider (Ollama'nin "
+          "ses karsiligi yok), bu sadece YAZILI sohbeti yonlendirir — kullaniciya bunu acikca belirt.",
+          {"kind": (S, "durum|gec (varsayilan durum)"), "mode": (S, "gec icin: gemini|ollama|otomatik")}, []),
     _decl("code_ai", "YEREL, UCRETSIZ, SINIRSIZ KODLAMA (Ollama): Gemini kota/hiz hatasi verirse veya agir/uzun kod uretimi gerekirse kullan. "
           "kind=durum (kurulu mu, hangi model oneriliyor), kind=kur (Ollama'yi winget ile RESMI kaynaktan kurar, ONAY ister), "
           "kind=hazirla (donanima uygun kod modelini indirir, ilk seferinde birkac GB/birkac dk surebilir), "
@@ -301,9 +313,12 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "Captcha/bekleme/premium engelleri ASILMAZ (ask_user ile kullaniciya sor). Korsan/crack/keygen indirmez. kind=info baglanti turunu soyler.",
           {"kind": (S, "file | info | prepare | wait | folder"), "url": (S, "baglanti"), "dest": (S, "hedef klasor (bos = Indirilenler/SARI_Indirilenler)"),
            "filename": (S, "dosya adi (istege bagli)"), "timeout": (I, "wait icin saniye")}, ["kind"]),
-    _decl("browser_setup", "TARAYICIYI HAZIRLA: kind = status | install_chrome (resmi winget ile Chrome kur; SARI tarayicisi Edge yerine Chrome kullanir) | install_extensions "
-          "(reklam engelleme uBlock Origin Lite + YouTube otomatik HD/reklam atlama eklentilerini hazirlar ve tarayiciyi yeniler) | all. Eklentiler yalniz SARI tarayicisinda, performans modunda calisir.",
-          {"kind": (S, "status | install_chrome | install_extensions | all")}, ["kind"]),
+    _decl("browser_setup", "TARAYICIYI HAZIRLA: kind = status | install_chrome (resmi winget ile Chrome kur, ONAY ister) | install_extensions "
+          "(reklam engelleme uBlock Origin Lite + YouTube otomatik HD/reklam atlama eklentilerini hazirlar ve tarayiciyi yeniler) | all | "
+          "use_chrome (kullanici 'chrome kullan/chrome'a gec' derse — SARI'NIN KENDI otomasyon tarayicisini Chrome'a gecirir, "
+          "WINDOWS'UN VARSAYILAN TARAYICISINI DEGISTIRMEZ, Chrome kurulu degilse soyler) | use_edge (ayni, Edge icin). "
+          "Eklentiler yalniz SARI tarayicisinda, performans modunda calisir.",
+          {"kind": (S, "status | install_chrome | install_extensions | all | use_chrome | use_edge")}, ["kind"]),
     _decl("app_launch", "UYGULAMA/SITE ACICI: 'sahibinden, letgo, dolap, trendyol, gmail, drive, whatsapp, spotify, discord, telegram ...' gibi isimle: once kuruluysa DOGRUDAN acar; "
           "resmi winget paketi varsa (onayla) kurar; yoksa site olarak uygulama penceresinde acar ve masaustune kisayol birakir. name='liste' bilinenleri sayar.",
           {"name": (S, "uygulama/site adi"), "install": (B, "eksikse kur (varsayilan true)"), "shortcut": (B, "masaustu kisayolu (varsayilan true)")}, ["name"]),
@@ -406,6 +421,10 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
           {"query": (S, "aranacak"), "play_first": (B, "ilk videoyu oynat"), "again": (B, "ayni videoyu tekrar ac")}, ["query"]),
     _decl("web_extension", "SARI tarayicisina eklenti kur: Chrome Web Store/Edge eklenti adresi veya 32 harfli kimlik. Ekle'ye basar; tarayicinin onay penceresini kullanici onaylar.",
           {"ref": (S, "adres veya eklenti kimligi")}, ["ref"]),
+    _decl("web_store_search", "CHROME WEB STORE ARAMA (gercek tarayici uzantilari, github_extension'daki acik kaynak projelerden FARKLI). Kullanici 'chrome eklentilerini/uzantilarini "
+          "goster/ara' derse kullan. SARI'nin kendi tarayicisinda GERCEK magaza arama sayfasi acilir, sonuclar okunur (best-effort). HICBIR SEYI OTOMATIK KURMAZ; kurmak icin "
+          "web_extension(ref=<url>) cagir (tarayicinin KENDI onay penceresini acar).",
+          {"query": (S, "aranacak uzanti"), "limit": (I, "en fazla kac sonuc (varsayilan 8)")}, ["query"]),
     _decl("screen_activity", "Surekli ekran izlemenin kaydi: kullanicinin SON actigi/kapattigi pencereler (saatli) ve izleme hizi (kare/sn). 'Ne actim?', 'az once ne yaptim?' icin."),
     _decl("see_windows", "TUM acik pencereleri listele: program, baslik, hangi monitorde, on planda mi, simge durumunda mi, YANIT VERMIYOR / UYARI-HATA-ONAY penceresi var mi. "
           "Bir programi (Visual Studio, oyun, vb.) goremiyorsan once bunu cagir, sonra focus_window ile one getir.", {}),
@@ -502,7 +521,7 @@ def _region(v):
 
 
 WEB_TOOLS = {"web_open", "web_look", "web_click", "web_type", "web_keys", "web_scroll", "web_media", "web_tabs",
-             "web_youtube", "web_extension", "web_window"}
+             "web_youtube", "web_extension", "web_window", "web_store_search"}
 
 
 def _web(ctx: ToolContext, name: str, a: dict) -> ToolResult:
@@ -543,6 +562,14 @@ def _web(ctx: ToolContext, name: str, a: dict) -> ToolResult:
             safety.gate(ctx.task_id, "web_extension", {"ref": str(a.get("ref", ""))[:120]},
                         safety.Risk(safety.CONFIRM, "tarayiciya yazilim/eklenti kurulumu"), "SARI tarayicisina eklenti kuracak")
             return ToolResult(b.install_extension(str(a.get("ref", ""))))
+        if name == "web_store_search":
+            items = b.chrome_store_search(str(a.get("query", "")), int(a.get("limit") or 8))
+            if not items:
+                return ToolResult(f"Chrome Web Store'da '{a.get('query','')}' icin sonuc bulunamadi (ya da magaza sayfasi acilamadi/yapisi degismis olabilir).")
+            lines = [f"Chrome Web Store sonuclari (bunlar GITHUB ACIK KAYNAK EKLENTILERI DEGIL, GERCEK TARAYICI UZANTILARI — kurmak icin tarayicinin kendi 'Ekle' onayi gerekir):"]
+            for it in items:
+                lines.append(f"- {it.get('name','')} — {it.get('desc','')[:100]} ({it.get('url','')})")
+            return ToolResult("\n".join(lines))
     except (safety.Denied, safety.TaskStopped):
         raise
     except Exception as e:      # noqa: BLE001
@@ -872,6 +899,10 @@ def _call(ctx: ToolContext, name: str, a: dict):
         return ToolResult(gh_extensions.run(ctx, str(a.get("kind", "ara")), a))
     if name == "ai_providers":
         from . import ai_status
+        kind = str(a.get("kind", "durum")).strip().lower()
+        if kind in ("gec", "degistir", "switch"):
+            ok, msg = ai_status.switch(a.get("mode", "otomatik"))
+            return ToolResult(msg)
         return ToolResult(ai_status.report())
     if name == "code_ai":
         from . import ollama_tools

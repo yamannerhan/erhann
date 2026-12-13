@@ -42,7 +42,8 @@ DEFAULTS = {
     "perf_mode": False,         # performans modu: animasyonlar durur, tam hiz
     "reuse_tab": True,          # tarayicida adresleri ACIK sekmede ac (yeni sekme acma)
     "ui_simple_mode": False,    # SADE MOD: yalniz orta logo + dinleme durumu + yazi kutusu, geri kalan her sey gizli
-    "ai_provider_mode": "otomatik",  # sade moddaki kucuk secici: otomatik | gemini | ollama | yerel (yalniz kodlama/metin yedeklemesini etkiler)
+    "ai_provider_mode": "otomatik",  # otomatik | gemini | ollama | yerel — METIN sohbetinin GERCEKTEN hangi saglayiciya gittigini belirler (ses her zaman Gemini Live)
+    "browser_choice": "chrome",  # chrome | edge — SARI'nin KENDI otomasyon tarayicisi icin tercih (Windows'un varsayilan tarayicisini DEGISTIRMEZ)
 }
 _cache: dict | None = None
 

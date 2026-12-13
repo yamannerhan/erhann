@@ -43,3 +43,56 @@ def report() -> str:
     except Exception as e:  # noqa: BLE001
         lines.append(f"Durum alinamadi: {type(e).__name__}: {e}")
     return "\n".join(lines)
+
+
+def switch(mode: str) -> tuple[bool, str]:
+    """Metin sohbetinin hangi saglayiciya gidecegini GERCEKTEN degistirir (kozmetik degil).
+    Basarili olursa settings.ai_provider_mode'u gunceller ve dogrulanmis onay mesajini dondurur;
+    basarisiz olursa ayari HIC degistirmez, onceki saglayici kullanilmaya devam eder.
+    SES her zaman Gemini Live uzerinden gider; bu sadece METIN sohbetini yonlendirir."""
+    from . import ollama_tools, settings
+
+    m = str(mode or "otomatik").strip().lower()
+    if m not in ("otomatik", "gemini", "ollama", "yerel"):
+        return False, "Gecersiz mod. (otomatik / gemini / ollama)"
+
+    if m in ("ollama", "yerel"):
+        if not ollama_tools.installed():
+            return False, ("Gecis yapilamadi; Ollama bu bilgisayarda kurulu degil (once 'Ollama'yi kur' "
+                           "diyebilirsin). Onceki saglayici kullanilmaya devam ediyor.")
+        if not ollama_tools.running():
+            return False, ("Gecis yapilamadi; Ollama kurulu ama su an calismiyor (servis baslatilmamis). "
+                           "Onceki saglayici kullanilmaya devam ediyor.")
+        models = ollama_tools.installed_models()
+        if not models:
+            return False, ("Gecis yapilamadi; Ollama'da kurulu bir model yok (kind=hazirla ile indirilebilir). "
+                           "Onceki saglayici kullanilmaya devam ediyor.")
+        try:
+            from . import hw_profile
+            rec = hw_profile.recommend().get("bilgi") or hw_profile.recommend().get("kod")
+        except Exception:
+            rec = None
+        secilen = rec if (rec and (rec in models or any(x.split(":")[0] == rec.split(":")[0] for x in models))) else models[0]
+        settings.set_value("ai_provider_mode", "ollama")
+        return True, f"Ollama gecisi yapildi. Su anda {secilen} kullaniliyor."
+
+    if m == "gemini":
+        try:
+            from app_config import has_gemini_api_key
+            ok = has_gemini_api_key()
+        except Exception:
+            ok = False
+        if not ok:
+            try:
+                from . import env_loader
+                ok = bool(env_loader.env_api_key())
+            except Exception:
+                ok = False
+        if not ok:
+            return False, ("Gecis yapilamadi; Gemini API anahtari kayitli degil (Ayarlar > API Anahtari). "
+                           "Onceki saglayici kullanilmaya devam ediyor.")
+        settings.set_value("ai_provider_mode", "gemini")
+        return True, "Gemini gecisi yapildi."
+
+    settings.set_value("ai_provider_mode", "otomatik")
+    return True, "Otomatik moda gecildi (Gemini ana saglayici, Gemini'ye ulasilamazsa Ollama yedek olarak devreye girer)."

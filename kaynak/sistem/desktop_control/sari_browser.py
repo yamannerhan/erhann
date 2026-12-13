@@ -70,6 +70,24 @@ LISTING_JS = r"""
 }
 """
 
+CWS_JS = r"""
+() => {
+  const out = [];
+  const seen = new Set();
+  document.querySelectorAll('a[href*="/detail/"]').forEach(a => {
+    const href = a.href;
+    if (seen.has(href) || out.length >= 20) return;
+    seen.add(href);
+    const img = a.querySelector('img');
+    const lines = (a.innerText || '').trim().split('\n').map(s => s.trim()).filter(Boolean);
+    if (!lines.length) return;
+    out.push({url: href, name: lines[0].slice(0, 120), desc: lines.slice(1).join(' ').slice(0, 200),
+              icon: img ? img.src : ''});
+  });
+  return out;
+}
+"""
+
 MEDIA_JS = r"""
 (args) => {
   const v = document.querySelector('video') || document.querySelector('audio');
@@ -98,18 +116,33 @@ MEDIA_ACTIONS = ("mute", "unmute", "pause", "play", "volume_down", "volume_up", 
                  "fullscreen", "exit_fullscreen", "skip_ad")
 
 
-def find_browser() -> str | None:
+def find_browser(preferred: str = "") -> str | None:
+    """SARI'nin KENDI otomasyon tarayicisi icin .exe yolunu bulur.
+    ESKI DAVRANIS BIR HATAYDI: klasor sirasina (x86, sonra normal, sonra LOCALAPPDATA) gore TEK LISTE
+    halinde ariyordu; Edge Windows'ta genelde '(x86)' klasorune, Chrome ise duz 'Program Files' altina
+    kurulur — bu yuzden Chrome kurulu olsa bile Edge'in (x86) yolu ONCE denendigi icin COGU ZAMAN
+    Edge donuyordu. Artik tercih edilen tarayicinin TUM adaylarina (butun klasorlerde) Once bakilir,
+    ancak sonra oteki tarayiciya DUSMEYE devam eder (Edge destegi tamamen kaldirilmadi)."""
+    if not preferred:
+        try:
+            from . import settings
+            preferred = settings.get("browser_choice") or "chrome"
+        except Exception:
+            preferred = "chrome"
+    preferred = (preferred or "chrome").strip().lower()
     if IS_WIN:
-        cands = []
+        chrome_cands, edge_cands = [], []
         for env in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
             b = os.environ.get(env)
             if b:
-                cands += [Path(b) / "Google" / "Chrome" / "Application" / "chrome.exe",
-                          Path(b) / "Microsoft" / "Edge" / "Application" / "msedge.exe"]
-        for c in cands:
-            if c.exists():
-                return str(c)
-        return shutil.which("chrome") or shutil.which("msedge")
+                chrome_cands.append(Path(b) / "Google" / "Chrome" / "Application" / "chrome.exe")
+                edge_cands.append(Path(b) / "Microsoft" / "Edge" / "Application" / "msedge.exe")
+        first, second = (edge_cands, chrome_cands) if preferred == "edge" else (chrome_cands, edge_cands)
+        for grp in (first, second):
+            for c in grp:
+                if c.exists():
+                    return str(c)
+        return (shutil.which("msedge") or shutil.which("chrome")) if preferred == "edge" else (shutil.which("chrome") or shutil.which("msedge"))
     return os.environ.get("SARI_BROWSER_EXE") or shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("microsoft-edge")
 
 
@@ -221,7 +254,19 @@ class SariBrowser:
             self.error = "playwright kurulu degil"
             return False
         if not self.exe:
-            self.error = "Chrome/Edge bulunamadi"
+            try:
+                from . import settings
+                pref = settings.get("browser_choice") or "chrome"
+            except Exception:
+                pref = "chrome"
+            self.error = (
+                "Chrome bulunamadi (Edge de yok). 'Chrome'u kur' dersen resmi winget kaynagindan (onay ister) "
+                "kurulur; elle kurmak icin https://www.google.com/chrome/ adresinden indirilebilir. SARI "
+                "sessizce bir sey indirip kurmaz."
+                if pref == "chrome" else
+                "Edge bulunamadi (Chrome de yok). Windows'un kendi Microsoft Store'undan kurulabilir, ya da "
+                "'Chrome'u kur' diyerek Chrome'a gecilebilir."
+            )
             return False
         return True
 
@@ -592,6 +637,31 @@ class SariBrowser:
         from . import browser_boost
 
         return self.run(lambda page: browser_boost.window_state(page, action))
+
+    def chrome_store_search(self, query: str, limit: int = 8) -> list[dict]:
+        """Chrome Web Store'da GORSEL arama (resmi/herkese acik bir arama API'si YOK; gercek arama
+        sayfasi acilir ve sonuc kartlari DOM'dan okunur — best-effort, magazanin sayfa yapisi degisirse
+        bozulabilir). HICBIR SEYI KURMAZ/TIKLAMAZ; kurulum icin install_extension kullanilir (gercek
+        magaza sayfasinda, tarayicinin KENDI onay penceresiyle)."""
+        q = (query or "").strip()
+        if not q:
+            return []
+
+        def f(page):
+            page.goto(f"https://chromewebstore.google.com/search/{q}", wait_until="domcontentloaded", timeout=20000)
+            try:
+                page.wait_for_timeout(1500)
+            except Exception:
+                pass
+            try:
+                items = page.evaluate(CWS_JS)
+            except Exception:
+                items = []
+            return items[: max(1, min(int(limit or 8), 20))]
+        try:
+            return self.run(f, 40)
+        except Exception:
+            return []
 
     def install_extension(self, ref: str) -> str:
         """Eklenti sayfasini acar ve 'Ekle' dugmesine basar. Tarayicinin kendi onay penceresini KULLANICI onaylar."""

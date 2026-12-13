@@ -165,4 +165,16 @@ def setup(ctx, kind: str) -> str:
         return msg + "\nSARI Hizlandirici hazir. Tarayici yeniden baslatilacak; eklentiler bir sonraki acilista yuklenir.\n" + status()
     if kind == "all":
         return "\n".join([install_chrome(ctx), setup(ctx, "install_extensions")])
-    return "Gecerli kind: status, install_chrome, install_extensions, all."
+    if kind in ("use_chrome", "use_edge"):
+        from . import settings, sari_browser
+
+        choice = "chrome" if kind == "use_chrome" else "edge"
+        settings.set_value("browser_choice", choice)
+        exe = sari_browser.find_browser()
+        ad = "Chrome" if choice == "chrome" else "Edge"
+        if exe and (("msedge" in exe.lower()) == (choice == "edge")):
+            return f"SARI'nin kendi tarayicisi artik {ad} ile acilacak (Windows'un varsayilan tarayicisi DEGISMEDI). Bulunan: {exe}"
+        return (f"Tercih {ad} olarak kaydedildi ama bilgisayarda {ad} bulunamadi "
+                f"({'kurmak icin kind=install_chrome' if choice == 'chrome' else 'Microsoft Store uzerinden kurulabilir'}); "
+                f"bulununcaya kadar {'Edge' if choice == 'chrome' else 'Chrome'} kullanilmaya devam edilecek (varsa).")
+    return "Gecerli kind: status, install_chrome, install_extensions, all, use_chrome, use_edge."

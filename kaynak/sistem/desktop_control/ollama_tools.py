@@ -169,6 +169,24 @@ def quick_chat(text: str) -> str | None:
         return None
 
 
+def text_chat(text: str) -> str:
+    """Kullanicinin kendi SECTIGI (gecici dusme degil) yerel/Ollama METIN modu icin cevap uretir.
+    Calismiyorsa/model yoksa ValueError firlatir (cagiran bunu kullaniciya acikca soylemeli, sessizce Gemini'ye kaymamali)."""
+    if not running():
+        raise ValueError("Ollama su an calismiyor (kurulu degil veya servis kapali).")
+    from . import hw_profile
+
+    model = hw_profile.recommend().get("bilgi") or hw_profile.recommend().get("kod")
+    models = installed_models()
+    if not model or model not in models:
+        model = models[0] if models else None
+    if not model:
+        raise ValueError("Ollama'da kurulu bir model yok.")
+    return generate(text, system=("Sen SARI adli bir Turkce yapay zeka asistanisin. Kullanici seni BILEREK yerel/Ollama "
+                                   "moduna aldi; bu modda SADECE METIN sohbet edersin, bilgisayari kontrol edemezsin, ses "
+                                   "cikaramazsin, arac/komut calistiramazsin. Kisa ve yardimci cevap ver."), model=model)
+
+
 def status() -> str:
     from . import hw_profile
 

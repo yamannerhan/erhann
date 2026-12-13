@@ -108,14 +108,23 @@ def setting(ui, d):
 
         lst = [x for x in (val if isinstance(val, list) else []) if x in customize.HIDEABLE_IDS]
         settings.set_value("hidden_ui", lst)
+    elif key == "browser_choice":
+        v = str(val or "chrome").strip().lower()
+        if v not in ("chrome", "edge"):
+            v = "chrome"
+        settings.set_value("browser_choice", v)
+        msg = f"SARI'nin kendi tarayicisi artik {'Chrome' if v == 'chrome' else 'Edge'} ile acilmaya calisacak (Windows'un varsayilan tarayicisi DEGISMEDI)."
     elif key == "ui_simple_mode":
         settings.set_value("ui_simple_mode", bool(val))
         msg = "Sade mod açık." if val else "Sade mod kapalı."
     elif key == "ai_provider_mode":
-        v = str(val or "otomatik").strip().lower()
-        if v not in ("otomatik", "gemini", "ollama", "yerel"):
-            v = "otomatik"
-        settings.set_value("ai_provider_mode", v)
+        from desktop_control import ai_status
+
+        ok, msg = ai_status.switch(val)
+        ui.write_log(("SYS: " if ok else "ERR: ") + msg)
+        if not ok:
+            ui.push_settings()
+            return {"ok": False, "error": msg, "settings": ui.settings_payload()}
     elif key == "cursor_badge":
         settings.set_value(key, bool(val))
         getattr(ui, "set_badge_enabled", lambda *_: None)(bool(val))
@@ -439,7 +448,10 @@ def ext_search(ui, d):
     from desktop_control import gh_extensions
 
     q = str(d.get("query", ""))
-    return {"ok": True, "items": gh_extensions.search_items(q, int(d.get("limit") or 8))}
+    items, err = gh_extensions.search_items_ex(q, int(d.get("limit") or 8))
+    if err and not items:
+        return {"ok": False, "error": err, "items": []}
+    return {"ok": True, "items": items}
 
 
 def _ext_ctx(ui):
@@ -501,6 +513,36 @@ def ext_remove(ui, d):
 
     msg = gh_extensions.remove(_ext_ctx(ui), str(d.get("name", "")))
     return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def provider_status(ui, d):
+    """Model secici (sade mod disinda da) icin HIZLI durum: Gemini'ye canli sorgu ATMAZ (yavaslatmamak icin),
+    yalniz anahtar var mi/var. Ollama icin kurulu/calisir/model durumunu gercekten kontrol eder."""
+    from desktop_control import ollama_tools, settings
+    try:
+        from app_config import has_gemini_api_key
+        gemini_key = bool(has_gemini_api_key())
+    except Exception:
+        gemini_key = False
+    if not gemini_key:
+        try:
+            from desktop_control import env_loader
+            gemini_key = bool(env_loader.env_api_key())
+        except Exception:
+            gemini_key = False
+    oll_installed = False
+    oll_running = False
+    oll_models: list[str] = []
+    try:
+        oll_installed = ollama_tools.installed()
+        if oll_installed:
+            oll_running = ollama_tools.running()
+            if oll_running:
+                oll_models = ollama_tools.installed_models()
+    except Exception:
+        pass
+    return {"ok": True, "mode": settings.get("ai_provider_mode"), "gemini_key": gemini_key,
+            "ollama_installed": oll_installed, "ollama_running": oll_running, "ollama_models": oll_models}
 
 
 def ui_error(ui, d):
@@ -1113,7 +1155,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
-    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates"}}
+    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status"}}
 
 
 # Lisans yoksa/bittiyse ayarlari degistiren cagrilar kapali (lisans ve guncelleme cagrilari acik)
