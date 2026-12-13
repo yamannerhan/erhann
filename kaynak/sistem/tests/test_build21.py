@@ -417,3 +417,37 @@ def test_barge_in_suppressed_by_own_echo():
         _, b, _ = p2.process(_sine_pcm(echo_amp), speaking=True, out_rms=0.0)
         barged2 = barged2 or b
     assert barged2, "cikis sessizken (ornek kulaklik) ayni seviye gercek konusma sayilip soz kesmeli"
+
+
+def test_code_ai_and_save_api_key_registered():
+    from desktop_control import toolset
+    assert "code_ai" in toolset.AGENT_TOOL_NAMES and "code_ai" in toolset.LIVE_TOOL_NAMES
+    assert "save_api_key" in toolset.AGENT_TOOL_NAMES and "save_api_key" in toolset.LIVE_TOOL_NAMES
+
+
+def test_save_api_key_dispatch(tmp_path, monkeypatch):
+    import app_config
+    from desktop_control import toolset
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(app_config, "CONFIG_PATH", tmp_path / "api_keys.json")
+    ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=lambda t: None)
+    r = toolset.dispatch(ctx, "save_api_key", {"service": "tavily", "api_key": "test_key_12345"})
+    assert "kaydedildi" in r.text
+    assert app_config.get_app_config_value("tavily_api_key") == "test_key_12345"
+
+
+def test_ollama_status_without_install(monkeypatch):
+    from desktop_control import ollama_tools
+
+    monkeypatch.setattr(ollama_tools, "installed", lambda: False)
+    out = ollama_tools.status()
+    assert "kurulu degil" in out.lower()
+
+
+def test_ollama_write_code_falls_back_when_unavailable(monkeypatch):
+    from desktop_control import ollama_tools
+
+    monkeypatch.setattr(ollama_tools, "running", lambda: False)
+    out = ollama_tools.write_code(None, "x.py", "bir test dosyasi yaz")
+    assert out.startswith("HATA")

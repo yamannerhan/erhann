@@ -238,6 +238,17 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           {"max_pages": (I, "kac sayfa/ekran taransin (varsayilan 3, en fazla 8)"), "max_price": (I, "ust fiyat siniri (istege bagli)"),
            "min_rooms": (S, "ornek '2+1' (istege bagli)"), "kind": (S, "tara (topla, varsayilan) | ozet (biriken hepsini fiyata gore birlestirip don)"),
            "site": (S, "bu taramanin hangi site oldugu, ornek 'sahibinden' (istege bagli, ozet listesinde gorunur)")}, []),
+    _decl("code_ai", "YEREL, UCRETSIZ, SINIRSIZ KODLAMA (Ollama): Gemini kota/hiz hatasi verirse veya agir/uzun kod uretimi gerekirse kullan. "
+          "kind=durum (kurulu mu, hangi model oneriliyor), kind=kur (Ollama'yi winget ile RESMI kaynaktan kurar, ONAY ister), "
+          "kind=hazirla (donanima uygun kod modelini indirir, ilk seferinde birkac GB/birkac dk surebilir), "
+          "kind=yaz (path, instructions: BIR DOSYANIN TAM icerigini yerel modelle uretip yazar — buyuk/tekrarli kod dosyalari icin Gemini yerine bunu kullan). "
+          "Ollama kurulu/hazir degilse HATA doner, o zaman SEN (Gemini) yazmaya devam et — sessizce atlama.",
+          {"kind": (S, "durum|kur|hazirla|yaz"), "path": (S, "yaz icin: dosya yolu"), "instructions": (S, "yaz icin: dosyanin ne yapmasi gerektiginin tarifi"),
+           "tur": (S, "hazirla icin: kod|bilgi (varsayilan kod)")}, ["kind"]),
+    _decl("save_api_key", "Kullanici sohbette/sesli bir servis API anahtarini SOYLER/YAPISTIRIRSA (Tavily, Brave, SerpApi, Firecrawl, YouTube) "
+          "bunu HEMEN bu aracla kaydet — Ayarlar'a gitmesine gerek yok. Anahtari SESLI OLARAK TEKRARLAMA/OKUMA (gizlilik), sadece 'kaydedildi' de. "
+          "Gemini anahtari icin bunu KULLANMA (o, Ayarlar/ilk kurulumdaki dogrulamali akistan girilir).",
+          {"service": (S, "tavily | brave | serpapi | firecrawl | youtube"), "api_key": (S, "anahtarin kendisi")}, ["service", "api_key"]),
     _decl("price_research", "ARKA PLANDA, EKRAN ACMADAN COKLU SITE FIYAT/URUN ARASTIRMASI (Tavily/Brave Search/SerpApi/Firecrawl API'lari ile; akakce, cimri, "
           "hepsiburada, sahibinden, arabam gibi siteler otomatik dahil edilir). 'su urunun en ucuzunu tum sitelerde bul', 'arka planda arastir, bana sonra "
           "listele' gibi isteklerde kullan — run_computer_task icinde cagir ki gercekten arka planda, kullaniciyi bekletmeden calissin. Sonuc hem sohbete hem "
@@ -402,7 +413,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -808,6 +819,21 @@ def _call(ctx: ToolContext, name: str, a: dict):
         from . import listing_finder
         return ToolResult(listing_finder.run(ctx, _i(a.get("max_pages"), 3) or 3, float(a.get("max_price") or 0), str(a.get("min_rooms", "")),
                                               str(a.get("kind", "tara")), str(a.get("site", ""))))
+    if name == "save_api_key":
+        svc = str(a.get("service", "")).strip().lower()
+        key = str(a.get("api_key", "")).strip()
+        field = {"tavily": "tavily_api_key", "brave": "brave_api_key", "serpapi": "serpapi_api_key",
+                 "firecrawl": "firecrawl_api_key", "youtube": "youtube_api_key"}.get(svc)
+        if not field:
+            return ToolResult("Hata: gecerli servis degil (tavily|brave|serpapi|firecrawl|youtube).")
+        if len(key) < 8:
+            return ToolResult("Hata: anahtar cok kisa gorunuyor, tekrar dene.")
+        from app_config import save_app_config
+        save_app_config({field: key})
+        return ToolResult(f"{svc} anahtari kaydedildi.")
+    if name == "code_ai":
+        from . import ollama_tools
+        return ToolResult(ollama_tools.run(str(a.get("kind", "durum")), a, ctx))
     if name == "price_research":
         from . import web_research
         return ToolResult(web_research.run(ctx, str(a.get("query", "")), str(a.get("category", "genel")) or "genel", float(a.get("max_price") or 0)))

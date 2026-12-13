@@ -378,3 +378,9 @@ Build -37
 - Gercek bug duzeltmesi: teach_mode ve compare_listings araclari SESLI/canli oturumdan cagrildiginda "Bilinmeyen arac" hatasi veriyordu (arac tanimli ama dagitima baglanmamisti); duzeltildi.
 - Hoparlorden mikrofona sizan kendi sesini (yanki) soz kesme (barge-in) sanip SARI'nin konusmasini kesmesi sorunu icin iyilestirme: SARI'nin o anki hoparlor cikis seviyesi izlenir, yuksekken soz-kesme esigi otomatik yukselir. Bu GERCEK yanki iptali (AEC) degil bir sezgisel iyilestirmedir; en guvenilir cozum kulaklik kullanmak veya hoparlor sesini kismaktir.
 - Acik kaynak: her guncellemede, derlenmis guncelleme paketinin yaninda DUZENLENEBILIR kaynak kodu da GitHub deposuna (kaynak/ klasoru) yuklenir ve ayrica zip olarak sohbette verilir.
+
+Build -38
+- Yerel/ucretsiz KODLAMA (Ollama): code_ai araci — Gemini kota/hiz hatasi verdiginde veya agir/tekrarli kod dosyalarinda, donanima uygun acik kaynak kod modelini (Qwen2.5-Coder vb.) kurup kullanabiliyor. kind=durum/kur/hazirla/yaz. Zayif bilgisayarda hicbir sey kurulmaz, Gemini kullanilmaya devam eder. Kurulum RESMI winget kaynagindan, onay ister.
+- Sohbetten API anahtari kaydetme: save_api_key araci — Tavily/Brave/SerpApi/Firecrawl/YouTube anahtarini sohbette soyleyince Ayarlar'a gitmeden direkt kaydedilir; anahtar sesli tekrarlanmaz.
+- Gercek arayuz hatasi duzeltildi: "Programı Kapat" dugmesi SARI logosunun/yazisinin ustune biniyordu (logonun gercek yuksekligi tahmin edilenden fazlaymis); konum duzeltildi, menu ile logo arasina temiz sekilde yerlesti.
+- Acik kaynak kod (kaynak/ klasoru + sohbette zip) bu build icin de guncellendi.
