@@ -257,18 +257,25 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "listele' gibi isteklerde kullan — run_computer_task icinde cagir ki gercekten arka planda, kullaniciyi bekletmeden calissin. Sonuc hem sohbete hem "
           "KALICI NOT DEFTERINE yazilir. Hicbir API anahtari girilmemisse CALISMAZ ve kullaniciya hangi (ucretsiz) servisin anahtarini Ayarlar'a girmesi "
           "gerektigini soyler (SARI hesap acamaz/anahtar alamaz) — o durumda compare_listings (ekrandan, tek tek site) alternatifini kullan.",
-          {"query": (S, "aranacak urun/ev/araba vb., ornek 'iphone 15 128gb'"), "category": (S, "telefon | elektronik | ev | araba | genel (varsayilan genel)"),
+          {"query": (S, "aranacak urun/ilan, ornek 'iphone 15 128gb'"), "category": (S, "telefon|elektronik|emlak|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel (varsayilan genel)"),
            "max_price": (I, "ust fiyat siniri (istege bagli)")}, ["query"]),
     _decl("ui_mode", "ARAYUZ MODU: kullanici 'sade moda gec/arayuzu sadelestir/sade arayuz' derse kind=sade; 'normal moda don/eski arayuze don' derse kind=normal cagir. "
           "Sade modda tum paneller (yan menu, CPU/RAM, hava durumu, gorevler, sohbet gecmisi) gizlenir, yalniz orta logo + dinleme durumu + yazi kutusu kalir.",
           {"kind": (S, "sade|normal|durum")}, ["kind"]),
-    _decl("github_extension", "GITHUB'DAN ACIK KAYNAK EKLENTI BUL/KUR: kullanici 'github'dan ... icin bir arac/eklenti bul', "
-          "'su github linkini kur', 'eklentileri listele/calistir/kaldir' derse kullan. kind=ara (query ile GitHub'da acik kaynak proje arar, sonuclari listeler), "
-          "kind=kur (repo='owner/repo' veya github linki; ONAY ister, sadece INDIRIR, OTOMATIK CALISTIRMAZ; Uygulamalar panelinde simgesiyle gorunur), "
-          "kind=liste (kurulu eklentileri sayar), kind=calistir (name; HER SEFERINDE onay ister, uclu-taraf/internetten kod oldugu icin), kind=kaldir (name; siler, onay ister). "
-          "Kullanici 'kendi kendine kur ve calistirsin, sorma' derse bile calistirma/kurulum onayi ATLANMAZ (indirilen kod guvenligi).",
-          {"kind": (S, "ara|kur|liste|calistir|kaldir"), "query": (S, "ara icin: aranacak konu, ornek 'youtube indirici'"),
-           "repo": (S, "kur icin: owner/repo veya GitHub linki"), "name": (S, "calistir/kaldir icin: eklenti adi"),
+    _decl("github_extension", "GITHUB EKLENTI MAGAZASI: arama, kurulum, calistirma, devre disi birakma/etkinlestirme, kaldirma+geri yukleme, guncelleme. "
+          "kind=ara (query ile GitHub'da acik kaynak proje arar, yildiz/dil/aciklama ile listeler — kullaniciya HANGISINI istedigini SOR, tahmin etme), "
+          "kind=kur (repo='owner/repo' veya github linki; ONAY ister, sadece INDIRIR, OTOMATIK CALISTIRMAZ; on-guvenlik taramasindan gecer, Uygulamalar panelinde simgesiyle gorunur), "
+          "kind=liste (kurulu+etkin eklentileri sayar), kind=calistir (name; HER SEFERINDE onay ister, uclu-taraf/internetten kod oldugu icin), "
+          "kind=devredisi (name; dosyalari SILMEDEN calismasini/baglantisini durdurur), kind=etkinlestir (name; devre disini geri acar), "
+          "kind=kaldir (name; dosyalarini siler ama ONCE yedek alir, onay ister, SADECE o eklentinin kendi klasorune dokunur), "
+          "kind=geri_yukle (name; kaldirilmis/bozulmus bir eklentiyi son yedekten geri getirir), "
+          "kind=guncelle (name; GitHub'daki guncel surumle degistirir, eski surumun yedegini alir), "
+          "kind=guncellemeler (kurulu eklentilerde yeni surum var mi kontrol eder). "
+          "Kullanici 'kendi kendine kur ve calistirsin, sorma' derse bile kurulum/calistirma onayi ATLANMAZ (indirilen kod guvenligi); "
+          "silme SADECE o eklentinin kendi dosyalarini hedefler, ortak/asistan dosyalarina ASLA dokunmaz.",
+          {"kind": (S, "ara|kur|liste|calistir|devredisi|etkinlestir|kaldir|geri_yukle|guncelle|guncellemeler"),
+           "query": (S, "ara icin: aranacak konu, ornek 'youtube indirici'"),
+           "repo": (S, "kur icin: owner/repo veya GitHub linki"), "name": (S, "calistir/devredisi/etkinlestir/kaldir/geri_yukle/guncelle icin: eklenti adi"),
            "limit": (I, "ara icin: kac sonuc (varsayilan 8)")}, ["kind"]),
     _decl("teach_mode", "OGRENME MODU: kullanici bir programi ILK KEZ sana gosterirken kullan. kind=baslat (app=program adi; verilmezse aktif pencereden alinir) ile baslar; "
           "'bitir' ile biter; 'durum'; 'ogren' (app, text: kullanicinin soyledigi aciklamayi O PROGRAMA bagli kaydet, ornek text='cikis icin plaka alani'); "

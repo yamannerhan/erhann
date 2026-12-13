@@ -649,3 +649,88 @@ def test_ext_api_handlers_registered():
     from sari_ui import api
     for name in ("ext_list", "ext_search", "ext_install", "ext_run", "ext_remove"):
         assert name in api.HANDLERS
+
+
+def test_gh_extensions_disable_enable_blocks_run(tmp_path, monkeypatch):
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+    d = tmp_path / "foo"
+    d.mkdir()
+    (d / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    gh_extensions._save_registry({"foo": {"name": "foo", "full_name": "x/foo", "desc": "", "path": str(d),
+                                           "url": "", "run_hint": "python main.py", "icon": "F", "status": "enabled"}})
+    msg = gh_extensions.disable(ToolContext(), "foo")
+    assert "devre disi" in msg.lower()
+    assert gh_extensions.list_installed()[0]["status"] == "disabled"
+    # devredeyken calistirma onay sormadan reddedilmeli (gate'e hic gidilmeden)
+    r = gh_extensions.run_extension(ToolContext(), "foo")
+    assert "devre disi" in r.lower()
+    msg2 = gh_extensions.enable(ToolContext(), "foo")
+    assert "etkinlestirildi" in msg2.lower()
+    assert gh_extensions.list_installed()[0]["status"] == "enabled"
+
+
+def test_gh_extensions_remove_backs_up_and_restore_works(tmp_path, monkeypatch):
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+    d = tmp_path / "foo"
+    d.mkdir()
+    (d / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    gh_extensions._save_registry({"foo": {"name": "foo", "full_name": "x/foo", "desc": "", "path": str(d),
+                                           "url": "", "run_hint": "python main.py", "icon": "F", "status": "enabled"}})
+    safety.set_confirm_handler(lambda t, m: True)
+    try:
+        msg = gh_extensions.remove(ToolContext(), "foo")
+        assert "kaldirildi" in msg.lower()
+        assert not d.exists()
+        # kaldirilan ana listede gorunmemeli
+        assert not any(i["name"] == "foo" for i in gh_extensions.list_installed())
+        restore_msg = gh_extensions.restore(ToolContext(), "foo")
+        assert "geri yuklendi" in restore_msg.lower()
+        assert (tmp_path / "foo" / "main.py").is_file()
+        assert any(i["name"] == "foo" and i["status"] == "enabled" for i in gh_extensions.list_installed())
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_gh_extensions_heuristic_scan_flags_keylogger_pattern(tmp_path):
+    from desktop_control import gh_extensions
+
+    d = tmp_path / "x"
+    d.mkdir()
+    (d / "bad.py").write_text("from pynput.keyboard import Listener\n", encoding="utf-8")
+    (d / "good.py").write_text("print('merhaba dunya')\n", encoding="utf-8")
+    hits = gh_extensions._heuristic_scan(d)
+    assert any("klavye" in h for h in hits)
+
+
+def test_gh_extensions_search_items_structured(monkeypatch):
+    from desktop_control import gh_extensions
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"items": [{"full_name": "foo/bar", "stargazers_count": 5, "language": "Python",
+                                "description": "desc", "html_url": "https://github.com/foo/bar"}]}
+
+    import requests as _requests
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeResp())
+    items = gh_extensions.search_items("x")
+    assert items and items[0]["full_name"] == "foo/bar" and items[0]["stars"] == 5
+
+
+def test_ext_management_api_handlers_registered():
+    from sari_ui import api
+    for name in ("ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates"):
+        assert name in api.HANDLERS
+
+
+def test_price_research_new_categories_present():
+    from desktop_control import web_research
+    for cat in ("market", "yemek", "emlak", "oto", "mobilya", "tekstil", "kozmetik", "insaat",
+                "evcilhayvan", "kitap", "spor", "bebek", "uluslararasi"):
+        assert cat in web_research.CATEGORY_SITES and web_research.CATEGORY_SITES[cat]

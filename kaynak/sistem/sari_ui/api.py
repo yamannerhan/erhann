@@ -438,8 +438,8 @@ def ext_list(ui, d):
 def ext_search(ui, d):
     from desktop_control import gh_extensions
 
-    msg = gh_extensions.search(str(d.get("query", "")), int(d.get("limit") or 8))
-    return {"ok": True, "message": msg}
+    q = str(d.get("query", ""))
+    return {"ok": True, "items": gh_extensions.search_items(q, int(d.get("limit") or 8))}
 
 
 def _ext_ctx(ui):
@@ -460,6 +460,40 @@ def ext_run(ui, d):
 
     msg = gh_extensions.run_extension(_ext_ctx(ui), str(d.get("name", "")))
     return {"ok": True, "message": msg}
+
+
+def ext_disable(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.disable(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def ext_enable(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.enable(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def ext_update(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.update_by_name(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def ext_restore(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.restore(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def ext_check_updates(ui, d):
+    from desktop_control import gh_extensions
+
+    return {"ok": True, "message": gh_extensions.check_updates()}
 
 
 def ext_remove(ui, d):
@@ -1079,7 +1113,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
-    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove"}}
+    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates"}}
 
 
 # Lisans yoksa/bittiyse ayarlari degistiren cagrilar kapali (lisans ve guncelleme cagrilari acik)

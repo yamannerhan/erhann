@@ -107,10 +107,10 @@ const Pages = (() => {
   /* ─── Uygulamalar ─── */
   const apps = {
     html: () => head('Uygulamalar', 'SARI açtığın programları öğrenir ve hatırlar', `<button class="btn" id="btnDev"><i data-i="term"></i>Geliştirici araçları</button><button class="btn gold" id="btnOpenNew"><i data-i="plus"></i>Program aç</button>`) + `
-      ${card('GitHub Eklentileri', 'puzzle', `<div class="note" style="margin-bottom:8px">SARI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste ("github'dan ... için bir eklenti bul"), ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister.</div>
-      <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm gold" id="extInstallBtn"><i data-i="plus"></i>Depo adıyla kur</button></div>
-      <div id="extSearchOut" class="note" style="white-space:pre-wrap;display:none;max-height:160px;overflow:auto;margin-bottom:9px"></div>
-      <div class="tw" style="max-height:260px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Açıklama</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
+      ${card('GitHub Eklenti Mağazası', 'puzzle', `<div class="note" style="margin-bottom:8px">SARI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste, ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister; her eklenti yalnız kendi klasörüne kurulur.</div>
+      <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm" id="extCheckBtn"><i data-i="refresh"></i>Güncellemeleri kontrol et</button></div>
+      <div id="extSearchOut" style="display:none;margin-bottom:10px"><div class="tw" style="max-height:220px"><table class="tbl"><thead><tr><th>Depo</th><th>Açıklama</th><th></th></tr></thead><tbody id="extSearchBody"></tbody></table></div></div>
+      <div class="tw" style="max-height:320px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Bilgi</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
       ${card('Öğrenilen programlar', 'grid', `<div class="tw" style="max-height:380px"><table class="tbl"><thead><tr><th>Program</th><th>Açılış</th><th>Son kullanım</th><th>Yol</th><th></th></tr></thead><tbody id="apBody"></tbody></table></div>
       <div class="note" style="margin-top:8px">Bir programı SARI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
     async init(){
@@ -121,19 +121,44 @@ const Pages = (() => {
         $$('[data-open]', b).forEach(x => x.onclick = async () => { await doOpen(x.dataset.open); load(); });
         $$('[data-forget]', b).forEach(x => x.onclick = async () => { await api('apps_forget', {name:x.dataset.forget}); load(); });
       };
+      const extIcon = e => `<span class="pill" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#1a1200;font-weight:800;margin-right:6px">${esc(e.icon)}</span>`;
       const loadExt = async () => {
         const r = await api('ext_list', {}); const it = r.items || []; const b = $('#extBody', root);
-        b.innerHTML = it.length ? it.map(e => `<tr><td><span class="pill" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#1a1200;font-weight:800;margin-right:6px">${esc(e.icon)}</span><b>${esc(e.name)}</b></td><td title="${esc(e.desc)}">${esc((e.desc || '').slice(0, 70))}</td><td style="text-align:right;white-space:nowrap">${e.runnable ? `<button class="btn sm gold" data-run="${esc(e.name)}"><i data-i="play"></i>Çalıştır</button>` : ''} <button class="btn sm" data-upd="${esc(e.name)}"><i data-i="refresh"></i></button> <button class="btn sm danger" data-rm="${esc(e.name)}"><i data-i="trash"></i></button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">Henüz kurulu eklenti yok.</td></tr>';
+        b.innerHTML = it.length ? it.map(e => {
+          const warn = (e.warnings || []).length ? `<div style="color:var(--red,#ff4d4d);font-size:11px;margin-top:2px">UYARI: ${esc(e.warnings.join(', '))}</div>` : '';
+          const info = `<div>${esc(e.license || 'bilinmiyor')} · ${esc(e.permissions || '')}${e.status === 'disabled' ? ' · <b style="color:var(--dim)">DEVRE DIŞI</b>' : ''}</div>${warn}`;
+          const acts = [];
+          if (e.status === 'enabled'){
+            if (e.runnable) acts.push(`<button class="btn sm gold" data-run="${esc(e.name)}"><i data-i="play"></i>Çalıştır</button>`);
+            acts.push(`<button class="btn sm" data-off="${esc(e.name)}" title="Devre dışı bırak"><i data-i="stop"></i></button>`);
+            acts.push(`<button class="btn sm" data-upd="${esc(e.name)}" title="Güncelle"><i data-i="refresh"></i></button>`);
+          } else {
+            acts.push(`<button class="btn sm gold" data-on="${esc(e.name)}">Etkinleştir</button>`);
+          }
+          acts.push(`<button class="btn sm danger" data-rm="${esc(e.name)}" title="Kaldır"><i data-i="trash"></i></button>`);
+          return `<tr><td>${extIcon(e)}<b>${esc(e.name)}</b><div class="note" style="margin-top:2px">${esc((e.desc || '').slice(0, 70))}</div></td><td style="font-size:11px;color:var(--dim)">${info}</td><td style="text-align:right;white-space:nowrap">${acts.join(' ')}</td></tr>`;
+        }).join('') : '<tr><td colspan="3" class="empty">Henüz kurulu eklenti yok. Yukarıdan ara veya bir depo adı/bağlantısı gir.</td></tr>';
         fillIcons(b);
         $$('[data-run]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_run', {name:x.dataset.run}); toast(rr.message || rr.error, !rr.ok); });
-        $$('[data-upd]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_install', {repo:x.dataset.upd}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
-        $$('[data-rm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Eklenti kaldırılsın mı?', x.dataset.rm + ' ve dosyaları silinecek.', 'Kaldır', true)){ const rr = await api('ext_remove', {name:x.dataset.rm}); toast(rr.message || rr.error, !rr.ok); loadExt(); } });
+        $$('[data-off]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_disable', {name:x.dataset.off}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+        $$('[data-on]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_enable', {name:x.dataset.on}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+        $$('[data-upd]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_update', {name:x.dataset.upd}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+        $$('[data-rm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Eklenti kaldırılsın mı?', x.dataset.rm + ' kaldırılacak (önce yedeklenir, sonra geri yüklenebilir).', 'Kaldır', true)){ const rr = await api('ext_remove', {name:x.dataset.rm}); toast(rr.message || rr.error, !rr.ok); loadExt(); } });
       };
       await load(); await loadExt();
       bind('btnOpenNew', async () => { const n = await askText('Program aç', {icon:'win', placeholder:'Program adı', ok:'Aç'}); if (n){ await doOpen(n); load(); } });
       bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
-      bind('extSearchBtn', async () => { const q = $('#extQ', root).value.trim(); if (!q) return; const r = await api('ext_search', {query:q}); const o = $('#extSearchOut', root); o.style.display = 'block'; o.textContent = r.message || r.error || ''; });
-      bind('extInstallBtn', async () => { const q = $('#extQ', root).value.trim(); if (!q) return toast('Önce bir depo adı/bağlantısı yaz (owner/repo).', true); const rr = await api('ext_install', {repo:q}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+      bind('extSearchBtn', async () => {
+        const q = $('#extQ', root).value.trim(); if (!q) return;
+        const r = await api('ext_search', {query:q}); const items = r.items || [];
+        const wrap = $('#extSearchOut', root), sb = $('#extSearchBody', root);
+        wrap.style.display = 'block';
+        sb.innerHTML = items.length ? items.map(it => `<tr><td><a href="#" data-open-url="${esc(it.url)}">${esc(it.full_name)}</a><div class="note">${it.stars} yildiz · ${esc(it.language)}</div></td><td style="font-size:11px">${esc(it.desc)}</td><td style="text-align:right"><button class="btn sm gold" data-install="${esc(it.full_name)}"><i data-i="plus"></i>Kur</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">Sonuç bulunamadı.</td></tr>';
+        fillIcons(sb);
+        $$('[data-install]', sb).forEach(x => x.onclick = async () => { const rr = await api('ext_install', {repo:x.dataset.install}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+        $$('[data-open-url]', sb).forEach(x => x.onclick = e => { e.preventDefault(); api('open_url', {url:x.dataset.openUrl}); });
+      });
+      bind('extCheckBtn', async () => { const r = await api('ext_check_updates', {}); modal({title:'Eklenti güncellemeleri', icon:'refresh', html:`<pre>${esc(r.message || r.error || '')}</pre>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
     }
   };
 

@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.13-41",
-  "notes": "GitHub'dan acik kaynak eklenti bul/kur/calistir (onayli, Uygulamalar panelinde), Sade Mod (gorsele birebir uyumlu minimal arayuz + Otomatik/Gemini/Ollama/Yerel secici, sesle/tikla gecis), tum araclar sade modda calismaya devam eder."
+  "build": "2026.12.13-42",
+  "notes": "GitHub Eklenti Magazasi: tiklanabilir kurulum, devre disi/etkinlestir/guncelle/kaldir/geri yukle (sohbetten de), basit on-guvenlik taramasi. price_research artik 13 yeni kategori/onlarca site ile (market, yemek, emlak, oto, mobilya, tekstil, kozmetik, insaat, evcilhayvan, kitap, spor, bebek, uluslararasi) coklu-kaynak arastirma yapiyor."
 }
