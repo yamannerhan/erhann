@@ -41,6 +41,8 @@ DEFAULTS = {
     "update_auto": True,        # acilista yeni surum var mi bak (kendiliginden KURMAZ, sorar)
     "perf_mode": False,         # performans modu: animasyonlar durur, tam hiz
     "reuse_tab": True,          # tarayicida adresleri ACIK sekmede ac (yeni sekme acma)
+    "ui_simple_mode": False,    # SADE MOD: yalniz orta logo + dinleme durumu + yazi kutusu, geri kalan her sey gizli
+    "ai_provider_mode": "otomatik",  # sade moddaki kucuk secici: otomatik | gemini | ollama | yerel (yalniz kodlama/metin yedeklemesini etkiler)
 }
 _cache: dict | None = None
 

@@ -32,6 +32,7 @@
       <button class="tn" data-nav="files"   style="left:704px;width:118px"><i data-i="folder"></i><span>Dosya Yönetimi</span></button>
       <button class="tn" data-nav="settings" style="left:830px;width:86px"><i data-i="gear"></i><span>Ayarlar</span></button>
     </nav>
+    <button class="pill" id="btnSimple" title="Sade/basit görünüme geç" style="left:916px;width:108px;color:var(--gold2)"><i data-i="spark"></i><span>Sade Mod</span></button>
     <div class="pill online" id="onlinePill"><span class="dot"></span><span id="onlineTxt">Çevrimiçi</span></div>
   </header>
 
@@ -143,6 +144,42 @@
     <button class="sp" id="spApi"   style="left:721px;width:142px"><i data-i="spark"></i>Gemini API: <b id="spApiV">BAĞLANIYOR</b></button>
     <div class="fps"><i data-i="signal"></i><span>FPS: <b id="vFps">0</b></span><span class="pg">Ping: <b id="vPing">—</b></span></div>
   </footer>
+
+  <!-- ═════════ SADE MOD ═════════ -->
+  <section id="simpleMode">
+    <div id="simpleTop">
+      <div id="simpleProv">
+        <button class="spv" data-prov="otomatik"><i data-i="spark"></i><span>Otomatik</span></button>
+        <button class="spv" data-prov="gemini"><i data-i="spark"></i><span>Gemini</span></button>
+        <button class="spv" data-prov="ollama"><i data-i="robot"></i><span>Ollama</span></button>
+        <button class="spv" data-prov="yerel"><i data-i="monitor"></i><span>Yerel</span></button>
+      </div>
+      <div id="simpleWin">
+        <button id="simpleReturn" title="Normal moda dön"><i data-i="home"></i></button>
+        <button id="simpleMin" title="Küçült"><i data-i="min"></i></button>
+        <button id="simpleMax" title="Büyüt"><i data-i="max"></i></button>
+        <button id="simpleClose" title="Kapat"><i data-i="close"></i></button>
+      </div>
+    </div>
+    <div id="simpleCenter">
+      <div id="simpleOrb"><div class="so-ring r1"></div><div class="so-ring r2"></div><img src="assets/robot.png" alt="SARI"></div>
+      <div id="simpleWord">SARI</div>
+      <div id="simpleSub">YAPAY ZEKÂ ASİSTANI</div>
+      <div id="simpleWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="simpleState">Dinliyorum...</div>
+    </div>
+    <div id="simpleInputRow">
+      <button id="simpleKbd" title="Klavye"><i data-i="kbd"></i></button>
+      <button id="simpleImg" title="Görsel ekle"><i data-i="img"></i></button>
+      <input id="simpleIn" type="text" autocomplete="off" spellcheck="false" placeholder="Bir şey sor veya görev ver...">
+      <button id="simpleMic" title="Mikrofon"><span class="mring"></span><i data-i="mic"></i></button>
+      <button id="simpleSend" title="Gönder"><i data-i="send"></i></button>
+    </div>
+    <div id="simpleBottom">
+      <div id="simpleStatus"><span class="dot g" id="simpleDot"></span><span id="simpleStatusTxt">Hazır</span></div>
+      <div id="simpleTools"><button id="simpleGear" title="Ayarlar"><i data-i="gear"></i></button><button id="simpleFull" title="Tam ekran"><i data-i="max"></i></button></div>
+    </div>
+  </section>
 
 </div>
 </div>

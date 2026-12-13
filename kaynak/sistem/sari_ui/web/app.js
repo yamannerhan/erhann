@@ -175,6 +175,11 @@ function paintState(){
   $('#btnKbd').classList.toggle('off', st2.keyboard === false); $('#btnMouse').classList.toggle('off', st2.mouse === false);
   $('#onlineTxt').textContent = S.online ? 'Çevrimiçi' : 'Çevrimdışı';
   const od = $('#onlinePill .dot'); od.className = 'dot' + (S.online ? '' : ' r');
+  const ssTxt = $('#simpleStatusTxt'); if (ssTxt) ssTxt.textContent = stx.textContent;
+  const sDot = $('#simpleDot'); if (sDot) sDot.className = sd.className;
+  const sState = $('#simpleState'); if (sState) sState.textContent = STATE_TXT[st] || st;
+  const sMic = $('#simpleMic'); if (sMic) sMic.classList.toggle('off', S.muted);
+  document.body.classList.toggle('simple-muted', S.muted);
   document.dispatchEvent(new Event('sari-settings'));
 }
 $('#spFull').onclick = async () => { const on = !(S.settings.full_control); const r = await api('setting', {key:'full_control', value:on}); applySettings(r.settings); toast(on ? 'Tam Kontrol AÇIK — güvenlik, şifre/ödeme, silme ve kapatma yine sorulur.' : 'Tam Kontrol KAPALI — onay gerektiren her işlem sorulacak.'); };
@@ -232,8 +237,31 @@ function applyHidden(list){
   st.textContent = (list || []).filter(k => HIDEABLE[k]).map(k => HIDEABLE[k][1].split(',').map(x => 'body ' + x.trim()).join(',') + '{display:none!important}').join('\n');
 }
 function applyPerf(on){ document.body.classList.toggle('perf', !!on); S.perf = !!on; if (on){ S.lite = true; document.body.classList.add('lite'); } }
-function applySettings(s){ if (s){ S.settings = s; applyPerf(s.perf_mode); if (s.muted !== undefined) S.muted = !!s.muted; applyLook(s.theme || '', s.accent || ''); applyHidden(s.hidden_ui); } paintState(); }
+function applySettings(s){
+  if (s){
+    S.settings = s; applyPerf(s.perf_mode); if (s.muted !== undefined) S.muted = !!s.muted; applyLook(s.theme || '', s.accent || ''); applyHidden(s.hidden_ui);
+    document.body.classList.toggle('simple-mode', !!s.ui_simple_mode);
+    const prov = s.ai_provider_mode || 'otomatik';
+    $$('#simpleProv .spv').forEach(b => b.classList.toggle('on', b.dataset.prov === prov));
+  }
+  paintState();
+}
 window.applySettings = applySettings;
+
+/* ── Sade Mod ── */
+$('#btnSimple').onclick = async () => { const r = await api('setting', {key:'ui_simple_mode', value:true}); applySettings(r.settings); };
+$('#simpleReturn').onclick = async () => { const r = await api('setting', {key:'ui_simple_mode', value:false}); applySettings(r.settings); };
+$$('#simpleProv .spv').forEach(b => b.onclick = async () => { const r = await api('setting', {key:'ai_provider_mode', value:b.dataset.prov}); applySettings(r.settings); toast('Yapay zekâ sağlayıcısı: ' + b.querySelector('span').textContent); });
+$('#simpleMin').onclick = () => api('win', {action:'min'});
+$('#simpleMax').onclick = () => api('win', {action:'max'});
+$('#simpleClose').onclick = async () => { if (!await window.confirmBox('SARI kapatılsın mı?', 'Program tamamen kapanacak; tekrar başlatmak için kısayoldan açman gerekir.')) return; toast('SARI kapatılıyor…', false); await api('win', {action:'close'}); };
+$('#simpleGear').onclick = async () => { const r = await api('setting', {key:'ui_simple_mode', value:false}); applySettings(r.settings); setView('settings'); };
+$('#simpleFull').onclick = () => api('win', {action:'max'});
+$('#simpleMic').onclick = toggleMic;
+$('#simpleKbd').onclick = () => $('#btnKbd').click();
+$('#simpleImg').onclick = () => $('#fileIn').click();
+$('#simpleSend').onclick = () => { const i = $('#simpleIn'); const v = i.value; i.value = ''; sendText(v); };
+$('#simpleIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#simpleSend').click(); } });
 
 /* ── Gezinme ── */
 function setView(v){

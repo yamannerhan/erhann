@@ -108,6 +108,14 @@ def setting(ui, d):
 
         lst = [x for x in (val if isinstance(val, list) else []) if x in customize.HIDEABLE_IDS]
         settings.set_value("hidden_ui", lst)
+    elif key == "ui_simple_mode":
+        settings.set_value("ui_simple_mode", bool(val))
+        msg = "Sade mod açık." if val else "Sade mod kapalı."
+    elif key == "ai_provider_mode":
+        v = str(val or "otomatik").strip().lower()
+        if v not in ("otomatik", "gemini", "ollama", "yerel"):
+            v = "otomatik"
+        settings.set_value("ai_provider_mode", v)
     elif key == "cursor_badge":
         settings.set_value(key, bool(val))
         getattr(ui, "set_badge_enabled", lambda *_: None)(bool(val))
@@ -418,6 +426,47 @@ def apps(ui, d):
     from desktop_control import store
 
     return {"ok": True, "items": store.list_apps(100)}
+
+
+# ── GitHub eklentileri (acik kaynak, indirilip onayla calistirilan) ───────
+def ext_list(ui, d):
+    from desktop_control import gh_extensions
+
+    return {"ok": True, "items": gh_extensions.list_installed()}
+
+
+def ext_search(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.search(str(d.get("query", "")), int(d.get("limit") or 8))
+    return {"ok": True, "message": msg}
+
+
+def _ext_ctx(ui):
+    from desktop_control.context import ToolContext
+
+    return ToolContext(ui=ui)
+
+
+def ext_install(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.install(_ext_ctx(ui), str(d.get("repo", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
+
+
+def ext_run(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.run_extension(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg}
+
+
+def ext_remove(ui, d):
+    from desktop_control import gh_extensions
+
+    msg = gh_extensions.remove(_ext_ctx(ui), str(d.get("name", "")))
+    return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
 
 
 def ui_error(ui, d):
@@ -1029,7 +1078,8 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "text", "stop", "stop_audio", "pause", "setting", "apikey", "voice", "voice_rename", "permissions", "permission_request", "about", "elevate", "win", "task", "status",
     "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
-    "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys"}}
+    "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
+    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove"}}
 
 
 # Lisans yoksa/bittiyse ayarlari degistiren cagrilar kapali (lisans ve guncelleme cagrilari acik)

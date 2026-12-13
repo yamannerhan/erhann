@@ -259,6 +259,17 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "gerektigini soyler (SARI hesap acamaz/anahtar alamaz) — o durumda compare_listings (ekrandan, tek tek site) alternatifini kullan.",
           {"query": (S, "aranacak urun/ev/araba vb., ornek 'iphone 15 128gb'"), "category": (S, "telefon | elektronik | ev | araba | genel (varsayilan genel)"),
            "max_price": (I, "ust fiyat siniri (istege bagli)")}, ["query"]),
+    _decl("ui_mode", "ARAYUZ MODU: kullanici 'sade moda gec/arayuzu sadelestir/sade arayuz' derse kind=sade; 'normal moda don/eski arayuze don' derse kind=normal cagir. "
+          "Sade modda tum paneller (yan menu, CPU/RAM, hava durumu, gorevler, sohbet gecmisi) gizlenir, yalniz orta logo + dinleme durumu + yazi kutusu kalir.",
+          {"kind": (S, "sade|normal|durum")}, ["kind"]),
+    _decl("github_extension", "GITHUB'DAN ACIK KAYNAK EKLENTI BUL/KUR: kullanici 'github'dan ... icin bir arac/eklenti bul', "
+          "'su github linkini kur', 'eklentileri listele/calistir/kaldir' derse kullan. kind=ara (query ile GitHub'da acik kaynak proje arar, sonuclari listeler), "
+          "kind=kur (repo='owner/repo' veya github linki; ONAY ister, sadece INDIRIR, OTOMATIK CALISTIRMAZ; Uygulamalar panelinde simgesiyle gorunur), "
+          "kind=liste (kurulu eklentileri sayar), kind=calistir (name; HER SEFERINDE onay ister, uclu-taraf/internetten kod oldugu icin), kind=kaldir (name; siler, onay ister). "
+          "Kullanici 'kendi kendine kur ve calistirsin, sorma' derse bile calistirma/kurulum onayi ATLANMAZ (indirilen kod guvenligi).",
+          {"kind": (S, "ara|kur|liste|calistir|kaldir"), "query": (S, "ara icin: aranacak konu, ornek 'youtube indirici'"),
+           "repo": (S, "kur icin: owner/repo veya GitHub linki"), "name": (S, "calistir/kaldir icin: eklenti adi"),
+           "limit": (I, "ara icin: kac sonuc (varsayilan 8)")}, ["kind"]),
     _decl("teach_mode", "OGRENME MODU: kullanici bir programi ILK KEZ sana gosterirken kullan. kind=baslat (app=program adi; verilmezse aktif pencereden alinir) ile baslar; "
           "'bitir' ile biter; 'durum'; 'ogren' (app, text: kullanicinin soyledigi aciklamayi O PROGRAMA bagli kaydet, ornek text='cikis icin plaka alani'); "
           "'neresi' (fare imlecinin ALTINDAKI/YANINDAKI oge NEDIR diye gorerek aciklar, mod acikken otomatik ogrenir). Kullanici 'bu ne' derse VEYA bir seyi anlatirken "
@@ -416,7 +427,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -834,6 +845,24 @@ def _call(ctx: ToolContext, name: str, a: dict):
         from app_config import save_app_config
         save_app_config({field: key})
         return ToolResult(f"{svc} anahtari kaydedildi.")
+    if name == "ui_mode":
+        from . import settings as _settings
+
+        kind = str(a.get("kind", "durum")).strip().lower()
+        if kind in ("sade", "basit", "minimal"):
+            _settings.set_value("ui_simple_mode", True)
+        elif kind in ("normal", "tam", "geri"):
+            _settings.set_value("ui_simple_mode", False)
+        if getattr(ctx, "ui", None):
+            try:
+                ctx.ui.push_settings()
+            except Exception:
+                pass
+        on = bool(_settings.get("ui_simple_mode"))
+        return ToolResult("Sade arayuz acik." if on else "Normal (tam) arayuz acik.")
+    if name == "github_extension":
+        from . import gh_extensions
+        return ToolResult(gh_extensions.run(ctx, str(a.get("kind", "ara")), a))
     if name == "ai_providers":
         from . import ai_status
         return ToolResult(ai_status.report())

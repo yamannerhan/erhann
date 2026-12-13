@@ -504,3 +504,148 @@ def test_candidates_includes_latest_aliases_first(monkeypatch):
 def test_ai_providers_tool_registered():
     from desktop_control import toolset
     assert "ai_providers" in toolset.AGENT_TOOL_NAMES and "ai_providers" in toolset.LIVE_TOOL_NAMES
+
+
+def test_ui_mode_tool_toggles_setting():
+    from desktop_control import toolset, settings
+    from desktop_control.context import ToolContext
+
+    class FakeUI:
+        pushed = []
+        def push_settings(self):
+            FakeUI.pushed.append(True)
+
+    ctx = ToolContext(ui=FakeUI())
+    try:
+        r = toolset.dispatch(ctx, "ui_mode", {"kind": "sade"})
+        assert "sade" in r.text.lower() or "Sade" in r.text
+        assert settings.get("ui_simple_mode") is True
+        assert FakeUI.pushed
+        r2 = toolset.dispatch(ctx, "ui_mode", {"kind": "normal"})
+        assert settings.get("ui_simple_mode") is False
+    finally:
+        settings.set_value("ui_simple_mode", False)
+
+
+def test_ui_mode_registered_agent_and_live():
+    from desktop_control import toolset
+    assert "ui_mode" in toolset.AGENT_TOOL_NAMES and "ui_mode" in toolset.LIVE_TOOL_NAMES
+    from desktop_control import manager
+    import inspect
+    assert "ui_mode" in inspect.getsource(manager.DesktopController.handle_live_tool)
+
+
+def test_github_extension_registered_agent_and_live():
+    from desktop_control import toolset
+    assert "github_extension" in toolset.AGENT_TOOL_NAMES and "github_extension" in toolset.LIVE_TOOL_NAMES
+    from desktop_control import manager
+    import inspect
+    assert "github_extension" in inspect.getsource(manager.DesktopController.handle_live_tool)
+
+
+def test_gh_extensions_search_formats_results(monkeypatch):
+    from desktop_control import gh_extensions
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"items": [{"full_name": "foo/bar", "stargazers_count": 42, "language": "Python",
+                                "description": "Bir PDF donusturucu"}]}
+
+    import requests as _requests
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeResp())
+    out = gh_extensions.search("pdf donusturucu")
+    assert "foo/bar" in out and "42" in out
+
+
+def test_gh_extensions_install_requires_confirmation_and_blocks_on_deny(tmp_path, monkeypatch):
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+
+    class FakeMeta:
+        status_code = 200
+        def json(self):
+            return {"description": "test repo", "default_branch": "main", "name": "bar",
+                     "html_url": "https://github.com/foo/bar", "license": {"spdx_id": "MIT"}, "pushed_at": "2026"}
+
+    import requests as _requests
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: FakeMeta())
+    safety.set_confirm_handler(lambda t, m: False)   # kullanici REDDEDIYOR
+    try:
+        try:
+            gh_extensions.install(ToolContext(), "foo/bar")
+            assert False, "onay reddedilince Denied beklenirdi"
+        except safety.Denied:
+            pass
+        assert not (tmp_path / "bar").exists()
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_gh_extensions_install_downloads_and_registers_on_confirm(tmp_path, monkeypatch):
+    import io, zipfile
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("foo-bar-abc123/main.py", "print('merhaba')\n")
+        z.writestr("foo-bar-abc123/requirements.txt", "requests\n")
+    zip_bytes = buf.getvalue()
+
+    class FakeMeta:
+        status_code = 200
+        def json(self):
+            return {"description": "test repo", "default_branch": "main", "name": "bar",
+                     "html_url": "https://github.com/foo/bar", "license": {"spdx_id": "MIT"}, "pushed_at": "2026"}
+
+    class FakeZipResp:
+        content = zip_bytes
+
+    import requests as _requests
+    def fake_get(url, *a, **k):
+        if "zipball" in url:
+            return FakeZipResp()
+        return FakeMeta()
+    monkeypatch.setattr(_requests, "get", fake_get)
+    safety.set_confirm_handler(lambda t, m: True)
+    try:
+        msg = gh_extensions.install(ToolContext(), "https://github.com/foo/bar")
+        assert "bar" in msg
+        items = gh_extensions.list_installed()
+        assert any(i["name"] == "bar" and i["runnable"] for i in items)
+        assert (tmp_path / "bar" / "main.py").is_file()
+        assert (tmp_path / "bar" / "manifest.json").is_file()
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_gh_extensions_run_requires_confirmation(tmp_path, monkeypatch):
+    from desktop_control import gh_extensions, safety
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(gh_extensions, "_ext_root", lambda: tmp_path)
+    d = tmp_path / "foo"
+    d.mkdir()
+    (d / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    gh_extensions._save_registry({"foo": {"name": "foo", "full_name": "x/foo", "desc": "", "path": str(d),
+                                           "url": "", "run_hint": "python main.py", "icon": "F"}})
+    safety.set_confirm_handler(lambda t, m: False)
+    try:
+        try:
+            gh_extensions.run_extension(ToolContext(), "foo")
+            assert False, "onaysiz calistirmamasi beklenirdi"
+        except safety.Denied:
+            pass
+    finally:
+        safety.set_confirm_handler(None)
+
+
+def test_ext_api_handlers_registered():
+    from sari_ui import api
+    for name in ("ext_list", "ext_search", "ext_install", "ext_run", "ext_remove"):
+        assert name in api.HANDLERS

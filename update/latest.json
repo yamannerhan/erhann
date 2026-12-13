@@ -1,4 +1,4 @@
 {
- "build": "2026.12.13-40",
- "notes": "KRITIK: Gemini modeli 404 hatasinin kok nedeni duzeltildi (stabil -latest takma adlari her zaman once denenir), ai_providers durum araci eklendi"
+  "build": "2026.12.13-41",
+  "notes": "GitHub'dan acik kaynak eklenti bul/kur/calistir (onayli, Uygulamalar panelinde), Sade Mod (gorsele birebir uyumlu minimal arayuz + Otomatik/Gemini/Ollama/Yerel secici, sesle/tikla gecis), tum araclar sade modda calismaya devam eder."
 }

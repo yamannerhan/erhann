@@ -179,7 +179,8 @@ class DesktopController:
                     "computer_open_url"):
             return self._direct_input(name, args)
         if name in ("mail", "schedule", "profile", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain",
-                    "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers"):
+                    "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers",
+                    "github_extension", "ui_mode"):
             from .context import ToolContext
 
             ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,

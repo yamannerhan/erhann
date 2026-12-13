@@ -107,6 +107,10 @@ const Pages = (() => {
   /* ─── Uygulamalar ─── */
   const apps = {
     html: () => head('Uygulamalar', 'SARI açtığın programları öğrenir ve hatırlar', `<button class="btn" id="btnDev"><i data-i="term"></i>Geliştirici araçları</button><button class="btn gold" id="btnOpenNew"><i data-i="plus"></i>Program aç</button>`) + `
+      ${card('GitHub Eklentileri', 'puzzle', `<div class="note" style="margin-bottom:8px">SARI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste ("github'dan ... için bir eklenti bul"), ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister.</div>
+      <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm gold" id="extInstallBtn"><i data-i="plus"></i>Depo adıyla kur</button></div>
+      <div id="extSearchOut" class="note" style="white-space:pre-wrap;display:none;max-height:160px;overflow:auto;margin-bottom:9px"></div>
+      <div class="tw" style="max-height:260px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Açıklama</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
       ${card('Öğrenilen programlar', 'grid', `<div class="tw" style="max-height:380px"><table class="tbl"><thead><tr><th>Program</th><th>Açılış</th><th>Son kullanım</th><th>Yol</th><th></th></tr></thead><tbody id="apBody"></tbody></table></div>
       <div class="note" style="margin-top:8px">Bir programı SARI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
     async init(){
@@ -117,9 +121,19 @@ const Pages = (() => {
         $$('[data-open]', b).forEach(x => x.onclick = async () => { await doOpen(x.dataset.open); load(); });
         $$('[data-forget]', b).forEach(x => x.onclick = async () => { await api('apps_forget', {name:x.dataset.forget}); load(); });
       };
-      await load();
+      const loadExt = async () => {
+        const r = await api('ext_list', {}); const it = r.items || []; const b = $('#extBody', root);
+        b.innerHTML = it.length ? it.map(e => `<tr><td><span class="pill" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#1a1200;font-weight:800;margin-right:6px">${esc(e.icon)}</span><b>${esc(e.name)}</b></td><td title="${esc(e.desc)}">${esc((e.desc || '').slice(0, 70))}</td><td style="text-align:right;white-space:nowrap">${e.runnable ? `<button class="btn sm gold" data-run="${esc(e.name)}"><i data-i="play"></i>Çalıştır</button>` : ''} <button class="btn sm" data-upd="${esc(e.name)}"><i data-i="refresh"></i></button> <button class="btn sm danger" data-rm="${esc(e.name)}"><i data-i="trash"></i></button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">Henüz kurulu eklenti yok.</td></tr>';
+        fillIcons(b);
+        $$('[data-run]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_run', {name:x.dataset.run}); toast(rr.message || rr.error, !rr.ok); });
+        $$('[data-upd]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_install', {repo:x.dataset.upd}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
+        $$('[data-rm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Eklenti kaldırılsın mı?', x.dataset.rm + ' ve dosyaları silinecek.', 'Kaldır', true)){ const rr = await api('ext_remove', {name:x.dataset.rm}); toast(rr.message || rr.error, !rr.ok); loadExt(); } });
+      };
+      await load(); await loadExt();
       bind('btnOpenNew', async () => { const n = await askText('Program aç', {icon:'win', placeholder:'Program adı', ok:'Aç'}); if (n){ await doOpen(n); load(); } });
       bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
+      bind('extSearchBtn', async () => { const q = $('#extQ', root).value.trim(); if (!q) return; const r = await api('ext_search', {query:q}); const o = $('#extSearchOut', root); o.style.display = 'block'; o.textContent = r.message || r.error || ''; });
+      bind('extInstallBtn', async () => { const q = $('#extQ', root).value.trim(); if (!q) return toast('Önce bir depo adı/bağlantısı yaz (owner/repo).', true); const rr = await api('ext_install', {repo:q}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
     }
   };
 
