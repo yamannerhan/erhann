@@ -297,10 +297,14 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
     _decl("make_image", "SOHBETTE GORSEL URET (ChatGPT gibi): kullanici resim/gorsel/logo/poster isterse Gemini ile uretir, sohbette gosterir, INDIR dugmesi olur. "
           "prompt = ayrintili tarif (konu, stil, renk, kompozisyon; Ingilizce daha iyi). Kullanici kendi prompt'unu verdiyse AYNEN kullan. Alakasiz cikarsa tarifi duzeltip tekrar uret.",
           {"prompt": (S, "ayrintili gorsel tarifi"), "name": (S, "dosya adi (istege bagli)")}, ["prompt"]),
-    _decl("make_document", "BELGE URET: Word (docx) veya PDF; sohbette kart + INDIR dugmesi. Tutanak, dilekce, savunma, rapor, mektup... ONCE kullaniciya gerekli bilgileri SOR "
-          "(kim/kimler, tarih, yer, olay, taraflar, plaka vb. - eksikse uydurma), sonra TAM metni yaz. body: # baslik, ## alt baslik, - madde, 1. numarali, | tablo |, **kalin**.",
-          {"format": (S, "docx veya pdf"), "title": (S, "belge basligi"), "body": (S, "belgenin tam metni (basit isaretleme)"), "name": (S, "dosya adi"),
-           "images": (S, "belgeye eklenecek gorsel yollari, virgulle (istege bagli)")}, ["format", "title", "body"]),
+    _decl("make_document", "BELGE URET: Word (docx), PDF veya duz METIN (txt); sohbette kart + INDIR dugmesi. Tutanak, dilekce, savunma, rapor, mektup, sozlesme gibi "
+          "RESMI/UZUN belgeler ya da kullanicinin ACIKCA 'dosya/belge/indirilebilir/word/pdf/txt/metin dosyasi olarak ver' dedigi HER ICERIK icin kullan. "
+          "Siir/kisa yazi/kisa cevap gibi kisa, gundelik icerikleri kullanici ACIKCA dosya istemedikce make_document ile dosyaya CEVIRME, dogrudan sohbette yaz "
+          "(bkz. [CIKTI KURALI]). Resmi belgeler icin ONCE kullaniciya gerekli bilgileri SOR (kim/kimler, tarih, yer, olay, taraflar, plaka vb. - eksikse uydurma), "
+          "sonra TAM metni yaz. Kullanici 'metin belgesi/txt/düz yazı' derse format='txt' kullan (docx'e CEVIRME). "
+          "body: # baslik, ## alt baslik, - madde, 1. numarali, | tablo |, **kalin**.",
+          {"format": (S, "docx, pdf veya txt"), "title": (S, "belge basligi"), "body": (S, "belgenin tam metni (basit isaretleme)"), "name": (S, "dosya adi"),
+           "images": (S, "belgeye eklenecek gorsel yollari, virgulle (istege bagli, sadece docx/pdf)")}, ["format", "title", "body"]),
     _decl("make_audio", "METNI SESE CEVIR ve sohbette oynatilabilir/indirilebilir ses dosyasi ver (dogal Turkce, Gemini TTS).",
           {"text": (S, "seslendirilecek metin"), "name": (S, "dosya adi")}, ["text"]),
     _decl("deliver_zip", "Bir dosyayi/klasoru (orn. yazdigin bir kod projesi) ZIP'leyip SOHBETTE indirilebilir kart olarak ver. Kod/proje yazma gorevini bitirince, "

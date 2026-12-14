@@ -1262,3 +1262,57 @@ def test_show_image_show_file_accept_who_param(tmp_path):
     f2.write_bytes(b"PK")
     ui.show_file(str(f2), "test2", who="u")
     assert ui._chat[-1]["who"] == "u"
+
+
+def test_make_document_txt_format_supported(tmp_path, monkeypatch):
+    """Build -45: toolset.py'nin make_document aciklamasi 'format=txt' sozu veriyordu ama kod
+    bunu reddediyordu (kullanici 'metin belgesi istiyorum yine docx veriyor' sikayeti) - artik txt gercekten calisiyor."""
+    from desktop_control import media_out as m
+    from desktop_control.context import ToolContext
+    monkeypatch.setattr(m, "out_dir", lambda sub: tmp_path)
+    shown = []
+
+    class UI:
+        def write_log(self, t):
+            pass
+
+        def show_file(self, p, c=""):
+            shown.append(p)
+    ctx = ToolContext(task_id=None, say=lambda x: None, before_gui=lambda: None, log=lambda *a, **k: None, vision_ask=None, ui=UI())
+    body = "# Başlık\n\nBu bir **şiir** denemesidir.\n\n- ilk mısra\n- ikinci mısra\n\nSon söz burada."
+    for fmt in ("txt", "metin", "duz metin"):
+        r = m.make_document(ctx, fmt, "Şiirim", body, "siir")
+        assert "indirilebilir" in r.text, r.text
+    assert len(shown) == 3
+    p = shown[-1]
+    assert p.endswith(".txt")
+    text = open(p, encoding="utf-8").read()
+    assert "Şiirim" in text and "**" not in text and "ilk mısra" in text
+    # gecersiz bicim hala acikca reddediliyor (txt artik gecerli oldugu icin mesaj guncellendi)
+    assert "txt" in m.make_document(ctx, "exe", "x", body).text.lower()
+
+
+def test_main_py_ciktı_kurali_covers_text_vs_document_and_txt_format():
+    """[CIKTI KURALI] artik toolset.py'nin make_document aciklamasinin atif yaptigi kurallari
+    gercekten iceriyor: kisa metinler dosyaya cevrilmiyor, txt formati docx'e cevrilmiyor."""
+    src = open("main.py", encoding="utf-8").read()
+    assert "[METIN vs BELGE KURALI]" in src
+    assert "format='txt'" in src
+    assert "ASLA docx'e CEVIRME" in src
+
+
+def test_voice_dsp_echo_threshold_raised_against_false_barge():
+    """Build -45: kulaklik yokken SARI kendi sesini soz-kesme saniyor, cumle yarida kesiliyordu.
+    Yanki esigi (ECHO_LEAK_COEF) ve ardisik kare sayisi (BARGE_FRAMES) yukseltilerek kisa yanki
+    patlamalarinin artik yanlislikla soz kesme saymadigini dogrula."""
+    from array import array
+
+    import voice_dsp as vd
+    assert vd.ECHO_LEAK_COEF >= 0.9
+    assert vd.BARGE_FRAMES >= 7
+    # SARI yuksek sesle konusurken (out_rms yuksek), mikrofona sizan orta duzey bir yanki
+    # artik soz kesme olarak algilanmamali (eski 0.6 katsayida algilanirdi).
+    p = vd.MicProcessor(barge_in=True)
+    out_rms = 6000.0
+    echo = array("h", [int(out_rms * 0.75)] * 800).tobytes()
+    assert not any(p.process(echo, speaking=True, out_rms=out_rms)[1] for _ in range(20))

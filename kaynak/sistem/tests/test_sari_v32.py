@@ -103,9 +103,11 @@ def test_apply_gain_clips():
 
 
 def test_barge_in_when_user_speaks_over_assistant():
+    # BARGE_FRAMES 8'e yukseltildi (kulaklik yoksa yanki yuzunden cumle yarida kesilmesin diye);
+    # bu yuzden gercek soz kesme icin biraz daha fazla ardisik yuksek-seviyeli kare gerekiyor.
     p = MicProcessor(barge_in=True)
     loud = pcm(9000)
-    res = [p.process(loud, speaking=True) for _ in range(6)]
+    res = [p.process(loud, speaking=True) for _ in range(9)]
     assert any(r[1] for r in res)                          # birkac kare sonra araya girildi
     assert res[0][0] is None                               # ilk karelerde (henuz emin degil) gonderilmez
 

@@ -15,9 +15,13 @@ MIN_VOICE_RMS = 150.0        # bunun altindaki sey sessizlik/gurultu sayilir (ka
 TARGET_RMS = 3200.0          # konusma icin hedef seviye (int16)
 MAX_GAIN = 6.0
 BARGE_MIN_RMS = 1700.0       # SARI konusurken: bu seviyenin altini 'sen konusuyorsun' sayma
-BARGE_FRAMES = 5             # ardisik kare (5 x ~32 ms ~ 160 ms) — hoparlor yankisindan yanlis kesilmeyi azaltmak icin yukseltildi
-ECHO_LEAK_COEF = 0.6         # hoparlorden mikrofona sizan yankiyi tahmin etmek icin: esik = max(..., SARI'nin o anki cikis seviyesi * bu katsayi)
-                             # Bu GERCEK yankı iptali (AEC) DEGIL, bir sezgisel tahmindir; en guvenilir cozum kulaklik veya daha dusuk hoparlor sesidir.
+BARGE_FRAMES = 8             # ardisik kare (8 x ~32 ms ~ 256 ms) — hoparlorden sizan kendi sesini soz-kesme sanip SARI'yi
+                             # yari cumlede susturmayi (kullanicidan gelen sikayet) azaltmak icin yukseltildi; gercek bir
+                             # soz kesme hala ~1/4 saniyede algilanir, sadece kisa yanki patlamalari artik tetiklemez.
+ECHO_LEAK_COEF = 0.95        # hoparlorden mikrofona sizan yankiyi tahmin etmek icin: esik = max(..., SARI'nin o anki cikis seviyesi * bu katsayi)
+                             # (0.6 -> 0.95: eski deger, kulaklik yoksa SARI kendi sesini soz kesme saniyor, cumle yarida
+                             # kesiliyordu; yukseltilince yanki payi daha genis tutuluyor). Bu GERCEK yankı iptali (AEC)
+                             # DEGIL, bir sezgisel tahmindir; en guvenilir cozum kulaklik veya daha dusuk hoparlor sesidir.
 
 
 def rms(data: bytes) -> float:

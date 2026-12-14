@@ -270,10 +270,44 @@ def _pdf(path: Path, title: str, body: str, images: list[str]) -> None:
     SimpleDocTemplate(str(path), pagesize=A4, leftMargin=2.3 * cm, rightMargin=2.3 * cm, topMargin=2 * cm, bottomMargin=2 * cm, title=title or "SARI").build(story)
 
 
+def _txt(path: Path, title: str, body: str, images: list[str]) -> None:
+    """Duz metin (txt) belgesi: markdown isaretlerini (#, **, -) temizleyip okunur duz yazi yazar."""
+    lines: list[str] = []
+    if title:
+        lines.append(title)
+        lines.append("=" * max(3, len(title)))
+        lines.append("")
+
+    def plain(t: str) -> str:
+        return _INL.sub(lambda m: m.group(1), t)
+
+    for kind, v in _blocks(body):
+        if kind in ("h1", "h2", "h3"):
+            txt = plain(v)
+            lines.append(txt)
+            lines.append("-" * max(3, len(txt)))
+        elif kind == "li":
+            lines.append("- " + plain(v))
+        elif kind == "ol":
+            lines.append(plain(v))
+        elif kind == "table" and v:
+            for row in v:
+                lines.append(" | ".join(plain(c) for c in row))
+        else:
+            lines.append(plain(v))
+        lines.append("")
+    path.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+
+
+_DOC_WRITERS = {"docx": _docx, "pdf": _pdf, "txt": _txt}
+
+
 def make_document(ctx, fmt: str, title: str, body: str, name: str = "", images: str = "") -> ToolResult:
     fmt = (fmt or "docx").lower().strip(".")
-    if fmt not in ("docx", "pdf"):
-        return ToolResult("Hata: biçim docx veya pdf olmalı.")
+    if fmt in ("txt", "metin", "düz metin", "duz metin"):
+        fmt = "txt"
+    if fmt not in _DOC_WRITERS:
+        return ToolResult("Hata: biçim docx, pdf veya txt olmalı.")
     if len((body or "").strip()) < 30:
         return ToolResult("Hata: belge içeriği (body) boş/çok kısa. Önce kullanıcıdan gerekli bilgileri sor (kim, ne zaman, nerede, taraflar...), sonra tam metni yaz.")
     imgs = [p.strip() for p in str(images or "").split(",") if p.strip() and Path(p.strip()).is_file()]
@@ -285,7 +319,7 @@ def make_document(ctx, fmt: str, title: str, body: str, name: str = "", images: 
         except Exception:  # noqa: BLE001
             pass
     try:
-        (_docx if fmt == "docx" else _pdf)(f, title, body, imgs)
+        _DOC_WRITERS[fmt](f, title, body, imgs)
     except ImportError as e:
         return ToolResult(f"Belge paketi yüklü değil ({e.name}). Güncellemeden sonra SARI'yı yeniden başlat; yine olmazsa pip ile python-docx / reportlab kurulmalı.")
     except Exception as e:  # noqa: BLE001

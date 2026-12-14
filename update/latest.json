@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-44",
-  "notes": "Build -44: Yuklenen gorsel/belge artik sohbette KENDI baloncugunda GORUNUYOR (sadece dosya yolunu yazan bir metin degil); gorsel/belge/ses URETIRKEN (ChatGPT'deki gibi) sohbette '...oluşturuluyor' animasyonlu bir ilerleme cubugu gorunuyor; kod/proje yazma bitince artik proje klasoru ZIP olarak dogrudan sohbette indirilebilir kart halinde veriliyor (deliver_zip); yeni bir uygulama/site/script istendiginde SARI artik ONCE kisa bir PLAN anlatiyor, sonra planin AYNISINI kodluyor (kucuk/triviyal istekerde bu adim atlanir)."
+  "build": "2026.12.14-45",
+  "notes": "Build -45: 'metin belgesi (txt)' istegi artik gercekten txt veriyor (eskiden hep docx cikiyordu); kisa/gundelik icerikler (siir, kisa yazi vb.) artik acikca dosya istenmedikce dosyaya CEVRILMIYOR, dogrudan sohbette yaziliyor; 'hizli oku' dedigin sey sesli soyleniyor, ayrica dosya uretmiyor; konusurken sozun yanlislikla yarida kesilmesi (kulaklik yokken kendi sesinin yankisini soz kesme sanmasi) azaltildi ve gercekten kesilirse soylenen kisim artik sohbette kayboluyor degil goruluyor."
 }
