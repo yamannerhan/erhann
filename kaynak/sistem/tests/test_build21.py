@@ -2084,3 +2084,279 @@ def test_scheduler_tick_polls_screen_follow():
 
     src = inspect.getsource(scheduler.Scheduler.tick)
     assert "screen_follow.poll" in src
+
+
+def test_chatgpt_pkce_and_host_id(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    v, c = cg._pkce()
+    assert v and c and v != c
+    h1 = cg._host_id()
+    h2 = cg._host_id()
+    assert h1 == h2 and h1.startswith("sari_")
+
+
+def test_chatgpt_status_reports_none_when_nothing_stored():
+    from desktop_control import chatgpt_oauth as cg
+
+    s = cg.status()
+    assert s == {"connected": False, "has_api_key": False, "connected_since": 0.0, "mode": "none"}
+
+
+def test_chatgpt_set_and_clear_api_key():
+    from desktop_control import chatgpt_oauth as cg
+
+    assert cg.set_api_key("").lower().startswith("hata")
+    msg = cg.set_api_key("sk-test-123")
+    assert "kaydedildi" in msg.lower()
+    s = cg.status()
+    assert s["has_api_key"] is True and s["mode"] == "api_key"
+    assert "silindi" in cg.clear_api_key().lower()
+    assert cg.status()["has_api_key"] is False
+
+
+def test_chatgpt_connect_state_mismatch_is_rejected(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            self.result = {"state": "wrong-state", "code": "abc"}
+        def server_close(self):
+            pass
+
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
+    msg = cg.connect(timeout=2.0)
+    assert "Guvenlik hatasi" in msg
+    assert cg.status()["connected"] is False
+
+
+def test_chatgpt_connect_timeout_offers_manual_url(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            pass
+        def server_close(self):
+            pass
+
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: False)
+    msg = cg.connect(timeout=0.1)
+    assert "zaman asimina" in msg.lower()
+    assert "http" in msg  # manuel adres verildi
+
+
+def test_chatgpt_ensure_access_token_none_when_disconnected():
+    from desktop_control import chatgpt_oauth as cg
+
+    token, err, is_plan = cg._ensure_access_token()
+    assert token == "" and err and is_plan is False
+
+
+def test_chatgpt_ensure_access_token_uses_api_key_fallback():
+    from desktop_control import chatgpt_oauth as cg
+
+    cg.set_api_key("sk-fallback")
+    token, err, is_plan = cg._ensure_access_token()
+    assert token == "sk-fallback" and err == "" and is_plan is False
+
+
+def test_chatgpt_ensure_access_token_refreshes_when_expired(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg, secrets_store
+    import time as _time
+
+    secrets_store.put("chatgpt_access_token", "old-access")
+    secrets_store.put("chatgpt_refresh_token", "old-refresh")
+    secrets_store.put("chatgpt_expiry", str(_time.time() - 10))
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 3600}
+
+    monkeypatch.setattr(cg.requests if hasattr(cg, "requests") else cg, "post", lambda *a, **k: Resp(), raising=False)
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
+    token, err, is_plan = cg._ensure_access_token()
+    assert token == "new-access" and err == "" and is_plan is True
+    assert secrets_store.get("chatgpt_access_token") == "new-access"
+
+
+def test_chatgpt_ensure_access_token_invalid_grant_clears_tokens(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg, secrets_store
+    import time as _time
+
+    secrets_store.put("chatgpt_access_token", "old-access")
+    secrets_store.put("chatgpt_refresh_token", "old-refresh")
+    secrets_store.put("chatgpt_expiry", str(_time.time() - 10))
+
+    class Resp:
+        status_code = 400
+        text = '{"error":"invalid_grant"}'
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
+    token, err, is_plan = cg._ensure_access_token()
+    assert token == "" and "baglantisi kesilmis" in err.lower()
+    assert not secrets_store.get("chatgpt_access_token")
+
+
+def test_chatgpt_text_chat_api_key_path(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    cg.set_api_key("sk-test")
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"output": [{"content": [{"type": "output_text", "text": "Merhaba!"}]}]}
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
+    reply = cg.text_chat("selam")
+    assert reply == "Merhaba!"
+
+
+def test_chatgpt_text_chat_plan_stream_path(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg, secrets_store
+    import time as _time
+
+    secrets_store.put("chatgpt_access_token", "tok")
+    secrets_store.put("chatgpt_expiry", str(_time.time() + 3600))
+
+    lines = [
+        'data: {"type": "response.output_text.delta", "delta": "Me"}',
+        'data: {"type": "response.output_text.delta", "delta": "rhaba"}',
+        'data: {"type": "response.completed"}',
+    ]
+
+    class Resp:
+        status_code = 200
+        def iter_lines(self, decode_unicode=True):
+            return iter(lines)
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
+    reply = cg.text_chat("selam")
+    assert reply == "Merhaba"
+
+
+def test_chatgpt_text_chat_humanizes_known_errors(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    cg.set_api_key("sk-test")
+
+    class Resp:
+        status_code = 429
+        text = "subscription_sharing_usage_limit_exceeded"
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
+    reply = cg.text_chat("selam")
+    assert "haftalik" in reply.lower() or "kota" in reply.lower()
+
+
+def test_chatgpt_text_chat_never_fabricates_when_disconnected():
+    from desktop_control import chatgpt_oauth as cg
+
+    reply = cg.text_chat("selam")
+    assert "ChatGPT'den cevap alinamadi" in reply
+    assert "bagli degil" in reply.lower() or "baglanti" in reply.lower()
+
+
+def test_chatgpt_run_dispatches_kinds(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    assert "chatgpt baglantisi yok" in cg.run(None, "durum", {}).lower()
+    assert cg.run(None, "anahtar_kaydet", {"key": "sk-x"}).lower().find("kaydedildi") >= 0
+    assert "api anahtari kayitli" in cg.run(None, "durum", {}).lower()
+    assert "silindi" in cg.run(None, "anahtar_sil", {}).lower()
+    assert cg.run(None, "gecersiz", {}).startswith("Gecersiz tur")
+
+
+def test_ai_status_switch_chatgpt_honest_when_not_connected():
+    from desktop_control import ai_status
+
+    ok, msg = ai_status.switch("chatgpt")
+    assert ok is False and "bagli degil" in msg.lower()
+
+
+def test_ai_status_switch_chatgpt_succeeds_with_api_key():
+    from desktop_control import ai_status, chatgpt_oauth, settings
+
+    chatgpt_oauth.set_api_key("sk-test")
+    ok, msg = ai_status.switch("chatgpt")
+    assert ok is True and settings.get("ai_provider_mode") == "chatgpt"
+    assert "ucretli" in msg.lower() or "api" in msg.lower()
+
+
+def test_chatgpt_toolset_registered_agent_not_live():
+    from desktop_control import toolset
+
+    assert "chatgpt" in toolset.AGENT_TOOL_NAMES
+    assert "chatgpt" not in toolset.LIVE_TOOL_NAMES
+
+
+def test_chatgpt_toolset_dispatch(ctx, monkeypatch):
+    from desktop_control import toolset, chatgpt_oauth
+
+    monkeypatch.setattr(chatgpt_oauth, "run", lambda ctx, kind, a: f"ok:{kind}")
+    r = toolset.dispatch(ctx, "chatgpt", {"kind": "durum"})
+    assert "ok:durum" in r.text
+
+
+def test_chatgpt_api_handlers_registered_and_status_shape(monkeypatch):
+    from sari_ui import api
+
+    for name in ("chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
+                 "chatgpt_set_api_key", "chatgpt_clear_api_key", "set_main_brain", "app_restart"):
+        assert name in api.HANDLERS
+
+    class UI:
+        def write_log(self, *a, **k):
+            pass
+
+    r = api.chatgpt_status(UI(), {})
+    assert r["ok"] is True and "connected" in r and "is_main_brain" in r
+
+    r2 = api.chatgpt_set_api_key(UI(), {"key": "sk-abc"})
+    assert r2["ok"] is True
+
+    r3 = api.chatgpt_clear_api_key(UI(), {})
+    assert r3["ok"] is True
+
+
+def test_set_main_brain_api_honest_refusal_then_restart_is_separate_call(monkeypatch):
+    from sari_ui import api
+
+    class UI:
+        def write_log(self, *a, **k):
+            pass
+
+    r = api.set_main_brain(UI(), {"mode": "chatgpt"})
+    assert r["ok"] is False  # not connected yet
+
+    restarted = []
+    from desktop_control import updater
+    monkeypatch.setattr(updater, "restart", lambda: restarted.append(True))
+    r2 = api.app_restart(UI(), {})
+    assert r2["ok"] is True
+    import time as _t
+    _t.sleep(0.05)
+    assert restarted == [True]
+
+
+def test_main_py_routes_chatgpt_provider_without_silent_fallback():
+    src = open("main.py", encoding="utf-8").read()
+    i = src.find("def _on_text_command")
+    assert i != -1
+    body = src[i:i + 3000]
+    assert 'provider == "chatgpt"' in body
+    assert "chatgpt_oauth.text_chat" in body

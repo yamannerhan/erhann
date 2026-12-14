@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-51",
-  "notes": "Build -51: Gercek Zamanli Ekran Takibi (Claude/Steam vb. pencere izleme, dogru durum bildirimi)"
+  "build": "2026.12.14-52",
+  "notes": "Build -52: ChatGPT Ana Beyin entegrasyonu (gercek OAuth baglanti + Ayarlar'dan yeniden baslatmali ana beyin secimi)"
 }

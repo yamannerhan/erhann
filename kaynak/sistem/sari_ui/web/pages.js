@@ -318,6 +318,14 @@ const Pages = (() => {
         <div style="display:flex;flex-direction:column;gap:12px">
           ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div>`)}
           ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div id="provInstallRow" class="flex wrap" style="margin-top:6px;display:none"><button class="btn sm" id="btnOllamaInstall"><i data-i="down"></i>Ollama'yı kur</button></div><div id="provModelRow" class="flex wrap" style="margin-top:6px;display:none"><span class="note" id="provModelTxt" style="margin:0 8px 0 0"></span><button class="btn sm" id="btnOllamaModel"><i data-i="down"></i>Önerilen modeli indir</button></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir. Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
+          ${card('Ana Beyin', 'spark', `<div class="note" style="margin-bottom:8px">Hangi yapay zekanın SARI'nin ANA beyni olacağını seç. Bu seçim değişince SARI ONAYINLA yeniden başlar (anlık, sessiz bir geçiş değildir). Ses her zaman Gemini Live üzerinden gider; bu seçim yalnızca YAZILI sohbeti yönlendirir.</div>
+          <div class="flex wrap" id="brainPills" style="gap:6px"><button class="btn" data-brain="gemini">Gemini</button><button class="btn" data-brain="ollama">Ollama (yerel)</button><button class="btn" data-brain="chatgpt">ChatGPT</button></div>
+          <div class="kv" style="margin-top:9px"><span>Şu an ana beyin</span><span id="brainNow">—</span></div>
+          <div class="ptl" style="margin:12px 0 3px">ChatGPT bağlantısı</div>
+          <div class="kv"><span>Durum</span><span id="cgStatus">—</span></div>
+          <div class="flex wrap" style="margin-top:8px"><button class="btn sm gold" id="btnCgConnect"><i data-i="plus"></i>ChatGPT Hesabını Bağla</button><button class="btn sm" id="btnCgTest"><i data-i="refresh"></i>Bağlantıyı Test Et</button><button class="btn sm danger" id="btnCgDisconnect"><i data-i="trash"></i>Bağlantıyı Kes</button></div>
+          <div class="flex wrap" style="margin-top:8px"><input id="cgApiKey" class="inp" style="flex:1;min-width:160px" type="password" placeholder="veya OpenAI API anahtarı (ücretli)"><button class="btn sm" id="btnCgKey">Kaydet</button></div>
+          <div class="note" style="margin-top:6px">Hesap bağlantısı ChatGPT Plus/Pro plan paylaşımını kullanır (resmi "Sign in with ChatGPT" akışı); API anahtarı ise ayrı, ücretli bir kullanımdır. Go aboneliğinin plan paylaşımına uygunluğu OpenAI tarafında belirlenir, SARI bunu garanti edemez.</div>`)}
           ${card('Görünüm ve Tema', 'layers', `<div id="themeBox" class="theme-grid"></div><div class="note" style="margin:8px 0 6px">Tema ya da rengi sesle de değiştirebilirsin: “neon temasına geç”, “arayüzü mavi yap”.</div><div class="ptl">Göster / gizle</div><div id="hideBox" class="hide-grid"></div><div class="flex wrap" style="margin-top:8px"><button class="btn" id="hideAll"><i data-i="check"></i>Hepsini göster</button></div>`)}
           ${card('Hesaplar ve Profil', 'shield', `<div id="acctBox" class="note">Yükleniyor…</div>`)}
           ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Bir çipe tıkla: ses anında değişir. kalem ile adını değiştir.</div>`)}
@@ -363,8 +371,33 @@ const Pages = (() => {
         const x = await api('ollama_model_bg', {});
         toast(x.message || x.error, !x.ok);
       });
+      await paintBrain();
+      const bp = $('#brainPills', root);
+      if (bp) bp.querySelectorAll('[data-brain]').forEach(b => b.onclick = async () => {
+        if (!await confirmBox('Ana beyin değiştirilsin mi?', `Ana beyin "${b.textContent}" olarak değiştirilecek ve SARI yeniden başlayacak.`, 'Değiştir ve yeniden başlat', true)) return;
+        const x = await api('set_main_brain', {mode: b.dataset.brain});
+        if (!x.ok){ toast(x.message || x.error, true); return; }
+        toast(x.message); await api('app_restart', {});
+      });
+      bind('btnCgConnect', async () => { const x = await api('chatgpt_connect_bg', {}); toast(x.message || x.error, !x.ok); });
+      bind('btnCgTest', async () => { const x = await api('chatgpt_test_bg', {}); toast(x.message || x.error, !x.ok); });
+      bind('btnCgDisconnect', async () => { if (!await confirmBox('Bağlantı kesilsin mi?', 'ChatGPT hesap bağlantısı silinecek.', 'Kes', true)) return; const x = await api('chatgpt_disconnect', {}); toast(x.message || x.error, !x.ok); await paintBrain(); });
+      bind('btnCgKey', async () => { const v = $('#cgApiKey', root).value.trim(); if (!v) return; const x = await api('chatgpt_set_api_key', {key: v}); toast(x.message || x.error, !x.ok); if (x.ok) $('#cgApiKey', root).value = ''; await paintBrain(); });
     }
   };
+
+  async function paintBrain(){
+    const el = $('#brainPills', root); if (!el || !el.isConnected) return;
+    const pr = await api('provider_status', {});
+    if (pr.ok){
+      el.querySelectorAll('[data-brain]').forEach(b => b.classList.toggle('on', b.dataset.brain === pr.mode || (b.dataset.brain === 'ollama' && pr.mode === 'yerel')));
+      const now = $('#brainNow', root);
+      if (now) now.innerHTML = pr.mode === 'chatgpt' ? '<span class="tag ok">CHATGPT</span>' : pr.mode === 'gemini' ? '<span class="tag ok">GEMİNİ</span>' : (pr.mode === 'ollama' || pr.mode === 'yerel') ? '<span class="tag ok">OLLAMA</span>' : '<span class="tag na">OTOMATİK (Gemini ana)</span>';
+    }
+    const cg = await api('chatgpt_status', {});
+    const st = $('#cgStatus', root);
+    if (st) st.innerHTML = cg.connected ? '<span class="tag ok">HESAP BAĞLI (plan kullanımı)</span>' : cg.has_api_key ? '<span class="tag na">API ANAHTARI KAYITLI (ücretli)</span>' : '<span class="tag no">BAĞLI DEĞİL</span>';
+  }
 
   async function paintProvider(){
     const el = $('#provPills', root); if (!el || !el.isConnected) return;

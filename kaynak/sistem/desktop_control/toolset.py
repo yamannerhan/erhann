@@ -274,6 +274,14 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "Yalnizca Windows'ta calisir, bunu acikca soyle. Basarisiz bir kurulumu ASLA basariliymis gibi anlatma, gercek hata mesajini ilet.",
           {"kind": (S, "kategoriler|kategori|ara|kur|kaldir|guncelle|guncellemeler|gecmis"),
            "app_id": (S, "winget ID veya arama/kategori metni"), "name": (S, "goruntulenen program adi (istege bagli)")}, []),
+    _decl("chatgpt", "CHATGPT HESAP BAGLANTISI: kullanici 'chatgpt'e baglan/hesabimi bagla' derse kind=bagla cagir — bu GERCEK bir "
+          "'Sign in with ChatGPT' OAuth akisini baslatir (sistem tarayicisini acar, kullanici kendi ChatGPT hesabiyla giris yapar); "
+          "SONUCU AYNEN ilet (basarili/basarisiz, bulunursa gercek hata metni). kind=durum — bagli mi, API anahtari mi kayitli gosterir. "
+          "kind=test — GERCEK bir mini istek atip baglantinin calisip calismadigini dogrular (kozmetik degil). kind=baglantiyi_kes — "
+          "baglantiyi siler. kind=anahtar_kaydet (key) — API anahtari KAYDETMEK icin (ucretli, plan kullanimindan FARKLI); kullanici "
+          "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
+          "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
+          {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
     _decl("screen_follow", "GERCEK ZAMANLI EKRAN TAKIBI: kullanici bir pencereyi/uygulamayi ADIYLA ('Claude'i takip et', 'Steam indirmesini izle' gibi) "
           "takip etmeni isterse kullan. kind=basla (hint=pencere basligi/program adinin bir kismi, task_name=istege bagli etiket) — ONCE pencereyi GERCEKTEN "
           "bulmaya calisir, bulamazsa ACIKCA 'bulunamadi' der (asla sahte 'takip basladi' demez). Takip arka planda (scheduler, ~20sn'de bir GERCEK bir "
@@ -891,6 +899,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "liste")).strip().lower()
         return screen_follow.run(ctx, kind, a)
+
+    if name == "chatgpt":
+        from . import chatgpt_oauth
+
+        kind = str(a.get("kind", "durum")).strip().lower()
+        return chatgpt_oauth.run(ctx, kind, a)
 
     # Internet
     if name == "web_search":

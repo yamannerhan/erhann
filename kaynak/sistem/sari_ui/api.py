@@ -805,6 +805,72 @@ def follow_list(ui, d):
     return {"ok": True, "items": screen_follow.list_active()}
 
 
+def chatgpt_status(ui, d):
+    from desktop_control import chatgpt_oauth, settings
+    s = chatgpt_oauth.status()
+    s["ok"] = True
+    s["is_main_brain"] = (settings.get("ai_provider_mode") == "chatgpt")
+    return s
+
+
+def chatgpt_connect_bg(ui, d):
+    """OAuth akisini ARKA PLANDA baslatir (tarayicida giris + kullanici onayi dakikalar surebilir)."""
+    import threading
+    from desktop_control import chatgpt_oauth
+
+    def run():
+        msg = chatgpt_oauth.connect()
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-chatgpt-connect").start()
+    return {"ok": True, "message": "ChatGPT girişi için tarayıcı açılıyor; bittiğinde sohbette haber verilecek."}
+
+
+def chatgpt_disconnect(ui, d):
+    from desktop_control import chatgpt_oauth
+    return {"ok": True, "message": chatgpt_oauth.disconnect()}
+
+
+def chatgpt_test_bg(ui, d):
+    import threading
+    from desktop_control import chatgpt_oauth
+
+    def run():
+        msg = chatgpt_oauth.test()
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-chatgpt-test").start()
+    return {"ok": True, "message": "Bağlantı testi başlatıldı; sonuç sohbette görünecek."}
+
+
+def chatgpt_set_api_key(ui, d):
+    from desktop_control import chatgpt_oauth
+    key = str(d.get("key", "") or "")
+    msg = chatgpt_oauth.set_api_key(key)
+    return {"ok": not msg.lower().startswith("hata"), "message": msg}
+
+
+def chatgpt_clear_api_key(ui, d):
+    from desktop_control import chatgpt_oauth
+    return {"ok": True, "message": chatgpt_oauth.clear_api_key()}
+
+
+def set_main_brain(ui, d):
+    """Ana beyin secimini (Ayarlar'dan) GERCEKTEN dogrulayarak degistirir; yeniden baslatma AYRI bir
+    api cagrisiyla (app_restart) yapilir, boylece kullanici onayi arada alinabilir."""
+    from desktop_control import ai_status
+    mode = str(d.get("mode", "") or "").strip().lower()
+    ok, msg = ai_status.switch(mode)
+    return {"ok": ok, "message": msg}
+
+
+def app_restart(ui, d):
+    import threading
+    from desktop_control import updater
+    threading.Thread(target=updater.restart, daemon=True, name="sari-restart").start()
+    return {"ok": True, "message": "SARI yeniden başlatılıyor..."}
+
+
 def ui_error(ui, d):
     """Arayuz JS hatasi bildirdi: yeni bir ozel degisiklikten hemen sonraysa otomatik geri al."""
     from . import customize
@@ -1417,7 +1483,8 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
-    "follow_list",
+    "follow_list", "chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
+    "chatgpt_set_api_key", "chatgpt_clear_api_key", "set_main_brain", "app_restart",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 
