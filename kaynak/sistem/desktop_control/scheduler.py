@@ -64,7 +64,8 @@ def add(kind: str, *, goal: str = "", text: str = "", at: str = "", in_minutes: 
         daily: bool = False, query: str = "") -> str:
     kind = (kind or "").strip()
     if kind not in ("task", "notify", "mail_watch"):
-        return "Hata: kind task | notify | mail_watch olmali."
+        return ("Hata: kind task | notify | mail_watch olmali. (indirim_watch isi ayrica kendi araciyla, "
+                "discount_tracker.add() tarafindan OTOMATIK olusturulur, elle eklenmez.)")
     job = {"id": f"j{int(time.time() * 1000) % 10**9}", "kind": kind, "goal": goal.strip(), "text": text.strip(),
            "query": query.strip(), "daily": bool(daily), "created": time.time()}
     if kind == "task" and not job["goal"]:
@@ -200,6 +201,8 @@ class Scheduler:
             self.m._notify_live(f"[ZAMANLI HATIRLATMA] Kullaniciya simdi sesli soyle: {txt}")
         elif k == "mail_watch":
             self._watch(j)
+        elif k == "indirim_watch":
+            self._watch_indirim(j)
 
     def _watch(self, j: dict) -> None:
         from . import mail_tools
@@ -230,3 +233,27 @@ class Scheduler:
         self.m._notify_live(f"[YENI E-POSTA] {len(new)} yeni e-posta geldi"
                             + (f" (izleme: {j['query']})" if j.get("query") else "") + ":\n" + head[:600]
                             + "\nKullaniciya kisaca ve sesli haber ver (kimden, konu).")
+
+    def _watch_indirim(self, j: dict) -> None:
+        """~30 dk'da bir: tum takip edilen urunleri tarar, yeni indirim bulunursa SESLI haber verir.
+        Takip edilen urun yoksa bu is kendini sessizce siler (gereksiz yere taramaya devam etmesin)."""
+        from . import discount_tracker
+
+        if not discount_tracker._load():
+            with _lock:
+                jobs = _load()
+                keep = [x for x in jobs if x["id"] != j["id"]]
+                if len(keep) != len(jobs):
+                    _save(keep)
+            return
+        try:
+            ozet, hits = discount_tracker.check_all()
+        except Exception as e:  # noqa: BLE001
+            print(f"[SARI:SCHED] indirim taramasi: {type(e).__name__}: {e}")
+            return
+        if not hits:
+            return      # yeni indirim yok: sessizce gec, kullaniciyi her 30 dk'da bosuna rahatsiz etme
+        self.m._log("Indirim bulundu: " + ozet.replace("\n", " | ")[:300])
+        self.m._notify_live("[INDIRIM BULUNDU] Arka plan taramasi su indirimleri buldu:\n" + ozet[:900]
+                            + "\nKullaniciya SESLI, kisaca haber ver (hangi urun, en ucuzu hangi "
+                              "magazada ne kadar); tam liste sohbette.")

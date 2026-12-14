@@ -1316,3 +1316,142 @@ def test_voice_dsp_echo_threshold_raised_against_false_barge():
     out_rms = 6000.0
     echo = array("h", [int(out_rms * 0.75)] * 800).tobytes()
     assert not any(p.process(echo, speaking=True, out_rms=out_rms)[1] for _ in range(20))
+
+
+def test_sari_search_config_reads_sari_own_api_key(monkeypatch, tmp_path):
+    """Build -46: eklenen SARI Smart Search paketi SARI'nin KENDI Ayarlar'ina girilmis
+    anahtari kullanmali (ayri bir .env girisine gerek olmamali)."""
+    import app_config
+    monkeypatch.setattr(app_config, "CONFIG_PATH", tmp_path / "api_keys.json")
+    app_config.save_app_config({"tavily_api_key": "sari_own_tavily_key"})
+    from desktop_control.sari_search import config as sconf
+    assert sconf.get("TAVILY_API_KEY") == "sari_own_tavily_key"
+
+
+def test_smart_search_tool_registered_agent_only_and_honest_no_key(ctx):
+    from desktop_control import toolset
+    assert "smart_search" in toolset.AGENT_TOOL_NAMES
+    assert "smart_search" not in toolset.LIVE_TOOL_NAMES   # price_research gibi: run_computer_task icinde kullanilir
+    r = toolset.dispatch(ctx, "smart_search", {"text": "gebze 1+1 kiralik 10-20 bin"})
+    assert "Tavily" in r.text or "tavily" in r.text.lower()
+
+
+def test_indirim_takip_tool_registered_agent_and_live():
+    from desktop_control import toolset
+    assert "indirim_takip" in toolset.AGENT_TOOL_NAMES
+    assert "indirim_takip" in toolset.LIVE_TOOL_NAMES
+
+
+def test_discount_tracker_add_list_tag_crud_and_remove():
+    from desktop_control import discount_tracker as dt
+    r = dt.add("siyah spor ayakkabı", "tekstil")
+    assert "takibine alindi" in r
+    assert "zaten" in dt.add("siyah spor ayakkabı", "tekstil")
+    items = dt.items()
+    assert len(items) == 1 and items[0]["etiketler"] == ["tekstil"]
+    iid = items[0]["id"]
+    assert "henuz yok" in dt.listing()
+    assert "eklendi" in dt.tag_add(iid, "elektronik")
+    assert dt.items()[0]["etiketler"] == ["tekstil", "elektronik"]
+    assert "zaten" in dt.tag_add(iid, "elektronik")
+    assert "kaldirildi" in dt.tag_remove(iid, "elektronik")
+    assert dt.items()[0]["etiketler"] == ["tekstil"]
+    assert "yok" in dt.tag_remove(iid, "yokolan")
+    assert "cikarildi" in dt.remove(iid)
+    assert dt.items() == []
+    assert "kimlikte" in dt.remove("yok_boyle_id")
+
+
+def test_discount_tracker_run_dispatch_covers_all_kinds():
+    from desktop_control import discount_tracker as dt
+    assert dt.run("ekle", {"ad": "laptop", "tag": "elektronik"}).find("takibine") >= 0
+    assert "Gecerli kind" in dt.run("bilinmeyen", {})
+    iid = dt.items()[0]["id"]
+    assert "laptop" in dt.run("liste", {})
+    assert dt.run("etiket_ekle", {"id": iid, "tag": "oyun"}).find("eklendi") >= 0
+    assert dt.run("etiket_sil", {"id": iid, "tag": "oyun"}).find("kaldirildi") >= 0
+
+
+def test_discount_tracker_check_all_no_key_is_honest(monkeypatch):
+    from desktop_control import discount_tracker as dt, web_research
+    monkeypatch.setattr(web_research, "active_providers", lambda: [])
+    dt.add("test urun")
+    ozet, hits = dt.check_all()
+    assert hits == []
+    assert "anahtar" in ozet.lower()
+
+
+def test_discount_tracker_check_all_detects_price_drop_not_on_first_check(monkeypatch):
+    """Ilk taramada sadece referans fiyat kaydedilir (indirim SAYILMAZ); ikinci taramada fiyat
+    belirgin dusunce (>=%12) gercek bir 'indirim bulundu' olayi tetiklenir."""
+    from desktop_control import discount_tracker as dt, web_research
+
+    monkeypatch.setattr(web_research, "active_providers", lambda: ["Tavily"])
+    monkeypatch.setattr(web_research, "_key", lambda name: "fake" if name == "tavily_api_key" else "")
+
+    price_box = {"v": 1000.0}
+
+    def fake_tavily(query, n=8):
+        return [{"title": f"Urun {int(price_box['v'])} TL", "url": "https://ornek.com/urun", "snippet": "", "source": "Tavily"}]
+
+    monkeypatch.setattr(web_research, "_PROVIDERS", (("tavily_api_key", fake_tavily),))
+
+    dt.add("test urun 2")
+    ozet1, hits1 = dt.check_all()
+    assert hits1 == [], "ilk taramada henuz karsilastirma yok, indirim sayilmamali"
+    assert dt.items()[0]["en_dusuk_fiyat"] == 1000.0
+
+    price_box["v"] = 800.0   # %20 dustu -> esigin (%12) uzerinde, indirim sayilmali
+    ozet2, hits2 = dt.check_all()
+    assert len(hits2) == 1 and "test urun 2" in hits2[0]["ad"]
+    assert dt.items()[0]["en_dusuk_fiyat"] == 800.0
+
+
+def test_scheduler_indirim_watch_self_removes_when_no_tracked_items():
+    from desktop_control import scheduler
+
+    class M:
+        def _log(self, t): pass
+        def _notify_live(self, t): pass
+
+    sch = scheduler.Scheduler(M())
+    job = {"id": "jX", "kind": "indirim_watch", "every": 1800.0, "next": 0}
+    with scheduler._lock:
+        scheduler._save([job])
+    sch._watch_indirim(job)
+    assert scheduler._load() == []
+
+
+def test_scheduler_indirim_watch_notifies_on_hit(monkeypatch):
+    from desktop_control import scheduler, discount_tracker as dt
+
+    dt.add("izlenen urun")
+    fired = []
+
+    class M:
+        def _log(self, t): fired.append(("log", t))
+        def _notify_live(self, t): fired.append(("live", t))
+
+    monkeypatch.setattr(dt, "check_all", lambda: ("ozet metni", [{"ad": "izlenen urun", "mesaj": "indirim var"}]))
+    sch = scheduler.Scheduler(M())
+    sch._watch_indirim({"id": "jY", "kind": "indirim_watch"})
+    assert any(k == "live" and "INDIRIM BULUNDU" in t for k, t in fired)
+    assert any(k == "log" for k, t in fired)
+
+
+def test_api_indirim_handlers_registered_and_roundtrip():
+    from sari_ui import api
+    for name in ("indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"):
+        assert name in api.HANDLERS
+
+    class UI:
+        pass
+    r = api.indirim_add(UI(), {"ad": "api test urun", "tag": "market"})
+    assert r["ok"] is True and len(r["items"]) == 1
+    iid = r["items"][0]["id"]
+    r2 = api.indirim_list(UI(), {})
+    assert r2["ok"] is True and len(r2["items"]) == 1
+    r3 = api.indirim_tag_add(UI(), {"id": iid, "tag": "elektronik"})
+    assert r3["ok"] is True
+    r4 = api.indirim_remove(UI(), {"id": iid})
+    assert r4["ok"] is True and r4["items"] == []

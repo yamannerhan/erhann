@@ -271,6 +271,25 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "gerektigini soyler (SARI hesap acamaz/anahtar alamaz) — o durumda compare_listings (ekrandan, tek tek site) alternatifini kullan.",
           {"query": (S, "aranacak urun/ilan, ornek 'iphone 15 128gb'"), "category": (S, "telefon|elektronik|emlak|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel (varsayilan genel)"),
            "max_price": (I, "ust fiyat siniri (istege bagli)")}, ["query"]),
+    _decl("smart_search", "AKILLI ILAN/URUN ARAMA (SARI Smart Search): serbest metinden kriterleri (konum, fiyat araligi, oda sayisi, marka/model, sifir/ikinci el) "
+          "KENDI AYIKLAR ve Tavily/Firecrawl ile coklu site tarar; ozellikle EMLAK/ARAC gibi 'gebze 1+1 kiralik 10-20 bin' tarzi KARMASIK, cok kriterli "
+          "aramalarda price_research'ten daha guclu bir ayiklayicidir (basit 'en ucuz telefon' gibi aramalarda price_research yeterlidir). "
+          "run_computer_task icinde cagir (arka planda calissin). Ayni API anahtarlarini (Tavily/Firecrawl) price_research ile PAYLASIR, ayrica anahtar girilmez; "
+          "hicbiri yoksa CALISMAZ ve kullaniciya hangi servisin anahtarina ihtiyac oldugunu soyler.",
+          {"text": (S, "serbest metin arama/tarif, ornek 'kocaeli gebze sekerpinar 1+1 kiralik 10-20 bin'"),
+           "max_price": (I, "ust fiyat siniri (istege bagli, metinde zaten varsa gerekmez)")}, ["text"]),
+    _decl("indirim_takip", "INDIRIM TAKIPCISI: kullanicinin belirttigi urun/aramayi SARI acikken ~30 dakikada bir arka planda tarar; onceki en dusuk "
+          "fiyatin belirgin altina dusen ya da acik 'indirim/kampanya' ifadesiyle cikan sonuclari SESLI haber verir. TEK bir magaza degil, urunun "
+          "etiketine (kategorisine) gore BIRDEN FAZLA magaza/site taranir (price_research ile ayni kategori listesi: elektronik, tekstil, mutfak/market, "
+          "mobilya, kozmetik vb.) ve indirimi bulan TUM magazalar siralanir. kind=ekle (ad, tag) yeni urun takibe al (tag bos birakilabilir -> genel arama); "
+          "kind=sil (id) takipten cikar; kind=liste takip edilenleri goster; kind=etiket_ekle / kind=etiket_sil (id, tag) bir urune etiket ekle/kaldir "
+          "(etiket eklenince o kategorinin siteleri de taranmaya baslar); kind=simdi_kontrol_et hemen (30 dk beklemeden) tüm listeyi tarar ve sonucu dondurur "
+          "(kullanici 'simdi kontrol et' derse ya da Uygulamalar panelinden elle calistirilinca budur). Ayni API anahtarlarini (Tavily/Brave/SerpApi/Firecrawl) "
+          "price_research ile PAYLASIR, ayrica anahtar girilmez; hicbiri yoksa calismaz. Durustluk: resmi bir 'fiyat gecmisi' servisi DEGILDIR, sezgisel bir "
+          "karsilastirmadir; SARI KAPALIYKEN tarama YAPILMAZ, tekrar acilinca kaldigi yerden devam eder.",
+          {"kind": (S, "ekle|sil|liste|etiket_ekle|etiket_sil|simdi_kontrol_et"), "ad": (S, "ekle icin: takip edilecek urun/arama adi"),
+           "tag": (S, "kategori etiketi: telefon|elektronik|emlak|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel"),
+           "id": (S, "sil/etiket_ekle/etiket_sil icin: urunun kimligi (liste cikisinda [t...] seklinde gorunur)")}, ["kind"]),
     _decl("ui_mode", "ARAYUZ MODU: kullanici 'sade moda gec/arayuzu sadelestir/sade arayuz' derse kind=sade; 'normal moda don/eski arayuze don' derse kind=normal cagir. "
           "Sade modda tum paneller (yan menu, CPU/RAM, hava durumu, gorevler, sohbet gecmisi) gizlenir, yalniz orta logo + dinleme durumu + yazi kutusu kalir.",
           {"kind": (S, "sade|normal|durum")}, ["kind"]),
@@ -460,7 +479,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -920,6 +939,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
     if name == "price_research":
         from . import web_research
         return ToolResult(web_research.run(ctx, str(a.get("query", "")), str(a.get("category", "genel")) or "genel", float(a.get("max_price") or 0)))
+    if name == "smart_search":
+        from . import smart_search_tool
+        return smart_search_tool.run(ctx, str(a.get("text", "")), float(a.get("max_price") or 0))
+    if name == "indirim_takip":
+        from . import discount_tracker
+        return ToolResult(discount_tracker.run(str(a.get("kind", "")), a))
     if name == "media_control":
         from . import media_tools
         return ToolResult(media_tools.run(str(a.get("action", "")), str(a.get("app", "")), str(a.get("value", "")), int(a.get("steps") or 0)))

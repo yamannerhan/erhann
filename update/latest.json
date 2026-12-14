@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-45",
-  "notes": "Build -45: 'metin belgesi (txt)' istegi artik gercekten txt veriyor (eskiden hep docx cikiyordu); kisa/gundelik icerikler (siir, kisa yazi vb.) artik acikca dosya istenmedikce dosyaya CEVRILMIYOR, dogrudan sohbette yaziliyor; 'hizli oku' dedigin sey sesli soyleniyor, ayrica dosya uretmiyor; konusurken sozun yanlislikla yarida kesilmesi (kulaklik yokken kendi sesinin yankisini soz kesme sanmasi) azaltildi ve gercekten kesilirse soylenen kisim artik sohbette kayboluyor degil goruluyor."
+  "build": "2026.12.14-46",
+  "notes": "Build -46: SARI Smart Search entegrasyonu (akilli, cok kriterli arama), Indirim Takipcisi (etiket bazli, coklu magaza, 30 dk'da bir arka plan tarama, sesli bildirim)."
 }

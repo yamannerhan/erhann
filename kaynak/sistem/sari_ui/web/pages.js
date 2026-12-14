@@ -111,6 +111,19 @@ const Pages = (() => {
       <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm" id="extCheckBtn"><i data-i="refresh"></i>Güncellemeleri kontrol et</button></div>
       <div id="extSearchOut" style="display:none;margin-bottom:10px"><div class="tw" style="max-height:220px"><table class="tbl"><thead><tr><th>Depo</th><th>Açıklama</th><th></th></tr></thead><tbody id="extSearchBody"></tbody></table></div></div>
       <div class="tw" style="max-height:320px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Bilgi</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
+      ${card('İndirim Takipçisi', 'trend', `<div class="note" style="margin-bottom:8px">Bir ürün/arama ekle; SARI açıkken ~30 dakikada bir arka planda tarar, indirim bulununca sesli haber verir. Tek bir mağaza değil, etiketin (kategorinin) tüm mağazaları taranır. Ayarlar'daki Tavily/Brave/SerpApi/Firecrawl anahtarlarını kullanır (price_research ile aynı), ayrıca anahtar girmene gerek yok.</div>
+      <div class="flex wrap" style="margin-bottom:9px"><input id="indAd" class="inp" style="flex:1;min-width:160px" placeholder="Ürün/arama, ör. 'siyah spor ayakkabı'">
+      <select id="indTag" class="inp" style="width:160px">
+        <option value="">(etiketsiz / genel)</option>
+        <option value="telefon">Telefon</option><option value="elektronik">Elektronik</option><option value="emlak">Emlak</option>
+        <option value="oto">Oto</option><option value="market">Market/Mutfak</option><option value="yemek">Yemek</option>
+        <option value="mobilya">Mobilya</option><option value="tekstil">Tekstil/Giyim</option><option value="kozmetik">Kozmetik</option>
+        <option value="insaat">İnşaat</option><option value="evcilhayvan">Evcil Hayvan</option><option value="kitap">Kitap</option>
+        <option value="spor">Spor</option><option value="bebek">Bebek</option><option value="uluslararasi">Uluslararası</option>
+      </select>
+      <button class="btn sm gold" id="indAddBtn"><i data-i="plus"></i>Takibe Al</button>
+      <button class="btn sm" id="indCheckBtn"><i data-i="refresh"></i>Şimdi Kontrol Et</button></div>
+      <div class="tw" style="max-height:300px"><table class="tbl"><thead><tr><th>Ürün</th><th>Etiketler</th><th>Bilinen en düşük</th><th>Son kontrol</th><th></th></tr></thead><tbody id="indBody"></tbody></table></div>`)}
       ${card('Öğrenilen programlar', 'grid', `<div class="tw" style="max-height:380px"><table class="tbl"><thead><tr><th>Program</th><th>Açılış</th><th>Son kullanım</th><th>Yol</th><th></th></tr></thead><tbody id="apBody"></tbody></table></div>
       <div class="note" style="margin-top:8px">Bir programı SARI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
     async init(){
@@ -120,6 +133,20 @@ const Pages = (() => {
         fillIcons(b);
         $$('[data-open]', b).forEach(x => x.onclick = async () => { await doOpen(x.dataset.open); load(); });
         $$('[data-forget]', b).forEach(x => x.onclick = async () => { await api('apps_forget', {name:x.dataset.forget}); load(); });
+      };
+      const loadInd = async () => {
+        const r = await api('indirim_list', {}); const it = r.items || []; const b = $('#indBody', root);
+        if (!b) return;
+        b.innerHTML = it.length ? it.map(x => {
+          const tags = (x.etiketler || []).map(t => `<span style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;margin-right:4px;font-size:10px">${esc(t)} <a href="#" data-untag="${esc(x.id)}|${esc(t)}" style="color:inherit;text-decoration:none">×</a></span>`).join('') || '<span class="note">etiketsiz</span>';
+          const fiyat = x.en_dusuk_fiyat ? Math.round(x.en_dusuk_fiyat).toLocaleString('tr-TR') + ' TL' : '—';
+          const son = x.son_kontrol ? fmtTime(x.son_kontrol) : 'henüz taranmadı';
+          return `<tr><td><b>${esc(x.ad)}</b></td><td>${tags} <a href="#" data-addtag="${esc(x.id)}" title="Etiket ekle">+ etiket</a></td><td>${fiyat}</td><td>${son}</td><td style="text-align:right"><button class="btn sm danger" data-indrm="${esc(x.id)}"><i data-i="trash"></i></button></td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="empty">Henüz takip edilen ürün yok. Yukarıdan bir ürün ekle.</td></tr>';
+        fillIcons(b);
+        $$('[data-indrm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Takipten çıkar?', 'Bu ürün takipten çıkarılacak.', 'Çıkar', true)){ await api('indirim_remove', {id:x.dataset.indrm}); loadInd(); } });
+        $$('[data-untag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const [id, tag] = x.dataset.untag.split('|'); await api('indirim_tag_remove', {id, tag}); loadInd(); });
+        $$('[data-addtag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const tag = await askText('Etiket ekle', {placeholder:"ör. elektronik", ok:'Ekle'}); if (tag){ await api('indirim_tag_add', {id:x.dataset.addtag, tag:tag.trim().toLowerCase()}); loadInd(); } });
       };
       const extIcon = e => `<span class="pill" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#1a1200;font-weight:800;margin-right:6px">${esc(e.icon)}</span>`;
       const loadExt = async () => {
@@ -146,7 +173,20 @@ const Pages = (() => {
         $$('[data-upd]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_update', {name:x.dataset.upd}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
         $$('[data-rm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Eklenti kaldırılsın mı?', x.dataset.rm + ' kaldırılacak (önce yedeklenir, sonra geri yüklenebilir).', 'Kaldır', true)){ const rr = await api('ext_remove', {name:x.dataset.rm}); toast(rr.message || rr.error, !rr.ok); loadExt(); } });
       };
-      await load(); await loadExt();
+      await load(); await loadExt(); await loadInd();
+      bind('indAddBtn', async () => {
+        const ad = $('#indAd', root).value.trim(); if (!ad) return;
+        const tag = $('#indTag', root).value;
+        const rr = await api('indirim_add', {ad, tag});
+        toast(rr.message || rr.error, !rr.ok);
+        if (rr.ok){ $('#indAd', root).value = ''; loadInd(); }
+      });
+      bind('indCheckBtn', async () => {
+        toast('Taranıyor, birkaç saniye sürebilir…');
+        const rr = await api('indirim_check_now', {});
+        modal({title:'İndirim kontrolü', icon:'trend', html:`<pre style="white-space:pre-wrap">${esc(rr.message || rr.error || '')}</pre>`, buttons:[{label:'Kapat', value:true, primary:true}]});
+        loadInd();
+      });
       bind('btnOpenNew', async () => { const n = await askText('Program aç', {icon:'win', placeholder:'Program adı', ok:'Aç'}); if (n){ await doOpen(n); load(); } });
       bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
       bind('extSearchBtn', async () => {

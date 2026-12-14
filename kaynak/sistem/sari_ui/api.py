@@ -498,6 +498,51 @@ def ext_install(ui, d):
     return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
 
 
+# ── Indirim takipcisi (urun/kategori bazli, arka planda ~30 dk'da bir tarama) ──
+def indirim_list(ui, d):
+    from desktop_control import discount_tracker
+
+    return {"ok": True, "items": discount_tracker.items()}
+
+
+def indirim_add(ui, d):
+    from desktop_control import discount_tracker
+
+    msg = discount_tracker.add(str(d.get("ad", "")), str(d.get("tag", "")))
+    ok = not msg.startswith("Hata") and "zaten" not in msg
+    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
+
+
+def indirim_remove(ui, d):
+    from desktop_control import discount_tracker
+
+    msg = discount_tracker.remove(str(d.get("id", "")))
+    return {"ok": "cikarildi" in msg, "message": msg, "items": discount_tracker.items()}
+
+
+def indirim_tag_add(ui, d):
+    from desktop_control import discount_tracker
+
+    msg = discount_tracker.tag_add(str(d.get("id", "")), str(d.get("tag", "")))
+    ok = "eklendi" in msg
+    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
+
+
+def indirim_tag_remove(ui, d):
+    from desktop_control import discount_tracker
+
+    msg = discount_tracker.tag_remove(str(d.get("id", "")), str(d.get("tag", "")))
+    ok = "kaldirildi" in msg
+    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
+
+
+def indirim_check_now(ui, d):
+    from desktop_control import discount_tracker
+
+    ozet, hits = discount_tracker.check_all()
+    return {"ok": True, "message": ozet, "hits": hits, "items": discount_tracker.items()}
+
+
 def ext_run(ui, d):
     from desktop_control import gh_extensions
 
@@ -1186,7 +1231,8 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
-    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status"}}
+    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status",
+    "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 
 # Lisans yoksa/bittiyse ayarlari degistiren cagrilar kapali (lisans ve guncelleme cagrilari acik)
