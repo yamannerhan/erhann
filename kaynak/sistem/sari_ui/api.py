@@ -445,6 +445,59 @@ def clear_chat(ui, d):
     return {"ok": True, "message": "Sohbet temizlendi."}
 
 
+# ── Coklu sohbet gecmisi (Build -63) ─────────────────────────────────────────
+def sohbet_listele(ui, d):
+    if not hasattr(ui, "list_conversations"):
+        return _err("Bu arayuz coklu sohbet gecmisini desteklemiyor.")
+    return {"ok": True, "items": ui.list_conversations()}
+
+
+def sohbet_yeni(ui, d):
+    if not hasattr(ui, "new_conversation"):
+        return _err("Bu arayuz coklu sohbet gecmisini desteklemiyor.")
+    cid = ui.new_conversation(str(d.get("title", "") or ""))
+    return {"ok": True, "id": cid, "message": "Yeni sohbet acildi."}
+
+
+def sohbet_sec(ui, d):
+    if not hasattr(ui, "switch_conversation"):
+        return _err("Bu arayuz coklu sohbet gecmisini desteklemiyor.")
+    try:
+        cid = int(d.get("id"))
+    except (TypeError, ValueError):
+        return _err("Gecersiz sohbet id.")
+    if not ui.switch_conversation(cid):
+        return _err("Sohbet bulunamadi.")
+    return {"ok": True, "chat": list(getattr(ui, "_chat", []))}
+
+
+def sohbet_sil(ui, d):
+    if not hasattr(ui, "delete_conversation"):
+        return _err("Bu arayuz coklu sohbet gecmisini desteklemiyor.")
+    try:
+        cid = int(d.get("id"))
+    except (TypeError, ValueError):
+        return _err("Gecersiz sohbet id.")
+    if not ui.delete_conversation(cid):
+        return _err("Sohbet bulunamadi.")
+    return {"ok": True, "message": "Sohbet silindi.", "chat": list(getattr(ui, "_chat", []))}
+
+
+def sohbet_yeniden_adlandir(ui, d):
+    if not hasattr(ui, "rename_conversation"):
+        return _err("Bu arayuz coklu sohbet gecmisini desteklemiyor.")
+    try:
+        cid = int(d.get("id"))
+    except (TypeError, ValueError):
+        return _err("Gecersiz sohbet id.")
+    title = str(d.get("title", "") or "").strip()
+    if not title:
+        return _err("Bos ad verilemez.")
+    if not ui.rename_conversation(cid, title):
+        return _err("Sohbet bulunamadi.")
+    return {"ok": True, "message": "Ad guncellendi."}
+
+
 def clear_history(ui, d):
     from desktop_control import store
 
@@ -1577,7 +1630,7 @@ def set_refresh(ui, d):
 
 HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswith("_") and n in {
     "text", "stop", "stop_audio", "pause", "setting", "apikey", "voice", "voice_rename", "permissions", "permission_request", "about", "elevate", "win", "task", "status",
-    "history", "tasks", "windows_list", "audit", "clear_history", "clear_chat", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
+    "history", "tasks", "windows_list", "audit", "clear_history", "clear_chat", "sohbet_listele", "sohbet_yeni", "sohbet_sec", "sohbet_sil", "sohbet_yeniden_adlandir", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",

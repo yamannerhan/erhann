@@ -291,6 +291,11 @@ class SariUI:
         self.root = _RootShim(self)
         self._quit = threading.Event()
         self._chat: collections.deque = collections.deque(maxlen=300)
+        self._active_conv_id: int | None = None
+        try:
+            self._load_or_create_active_conversation()
+        except Exception:  # noqa: BLE001 — DB sorunu sohbeti BASLATMAYI engellemesin, bos/gecici bellekle devam et
+            pass
         self._media: dict = {}
         self._hz = None
         self._hz_max = None
@@ -559,6 +564,7 @@ class SariUI:
             entry = {"who": "adim", "state": state if state in ("calisiyor", "tamam", "hata") else "calisiyor",
                       "text": body, "ts": time.strftime("%H:%M")}
             self._chat.append(entry)
+            self._persist_chat_entry(entry)
             self.bus.publish("log", entry)
             return
         who, body = "sys", t
@@ -573,6 +579,7 @@ class SariUI:
             self.set_state("THINKING")
         entry = {"who": who, "text": body, "ts": time.strftime("%H:%M")}
         self._chat.append(entry)
+        self._persist_chat_entry(entry)
         self.bus.publish("log", entry)
 
     def show_image(self, path: str, caption: str = "", who: str = "s"):
@@ -585,6 +592,7 @@ class SariUI:
         self._media[mid] = str(p)
         entry = {"who": who, "text": caption or p.name, "ts": time.strftime("%H:%M"), "img": "/media/" + mid}
         self._chat.append(entry)
+        self._persist_chat_entry(entry)
         self.bus.publish("log", entry)
 
     def show_file(self, path: str, caption: str = "", who: str = "s"):
@@ -601,12 +609,100 @@ class SariUI:
         if kind == "image":
             entry["img"] = f["url"]
         self._chat.append(entry)
+        self._persist_chat_entry(entry)
         self.bus.publish("log", entry)
 
     def clear_chat(self):
-        """Sohbet gecmisini temizler (hem Normal hem Sade Mod ayni anda, ayni kaynaktan beslendigi icin)."""
+        """Sohbet gecmisini temizler (hem Normal hem Sade Mod ayni anda, ayni kaynaktan beslendigi icin).
+        AKTIF sohbetin mesajlarini DB'den de siler (yoksa yeniden acilista eski mesajlar geri gelirdi);
+        sohbetin kendisini (adini/id'sini) SILMEZ — bunun icin delete_conversation() kullanilir."""
+        self._chat.clear()
+        conv_id = getattr(self, "_active_conv_id", None)
+        if conv_id:
+            try:
+                from desktop_control import store
+
+                store.clear_conversation_messages(conv_id)
+            except Exception:
+                pass
+        self.bus.publish("chat_cleared", {})
+
+    # ── Coklu sohbet gecmisi (Build -63) ────────────────────────────────────
+    def _persist_chat_entry(self, entry: dict) -> None:
+        """Mesaji aktif sohbete KALICI olarak kaydeder. GORSEL/DOSYA kartlari (entry'de 'img'/'file'
+        varsa) KAYDEDILMEZ — bunlarin adresi (/media/<id>) yalniz bu oturum icin gecerlidir, yeniden
+        acilista GECERSIZ olur; boyle bozuk bir karti geri getirmek yerine sessizce atlamak tercih edildi."""
+        conv_id = getattr(self, "_active_conv_id", None)
+        if not conv_id or entry.get("img") or entry.get("file"):
+            return
+        try:
+            from desktop_control import store
+
+            extra = {k: v for k, v in entry.items() if k not in ("who", "text", "ts")}
+            store.add_chat_message(conv_id, entry.get("who", ""), entry.get("text", ""),
+                                   entry.get("ts", ""), extra or None)
+        except Exception:
+            pass
+
+    def _load_or_create_active_conversation(self) -> None:
+        from desktop_control import store
+
+        convs = store.list_conversations(limit=1)
+        cid = convs[0]["id"] if convs else store.create_conversation()
+        self._active_conv_id = cid
+        self._chat.clear()
+        for m in store.get_chat_messages(cid, limit=300):
+            self._chat.append(m)
+
+    def list_conversations(self) -> list[dict]:
+        from desktop_control import store
+
+        rows = store.list_conversations(limit=100)
+        for r in rows:
+            r["active"] = (r["id"] == self._active_conv_id)
+        return rows
+
+    def new_conversation(self, title: str = "") -> int:
+        from desktop_control import store
+
+        cid = store.create_conversation(title)
+        self._active_conv_id = cid
         self._chat.clear()
         self.bus.publish("chat_cleared", {})
+        self.bus.publish("conversations_changed", {})
+        return cid
+
+    def switch_conversation(self, conv_id: int) -> bool:
+        from desktop_control import store
+
+        if not store.get_conversation(conv_id):
+            return False
+        self._active_conv_id = int(conv_id)
+        self._chat.clear()
+        for m in store.get_chat_messages(conv_id, limit=300):
+            self._chat.append(m)
+        self.bus.publish("chat_cleared", {})
+        self.bus.publish("chat_reload", {"chat": list(self._chat)})
+        return True
+
+    def delete_conversation(self, conv_id: int) -> bool:
+        from desktop_control import store
+
+        ok = store.delete_conversation(conv_id)
+        if ok and conv_id == self._active_conv_id:
+            # aktif sohbet silindiyse: baska birine gec, hicbiri yoksa yenisini olustur
+            remaining = store.list_conversations(limit=1)
+            if remaining:
+                self.switch_conversation(remaining[0]["id"])
+            else:
+                self.new_conversation()
+        self.bus.publish("conversations_changed", {})
+        return ok
+
+    def rename_conversation(self, conv_id: int, title: str) -> bool:
+        from desktop_control import store
+
+        return store.rename_conversation(conv_id, title)
 
     def write_debug(self, text: str, level: str = "INFO"):
         print(f"[SARI:{level}] {text}")

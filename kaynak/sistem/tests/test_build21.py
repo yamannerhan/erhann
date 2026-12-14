@@ -3901,3 +3901,229 @@ def test_yonetici_otomatik_honest_error_when_task_creation_fails(ctx, monkeypatc
     text = out if isinstance(out, str) else getattr(out, "text", str(out))
     assert "UAC reddedildi" in text
     assert settings.get("admin_autostart") is False  # basarisizlikta ayar ACILMAZ
+
+
+# ── Build -63: coklu sohbet gecmisi (yeni sohbet / listele / sec / sil / yeniden adlandir) ──
+def test_store_create_list_rename_delete_conversation():
+    from desktop_control import store
+
+    cid = store.create_conversation()
+    assert cid > 0
+    rows = store.list_conversations()
+    assert any(r["id"] == cid for r in rows)
+    assert store.get_conversation(cid)["title"].startswith("Sohbet")
+    assert store.rename_conversation(cid, "Tatil Planlama") is True
+    assert store.get_conversation(cid)["title"] == "Tatil Planlama"
+    assert store.delete_conversation(cid) is True
+    assert store.get_conversation(cid) is None
+    assert not any(r["id"] == cid for r in store.list_conversations())
+
+
+def test_store_chat_messages_persist_and_order():
+    from desktop_control import store
+
+    cid = store.create_conversation("Test")
+    store.add_chat_message(cid, "u", "merhaba", "10:00")
+    store.add_chat_message(cid, "s", "selam, nasil yardimci olabilirim?", "10:01")
+    msgs = store.get_chat_messages(cid)
+    assert [m["text"] for m in msgs] == ["merhaba", "selam, nasil yardimci olabilirim?"]
+    assert msgs[0]["who"] == "u" and msgs[1]["who"] == "s"
+
+
+def test_store_clear_conversation_messages_keeps_conversation():
+    from desktop_control import store
+
+    cid = store.create_conversation("Test")
+    store.add_chat_message(cid, "u", "x", "10:00")
+    store.clear_conversation_messages(cid)
+    assert store.get_chat_messages(cid) == []
+    assert store.get_conversation(cid) is not None   # sohbetin kendisi SILINMEDI
+
+
+def test_store_list_conversations_includes_last_message_and_count():
+    from desktop_control import store
+
+    cid = store.create_conversation("Test")
+    store.add_chat_message(cid, "u", "ilk", "10:00")
+    store.add_chat_message(cid, "s", "son mesaj", "10:01")
+    row = next(r for r in store.list_conversations() if r["id"] == cid)
+    assert row["msg_count"] == 2
+    assert row["last_text"] == "son mesaj"
+
+
+def test_sariui_creates_conversation_automatically_on_first_launch():
+    from sari_ui.server import SariUI
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        assert u._active_conv_id is not None
+        convs = u.list_conversations()
+        assert len(convs) == 1
+        assert convs[0]["active"] is True
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sariui_write_log_persists_to_active_conversation_and_survives_restart():
+    from sari_ui.server import SariUI
+    from desktop_control import store
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        u.write_log("Siz: merhaba sari")
+        u.write_log("Sari: merhaba, nasil yardimci olabilirim?")
+        msgs = store.get_chat_messages(u._active_conv_id)
+        assert len(msgs) == 2
+        assert msgs[0]["text"] == "merhaba sari"
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+    # "yeniden acilis" simulasyonu: yeni bir SariUI ayni DB'yi acar, mesajlar KAYBOLMAMALI
+    u2 = SariUI(launch=False, dev=False)
+    try:
+        assert len(u2._chat) == 2
+        assert u2._chat[0]["text"] == "merhaba sari"
+    finally:
+        u2._quit.set()
+        u2._srv.shutdown()
+
+
+def test_sariui_image_and_file_cards_not_persisted_but_shown_live(tmp_path):
+    from sari_ui.server import SariUI
+    from desktop_control import store
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        img = tmp_path / "x.png"
+        img.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
+        u.show_image(str(img), "test gorsel")
+        assert len(u._chat) == 1 and u._chat[0].get("img")
+        # gorsel/dosya kartlari DB'ye KAYDEDILMEZ (adresleri oturuma ozeldir)
+        assert store.get_chat_messages(u._active_conv_id) == []
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sariui_new_conversation_clears_live_chat_and_switches_active():
+    from sari_ui.server import SariUI
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        u.write_log("Siz: eski sohbetteki mesaj")
+        old_id = u._active_conv_id
+        new_id = u.new_conversation("Yeni Konu")
+        assert new_id != old_id
+        assert u._active_conv_id == new_id
+        assert len(u._chat) == 0
+        convs = {c["id"]: c for c in u.list_conversations()}
+        assert convs[old_id]["msg_count"] == 1
+        assert convs[new_id]["active"] is True
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sariui_switch_conversation_loads_its_messages():
+    from sari_ui.server import SariUI
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        u.write_log("Siz: birinci sohbet mesaji")
+        first_id = u._active_conv_id
+        second_id = u.new_conversation("Ikinci")
+        u.write_log("Siz: ikinci sohbet mesaji")
+        assert u.switch_conversation(first_id) is True
+        assert len(u._chat) == 1 and u._chat[0]["text"] == "birinci sohbet mesaji"
+        assert u.switch_conversation(second_id) is True
+        assert len(u._chat) == 1 and u._chat[0]["text"] == "ikinci sohbet mesaji"
+        assert u.switch_conversation(999999) is False   # var olmayan sohbet
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sariui_delete_active_conversation_falls_back_to_another():
+    from sari_ui.server import SariUI
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        first_id = u._active_conv_id
+        second_id = u.new_conversation("Ikinci")
+        assert u.delete_conversation(second_id) is True
+        assert u._active_conv_id == first_id   # kalan tek sohbete geri donuldu
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sariui_delete_last_conversation_creates_fresh_one():
+    from sari_ui.server import SariUI
+
+    u = SariUI(launch=False, dev=False)
+    try:
+        only_id = u._active_conv_id
+        assert u.delete_conversation(only_id) is True
+        assert u._active_conv_id is not None
+        assert u._active_conv_id != only_id
+        assert len(u.list_conversations()) == 1
+    finally:
+        u._quit.set()
+        u._srv.shutdown()
+
+
+def test_sohbet_api_handlers_registered():
+    from sari_ui import api
+
+    for n in ("sohbet_listele", "sohbet_yeni", "sohbet_sec", "sohbet_sil", "sohbet_yeniden_adlandir"):
+        assert n in api.HANDLERS
+
+
+def test_sohbet_yeni_api_creates_and_switches(monkeypatch):
+    from sari_ui import api
+
+    class FakeUI:
+        def __init__(self): self._chat = []
+        def new_conversation(self, title=""): self._chat = []; return 42
+
+    r = api.sohbet_yeni(FakeUI(), {"title": "Deneme"})
+    assert r["ok"] is True and r["id"] == 42
+
+
+def test_sohbet_sec_api_returns_chat_on_success_and_error_on_missing(monkeypatch):
+    from sari_ui import api
+
+    class FakeUI:
+        _chat = [{"who": "u", "text": "x", "ts": "10:00"}]
+        def switch_conversation(self, cid): return cid == 7
+
+    ui = FakeUI()
+    r = api.sohbet_sec(ui, {"id": 7})
+    assert r["ok"] is True and r["chat"] == ui._chat
+    r2 = api.sohbet_sec(ui, {"id": 8})
+    assert r2["ok"] is False
+
+
+def test_sohbet_sil_api_requires_valid_id():
+    from sari_ui import api
+
+    class FakeUI:
+        _chat = []
+        def delete_conversation(self, cid): return False
+
+    r = api.sohbet_sil(FakeUI(), {"id": "abc"})
+    assert r["ok"] is False
+    r2 = api.sohbet_sil(FakeUI(), {"id": 5})
+    assert r2["ok"] is False
+
+
+def test_sohbet_yeniden_adlandir_api_rejects_blank_title():
+    from sari_ui import api
+
+    class FakeUI:
+        def rename_conversation(self, cid, title): return True
+
+    r = api.sohbet_yeniden_adlandir(FakeUI(), {"id": 1, "title": "   "})
+    assert r["ok"] is False

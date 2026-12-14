@@ -91,6 +91,14 @@ def _conn():
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     contact TEXT, text TEXT, ts REAL, consumed INTEGER DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS conversations(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT, created REAL, updated REAL, deleted INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS chat_messages(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    conv_id INTEGER, who TEXT, text TEXT, ts TEXT, extra TEXT, created REAL
+                );
                 """
             )
             yield con
@@ -456,3 +464,86 @@ def ig_outbox_pending(limit: int = 20) -> list[dict]:
 def ig_outbox_mark_consumed(oid: int) -> None:
     with _conn() as c:
         c.execute("UPDATE ig_outbox SET consumed=1 WHERE id=?", (oid,))
+
+
+# ── Coklu sohbet gecmisi (Build -63): birden fazla ADLANDIRILMIS sohbet, her biri kendi
+# mesaj listesiyle, kalici olarak saklanir (SARI kapanip acilsa bile kaybolmaz). O ana kadar
+# tek, surekli ve SADECE bellekte tutulan bir sohbet vardi (server.py'nin _chat deque'i); artik
+# o deque "su an ACIK olan sohbetin" canli tamponu, GERCEK kayit burada.
+def create_conversation(title: str = "") -> int:
+    now = time.time()
+    with _conn() as c:
+        cur = c.execute("INSERT INTO conversations(title, created, updated, deleted) VALUES(?,?,?,0)",
+                        (title.strip() or "", now, now))
+        cid = int(cur.lastrowid)
+        if not title.strip():
+            c.execute("UPDATE conversations SET title=? WHERE id=?", (f"Sohbet {cid}", cid))
+        return cid
+
+
+def list_conversations(limit: int = 100) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT co.id, co.title, co.created, co.updated, "
+            "(SELECT COUNT(*) FROM chat_messages m WHERE m.conv_id=co.id) AS msg_count, "
+            "(SELECT text FROM chat_messages m WHERE m.conv_id=co.id ORDER BY m.id DESC LIMIT 1) AS last_text "
+            "FROM conversations co WHERE co.deleted=0 ORDER BY co.updated DESC LIMIT ?", (int(limit),)
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_conversation(conv_id: int) -> dict | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM conversations WHERE id=? AND deleted=0", (int(conv_id),)).fetchone()
+        return dict(row) if row else None
+
+
+def rename_conversation(conv_id: int, title: str) -> bool:
+    title = (title or "").strip()
+    if not title:
+        return False
+    with _conn() as c:
+        cur = c.execute("UPDATE conversations SET title=?, updated=? WHERE id=? AND deleted=0",
+                        (title, time.time(), int(conv_id)))
+        return cur.rowcount > 0
+
+
+def delete_conversation(conv_id: int) -> bool:
+    """Yumusak silme (deleted=1) — mesajlar DB'de kalir ama listede/erisimde gorunmez."""
+    with _conn() as c:
+        cur = c.execute("UPDATE conversations SET deleted=1 WHERE id=? AND deleted=0", (int(conv_id),))
+        return cur.rowcount > 0
+
+
+def add_chat_message(conv_id: int, who: str, text: str, ts: str = "", extra: dict | None = None) -> int:
+    with _conn() as c:
+        cur = c.execute("INSERT INTO chat_messages(conv_id, who, text, ts, extra, created) VALUES(?,?,?,?,?,?)",
+                        (int(conv_id), who, text, ts, json.dumps(extra, ensure_ascii=False) if extra else "", time.time()))
+        c.execute("UPDATE conversations SET updated=? WHERE id=?", (time.time(), int(conv_id)))
+        return int(cur.lastrowid)
+
+
+def clear_conversation_messages(conv_id: int) -> None:
+    """Sohbeti TEMIZLER (mesajlari siler) ama sohbetin kendisini (ad/id) SILMEZ — 'sohbeti sil'den FARKLI."""
+    with _conn() as c:
+        c.execute("DELETE FROM chat_messages WHERE conv_id=?", (int(conv_id),))
+        c.execute("UPDATE conversations SET updated=? WHERE id=?", (time.time(), int(conv_id)))
+
+
+def get_chat_messages(conv_id: int, limit: int = 300) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute("SELECT * FROM chat_messages WHERE conv_id=? ORDER BY id ASC LIMIT ?",
+                         (int(conv_id), int(limit))).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            extra = {}
+            if d.get("extra"):
+                try:
+                    extra = json.loads(d["extra"])
+                except Exception:
+                    extra = {}
+            entry = {"who": d["who"], "text": d["text"], "ts": d["ts"]}
+            entry.update(extra)
+            out.append(entry)
+        return out

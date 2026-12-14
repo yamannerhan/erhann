@@ -173,6 +173,59 @@ async function clearChat(){
 }
 window.clearChat = clearChat;
 
+/* ── Coklu sohbet gecmisi (Build -63): yeni/degistir/sil/yeniden adlandir ── */
+function reloadChatFromArray(arr){
+  clearChatView();
+  (arr || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state));
+}
+async function openChatsModal(){
+  const r = await api('sohbet_listele', {});
+  if (!r || r.ok === false) return toast((r && r.error) || 'Sohbetler alınamadı.', true);
+  const rows = (r.items || []).map(c => `
+    <div class="row" data-chat-row="${c.id}" style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.08)">
+      <div style="flex:1;cursor:pointer;min-width:0" data-open="${c.id}">
+        <div style="font-weight:${c.active ? '700' : '500'};${c.active ? 'color:var(--gold,#d4af37)' : ''};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title || ('Sohbet ' + c.id))}${c.active ? ' • şu an açık' : ''}</div>
+        <div style="font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((c.last_text || '').slice(0,60))}</div>
+      </div>
+      <button class="tbtn" data-rename="${c.id}" title="Yeniden adlandır"><i data-i="gear"></i></button>
+      <button class="tbtn" data-del="${c.id}" title="Sil"><i data-i="close"></i></button>
+    </div>`).join('') || '<div class="note">Henüz sohbet yok.</div>';
+  await modal({
+    title: 'Sohbetler', icon: 'hist',
+    html: `<div style="max-height:360px;overflow:auto">${rows}</div>`,
+    buttons: [{label:'+ Yeni Sohbet', value:'new'}, {label:'Kapat', value:null}],
+    onOpen(root, done){
+      fillIcons(root);
+      $$('[data-open]', root).forEach(el => el.onclick = async () => {
+        const sr = await api('sohbet_sec', {id:+el.dataset.open});
+        if (sr && sr.ok !== false){ reloadChatFromArray(sr.chat); done(null); }
+        else toast((sr && sr.error) || 'Sohbete geçilemedi.', true);
+      });
+      $$('[data-rename]', root).forEach(el => el.onclick = async (e) => {
+        e.stopPropagation();
+        const row = el.closest('[data-chat-row]');
+        const cur = $('div', row).textContent.replace(' • şu an açık', '');
+        const t = await askText('Sohbeti yeniden adlandır', {label:'Yeni ad', value: cur, ok:'Kaydet'});
+        if (t){ await api('sohbet_yeniden_adlandir', {id:+el.dataset.rename, title:t}); done(null); openChatsModal(); }
+      });
+      $$('[data-del]', root).forEach(el => el.onclick = async (e) => {
+        e.stopPropagation();
+        if (await confirmBox('Sohbet silinsin mi?', 'Bu sohbetteki tüm mesajlar kalıcı olarak silinir.', 'Sil', true)){
+          const dr = await api('sohbet_sil', {id:+el.dataset.del});
+          if (dr && dr.ok !== false){ reloadChatFromArray(dr.chat); done(null); }
+        }
+      });
+    }
+  }).then(async v => {
+    if (v === 'new'){
+      const r2 = await api('sohbet_yeni', {});
+      if (r2 && r2.ok !== false){ reloadChatFromArray([]); toast('Yeni sohbet açıldı.'); }
+      else toast((r2 && r2.error) || 'Yeni sohbet açılamadı.', true);
+    }
+  });
+}
+window.openChatsModal = openChatsModal;
+
 async function sendText(text){
   text = (text || '').trim(); if (!text) return;
   if (S.webMode && !/^(internette|google|web)/i.test(text)) text = 'İnternette ara ve özetle: ' + text;
@@ -351,6 +404,7 @@ $('#simpleGear').onclick = async () => { const r = await api('setting', {key:'ui
 $('#simpleFull').onclick = () => api('win', {action:'max'});
 $('#simpleClearChat').onclick = clearChat;
 const btnClearChat = $('#btnClearChat'); if (btnClearChat) btnClearChat.onclick = clearChat;
+const btnChats = $('#btnChats'); if (btnChats) btnChats.onclick = openChatsModal;
 $('#simpleMic').onclick = toggleMic;
 $('#simpleKbd').onclick = () => $('#btnKbd').click();
 $('#simpleImg').onclick = () => $('#fileIn').click();

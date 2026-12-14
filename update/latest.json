@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-62",
-  "notes": "Build -62: yonetici_otomatik (Gorev Zamanlayicisi ile UAC sormadan yonetici baslatma, kur islemi Tam Yetki'yi gormezden gelir)."
+  "build": "2026.12.14-63",
+  "notes": "Build -63: coklu, kalici sohbet gecmisi (yeni/degistir/sil/yeniden adlandir)."
 }
