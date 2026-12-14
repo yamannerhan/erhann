@@ -2360,3 +2360,474 @@ def test_main_py_routes_chatgpt_provider_without_silent_fallback():
     body = src[i:i + 3000]
     assert 'provider == "chatgpt"' in body
     assert "chatgpt_oauth.text_chat" in body
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Build -53: Instagram Arka Plan Izleme (BrowserManager / InstagramConnector /
+# BackgroundTaskManager / NotificationManager / instagram_worker.py)
+# ════════════════════════════════════════════════════════════════════════════
+
+def test_store_ig_tasks_crud():
+    from desktop_control import store
+
+    tid = store.ig_create_task("test gorevi", "ahmet")
+    row = store.ig_get_task(tid)
+    assert row["name"] == "test gorevi" and row["contact"] == "ahmet" and row["desired_state"] == "duraklat"
+    store.ig_update_task(tid, desired_state="calistir", status="CALISIYOR")
+    row = store.ig_get_task(tid)
+    assert row["desired_state"] == "calistir" and row["status"] == "CALISIYOR"
+    assert any(r["id"] == tid for r in store.ig_list_tasks())
+    store.ig_delete_task(tid)
+    assert store.ig_get_task(tid) is None
+
+
+def test_store_ig_message_dedupe():
+    from desktop_control import store
+
+    assert store.ig_mark_message_seen("instagram", "abc123", "ahmet") is True
+    assert store.ig_mark_message_seen("instagram", "abc123", "ahmet") is False  # ayni mesaj IKI KEZ bildirilmez
+    assert store.ig_mark_message_seen("instagram", "xyz999", "ahmet") is True
+
+
+def test_store_ig_outbox_flow():
+    from desktop_control import store
+
+    store.ig_outbox_add("ahmet", "merhaba")
+    pending = store.ig_outbox_pending()
+    assert len(pending) == 1 and pending[0]["text"] == "merhaba"
+    store.ig_outbox_mark_consumed(pending[0]["id"])
+    assert store.ig_outbox_pending() == []
+
+
+def test_ig_browser_manager_initialize_honest_when_browser_missing(monkeypatch):
+    from desktop_control import ig_browser, sari_browser
+
+    monkeypatch.setattr(sari_browser, "find_browser", lambda *a, **k: None)
+    bm = ig_browser.BrowserManager("instagram")
+    ok, msg = bm.initialize()
+    assert ok is False and msg
+
+
+def test_ig_browser_manager_create_persistent_profile_is_separate_dir():
+    from desktop_control import ig_browser
+
+    bm = ig_browser.BrowserManager("instagram")
+    p = bm.create_persistent_profile()
+    assert "ig_profile" in str(p) and "instagram" in str(p)
+    assert p.exists()
+
+
+def test_ig_browser_manager_status_shape_when_closed():
+    from desktop_control import ig_browser
+
+    bm = ig_browser.BrowserManager("instagram")
+    st = bm.get_browser_status()
+    assert st["open"] is False and st["platform"] == "instagram"
+    bm.close_browser()  # acik degilken cagirmak HATA vermemeli
+
+
+def test_ig_connector_check_authentication_delegates_to_browser_manager():
+    from desktop_control import ig_connector
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": False, "error": "giris ekraninda"}
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    auth = conn.check_authentication()
+    assert auth["logged_in"] is False
+
+
+def test_ig_connector_connect_fails_honestly_without_fake_success():
+    from desktop_control import ig_connector
+
+    class FakeBM:
+        def open_platform(self):
+            return True, "acildi"
+        def check_session(self):
+            return {"logged_in": False, "error": "oturum yok"}
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    ok, msg = conn.connect()
+    assert ok is False and "oturum yok" in msg
+
+
+def test_ig_connector_security_check_detects_captcha_text():
+    from desktop_control import ig_connector
+
+    class FakePage:
+        def inner_text(self, sel, timeout=3000):
+            return "Please complete this CAPTCHA to continue"
+
+    conn = ig_connector.InstagramConnector(None)
+    found = conn._security_check_text(FakePage())
+    assert found == "captcha"
+
+
+def test_ig_connector_search_contact_stops_on_security_check():
+    from desktop_control import ig_connector
+
+    class FakePage:
+        def inner_text(self, sel, timeout=3000):
+            return "We suspect automated behavior on your account"
+
+    class FakeBM:
+        page = FakePage()
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    ok, msg = conn.search_contact("ahmet")
+    assert ok is False and "GUVENLIK" in msg
+
+
+def test_ig_connector_read_accessible_messages_no_page():
+    from desktop_control import ig_connector
+
+    class FakeBM:
+        page = None
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    ok, msgs = conn.read_accessible_messages()
+    assert ok is False and msgs == []
+
+
+def test_ig_connector_detect_new_messages_dedupes_via_store():
+    from desktop_control import ig_connector
+
+    class FakeBM:
+        page = object()
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    conn.read_accessible_messages = lambda limit=20: (True, [{"text": "merhaba", "idx": 0}])
+    ok, new1 = conn.detect_new_messages("ahmet")
+    assert ok is True and len(new1) == 1
+    ok2, new2 = conn.detect_new_messages("ahmet")  # AYNI mesaj tekrar gelirse BILDIRILMEZ
+    assert ok2 is True and new2 == []
+
+
+def test_ig_connector_save_last_message_and_disconnect():
+    from desktop_control import ig_connector
+
+    closed = []
+
+    class FakeBM:
+        def close_browser(self):
+            closed.append(True)
+
+    conn = ig_connector.InstagramConnector(FakeBM())
+    conn.save_last_message("ahmet", "selam")
+    assert conn.last_message_cache["ahmet"] == "selam"
+    conn.disconnect()
+    assert closed == [True]
+
+
+def test_ig_notify_honest_off_windows(monkeypatch):
+    from desktop_control import ig_notify
+
+    monkeypatch.setattr(ig_notify, "IS_WIN", False)
+    ok, msg = ig_notify.send_desktop_notification("baslik", "govde")
+    assert ok is False and "Windows" in msg
+    ok2, msg2 = ig_notify.play_notification_sound()
+    assert ok2 is False
+
+
+def test_ig_notify_desktop_notification_checks_real_returncode(monkeypatch):
+    from desktop_control import ig_notify
+    import subprocess as _subprocess
+
+    monkeypatch.setattr(ig_notify, "IS_WIN", True)
+
+    class FakeResult:
+        returncode = 1
+        stdout = ""
+        stderr = "powershell hatasi"
+
+    monkeypatch.setattr(_subprocess, "run", lambda *a, **k: FakeResult())
+    ok, msg = ig_notify.send_desktop_notification("baslik", "govde")
+    assert ok is False and "powershell hatasi" in msg  # basarisizligi SESSIZCE gizlemiyor
+
+
+def test_ig_tasks_lifecycle_updates_desired_state(monkeypatch):
+    from desktop_control import ig_tasks, store
+
+    monkeypatch.setattr(ig_tasks, "ensure_worker_running", lambda: (True, "worker baslatildi (sahte)"))
+    m = ig_tasks.BackgroundTaskManager()
+    tid = m.create_task("test", "ahmet")
+    ok, msg = m.start_task(tid)
+    assert ok is True and store.ig_get_task(tid)["desired_state"] == "calistir"
+    ok, msg = m.pause_task(tid)
+    assert ok is True and store.ig_get_task(tid)["desired_state"] == "duraklat"
+    ok, msg = m.stop_task(tid)
+    assert ok is True and store.ig_get_task(tid)["desired_state"] == "durdur"
+    ok, msg = m.delete_task(tid)
+    assert ok is True and store.ig_get_task(tid) is None
+
+
+def test_ig_tasks_start_task_unknown_id():
+    from desktop_control import ig_tasks
+
+    m = ig_tasks.BackgroundTaskManager()
+    ok, msg = m.start_task(999999)
+    assert ok is False and "bulunamadi" in msg.lower()
+
+
+def test_ig_tasks_restore_tasks_only_when_active(monkeypatch):
+    from desktop_control import ig_tasks, store
+
+    calls = []
+    monkeypatch.setattr(ig_tasks, "ensure_worker_running", lambda: (calls.append(1), (True, "ok"))[1])
+    m = ig_tasks.BackgroundTaskManager()
+    ok, msg = m.restore_tasks()
+    assert ok is True and "yok" in msg.lower() and calls == []  # aktif gorev yoksa worker BASLATILMAZ
+
+    tid = m.create_task("test", "ahmet")
+    store.ig_update_task(tid, desired_state="calistir")
+    ok, msg = m.restore_tasks()
+    assert ok is True and calls == [1]
+
+
+def test_ig_tasks_worker_alive_false_when_no_pidfile():
+    from desktop_control import ig_tasks
+
+    assert ig_tasks.worker_alive() is False
+
+
+def test_ig_tasks_worker_alive_true_for_own_process():
+    from desktop_control import ig_tasks
+    import os
+
+    ig_tasks._pid_file().write_text(str(os.getpid()), encoding="utf-8")
+    assert ig_tasks.worker_alive() is True
+
+
+def test_ig_tasks_stop_worker_process_noop_when_not_running():
+    from desktop_control import ig_tasks
+
+    ok, msg = ig_tasks.stop_worker_process(wait_sec=0.2)
+    assert ok is True and "zaten calismiyor" in msg.lower()
+
+
+def test_ig_tasks_stop_worker_process_graceful_when_signal_honored(monkeypatch):
+    from desktop_control import ig_tasks
+    import os
+
+    ig_tasks._pid_file().write_text(str(os.getpid()), encoding="utf-8")
+    state = {"n": 0}
+
+    def fake_alive():
+        state["n"] += 1
+        return state["n"] < 3  # birkac kontrolden sonra "worker cikti" simule edilir
+
+    monkeypatch.setattr(ig_tasks, "worker_alive", fake_alive)
+    ok, msg = ig_tasks.stop_worker_process(wait_sec=5.0)
+    assert ok is True and "guvenle durduruldu" in msg.lower()
+    assert ig_tasks._stop_file().exists()  # dosya GERCEKTEN yazilmis (worker bunu gorup kapanir varsayimi)
+
+
+def test_ig_tasks_signal_worker_stop_nowait_writes_file_fast():
+    from desktop_control import ig_tasks
+    import time as _t
+
+    t0 = _t.time()
+    ig_tasks.signal_worker_stop_nowait()
+    assert _t.time() - t0 < 0.5
+    assert ig_tasks._stop_file().exists()
+
+
+def test_ig_tasks_poll_and_notify_consumes_outbox():
+    from desktop_control import ig_tasks, store
+
+    store.ig_outbox_add("ahmet", "merhaba naber")
+    notified = []
+
+    class Mgr:
+        def _notify_live(self, text):
+            notified.append(text)
+
+    ig_tasks.poll_and_notify(Mgr())
+    assert len(notified) == 1 and "INSTAGRAM YENI MESAJ" in notified[0] and "ahmet" in notified[0]
+    assert store.ig_outbox_pending() == []  # tuketildi, TEKRAR bildirilmez
+
+
+def test_ig_tasks_run_create_and_list():
+    from desktop_control import ig_tasks
+
+    out = ig_tasks.run(None, "olustur", {"name": "test", "contact": "ahmet"})
+    assert "olusturuldu" in out.lower()
+    out2 = ig_tasks.run(None, "liste", {})
+    assert "ahmet" in out2
+    assert ig_tasks.run(None, "gecersiz", {}).startswith("Gecersiz tur")
+
+
+def test_ig_tasks_run_baslat_requires_confirmation(ctx, monkeypatch):
+    from desktop_control import ig_tasks, safety, settings
+
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda title, msg: False)
+    monkeypatch.setattr(ig_tasks, "ensure_worker_running", lambda: (True, "ok"))
+
+    tid_out = ig_tasks.run(ctx, "olustur", {"name": "t", "contact": "ahmet"})
+    tid = int(tid_out.split("id=")[1].split(")")[0])
+    try:
+        ig_tasks.run(ctx, "baslat", {"id": tid})
+        assert False, "onay reddedilince Denied firlatilmali"
+    except safety.Denied:
+        pass
+
+
+def test_ig_tasks_run_baslat_proceeds_when_confirmed(ctx, monkeypatch):
+    from desktop_control import ig_tasks, safety
+
+    safety.set_confirm_handler(lambda title, msg: True)
+    monkeypatch.setattr(ig_tasks, "ensure_worker_running", lambda: (True, "worker calisiyor (sahte)"))
+
+    tid_out = ig_tasks.run(ctx, "olustur", {"name": "t", "contact": "ahmet"})
+    tid = int(tid_out.split("id=")[1].split(")")[0])
+    out = ig_tasks.run(ctx, "baslat", {"id": tid})
+    assert "baslatilmak" in out.lower() or "basladi" in out.lower() or "worker" in out.lower()
+
+
+def test_ig_tasks_run_sil_requires_confirmation(ctx):
+    from desktop_control import ig_tasks, safety, settings
+
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda title, msg: False)
+    tid_out = ig_tasks.run(ctx, "olustur", {"name": "t", "contact": "ahmet"})
+    tid = int(tid_out.split("id=")[1].split(")")[0])
+    try:
+        ig_tasks.run(ctx, "sil", {"id": tid})
+        assert False
+    except safety.Denied:
+        pass
+
+
+def test_ig_toolset_registered_agent_not_live():
+    from desktop_control import toolset
+
+    assert "instagram_watch" in toolset.AGENT_TOOL_NAMES
+    assert "instagram_watch" not in toolset.LIVE_TOOL_NAMES
+
+
+def test_ig_toolset_dispatch(ctx, monkeypatch):
+    from desktop_control import toolset, ig_tasks
+
+    monkeypatch.setattr(ig_tasks, "run", lambda ctx, kind, a: f"ok:{kind}")
+    r = toolset.dispatch(ctx, "instagram_watch", {"kind": "liste"})
+    assert "ok:liste" in r.text
+
+
+def test_ig_api_handlers_registered_and_work(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ig_tasks
+
+    for name in ("ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop"):
+        assert name in api.HANDLERS
+
+    class UI:
+        def write_log(self, *a, **k):
+            pass
+
+    r = api.ig_create(UI(), {"name": "t", "contact": "ahmet"})
+    assert r["ok"] is True
+    tid = r["id"]
+
+    r2 = api.ig_list(UI(), {})
+    assert r2["ok"] is True and any(x["id"] == tid for x in r2["items"])
+
+    r3 = api.ig_create(UI(), {"name": "t", "contact": ""})
+    assert r3["ok"] is False  # kisi bos olamaz
+
+    r4 = api.ig_pause(UI(), {"id": tid})
+    assert r4["ok"] is True
+
+    r5 = api.ig_stop(UI(), {"id": tid})
+    assert r5["ok"] is True
+
+    monkeypatch.setattr(ig_tasks, "stop_worker_process", lambda: (True, "zaten calismiyor"))
+    r6 = api.ig_worker_stop(UI(), {})
+    assert r6["ok"] is True
+
+
+def test_ig_worker_stop_requested_reads_and_clears_file():
+    import importlib
+    import instagram_worker as w
+
+    importlib.reload(w)
+    assert w._stop_requested() is False
+    from desktop_control import ig_tasks
+
+    ig_tasks.signal_worker_stop_nowait()
+    assert w._stop_requested() is True
+    assert w._stop_requested() is False  # dosya tuketildi, TEKRAR True donmez
+
+
+def test_ig_worker_tick_task_marks_session_invalid_without_fabricating(monkeypatch):
+    import sys
+    import types
+
+    import instagram_worker as w
+
+    fake_bm_mod = types.ModuleType("desktop_control.ig_browser")
+    fake_conn_mod = types.ModuleType("desktop_control.ig_connector")
+    fake_notify_mod = types.ModuleType("desktop_control.ig_notify")
+
+    class FakeBM:
+        def __init__(self, platform):
+            pass
+
+        def recover_session(self):
+            return True, "gorunur modda acildi"
+
+    class FakeConn:
+        def __init__(self):
+            pass
+
+        def check_authentication(self):
+            return {"logged_in": False, "error": "oturum gecersiz (test)"}
+
+    fake_bm_mod.BrowserManager = FakeBM
+    fake_conn_mod.InstagramConnector = lambda bm: FakeConn()
+    notified = []
+    fake_notify_mod.notify_session_expired = lambda contact: notified.append(contact)
+    fake_notify_mod.notify_new_message = lambda *a, **k: None
+    fake_notify_mod.notify_task_error = lambda *a, **k: None
+
+    import desktop_control
+
+    monkeypatch.setitem(sys.modules, "desktop_control.ig_browser", fake_bm_mod)
+    monkeypatch.setitem(sys.modules, "desktop_control.ig_connector", fake_conn_mod)
+    monkeypatch.setitem(sys.modules, "desktop_control.ig_notify", fake_notify_mod)
+    monkeypatch.setattr(desktop_control, "ig_browser", fake_bm_mod, raising=False)
+    monkeypatch.setattr(desktop_control, "ig_connector", fake_conn_mod, raising=False)
+    monkeypatch.setattr(desktop_control, "ig_notify", fake_notify_mod, raising=False)
+
+    from desktop_control import store
+
+    tid = store.ig_create_task("t", "ahmet")
+    row = store.ig_get_task(tid)
+    sessions = {}
+    w._tick_task(row, sessions)
+    row2 = store.ig_get_task(tid)
+    assert row2["status"] == "OTURUM_GECERSIZ"
+    assert "gecersiz" in row2["last_error"].lower()
+    assert notified == ["ahmet"]  # bildirim GERCEKTEN gonderildi (sahte 'calisiyor' denmedi)
+
+
+def test_scheduler_tick_polls_instagram_watch():
+    import inspect
+    from desktop_control import scheduler
+
+    src = inspect.getsource(scheduler.Scheduler.tick)
+    assert "ig_tasks.poll_and_notify" in src
+
+
+def test_manager_restores_ig_tasks_on_startup():
+    src = open("desktop_control/manager.py", encoding="utf-8").read()
+    assert "ig_tasks.BackgroundTaskManager().restore_tasks()" in src
+
+
+def test_server_quit_signals_ig_worker_stop():
+    src = open("sari_ui/server.py", encoding="utf-8").read()
+    i = src.find("def quit(self):")
+    assert i != -1
+    body = src[i:i + 500]
+    assert "ig_tasks.signal_worker_stop_nowait()" in body

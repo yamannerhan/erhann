@@ -133,6 +133,10 @@ const Pages = (() => {
       <button class="btn sm gold" id="indAddBtn"><i data-i="plus"></i>Takibe Al</button>
       <button class="btn sm" id="indCheckBtn"><i data-i="refresh"></i>Şimdi Kontrol Et</button></div>
       <div class="tw" style="max-height:300px"><table class="tbl"><thead><tr><th>Ürün</th><th>Etiketler</th><th>Bilinen en düşük</th><th>Son kontrol</th><th></th></tr></thead><tbody id="indBody"></tbody></table></div>`)}
+      ${card('Instagram İzleme (deneysel)', 'eye', `<div class="note" style="margin-bottom:8px">SARI, kendi bağımsız tarayıcısıyla (normal Chrome profiline DOKUNMAZ) belirttiğin kişiden gelen YENİ Instagram mesajlarını arka planda izler ve sesli+masaüstü bildirimle haber verir — mesaj YAZMAZ/GÖNDERMEZ, sadece okur. İlk bağlantıda veya oturum geçersiz olduğunda tarayıcı GÖRÜNÜR açılır; giriş/doğrulamayı SEN yaparsın (SARI şifre/kod yazmaz, CAPTCHA'yı aşmaya çalışmaz). Başlatmak her zaman onay ister.</div>
+      <div class="flex wrap" style="margin-bottom:9px"><input id="igName" class="inp" style="flex:1;min-width:140px" placeholder="Görev adı (iste­ğe bağlı)"><input id="igContact" class="inp" style="flex:1;min-width:160px" placeholder="İzlenecek kişi (Instagram görünen adı)"><button class="btn sm gold" id="igAddBtn"><i data-i="plus"></i>Görev Oluştur</button></div>
+      <div class="kv" style="margin-bottom:6px"><span>Arka plan süreci</span><span id="igWorkerStatus">—</span></div>
+      <div class="tw" style="max-height:260px"><table class="tbl"><thead><tr><th>Görev</th><th>Durum</th><th></th></tr></thead><tbody id="igBody"><tr><td colspan="3" class="empty">Henüz görev yok.</td></tr></tbody></table></div>`)}
       ${card('Öğrenilen programlar', 'grid', `<div class="tw" style="max-height:380px"><table class="tbl"><thead><tr><th>Program</th><th>Açılış</th><th>Son kullanım</th><th>Yol</th><th></th></tr></thead><tbody id="apBody"></tbody></table></div>
       <div class="note" style="margin-top:8px">Bir programı SARI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
     async init(){
@@ -157,6 +161,37 @@ const Pages = (() => {
         $$('[data-untag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const [id, tag] = x.dataset.untag.split('|'); await api('indirim_tag_remove', {id, tag}); loadInd(); });
         $$('[data-addtag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const tag = await askText('Etiket ekle', {placeholder:"ör. elektronik", ok:'Ekle'}); if (tag){ await api('indirim_tag_add', {id:x.dataset.addtag, tag:tag.trim().toLowerCase()}); loadInd(); } });
       };
+      const IG_STATUS_CSS = {CALISIYOR:'ok', OLUSTURULDU:'na', BEKLIYOR_KISI:'na', DURAKLATILDI:'na',
+        DURDURULDU:'', OTURUM_GECERSIZ:'no', KISI_BULUNAMADI:'no', HATA:'no', OKUMA_HATASI:'no'};
+      const loadIg = async () => {
+        const r = await api('ig_list', {}); const it = r.items || []; const b = $('#igBody', root);
+        const ws = $('#igWorkerStatus', root);
+        if (ws) ws.innerHTML = r.worker_alive ? '<span class="tag ok">ÇALIŞIYOR</span>' : '<span class="tag na">kapalı (bir görev başlatılınca açılır)</span>';
+        if (!b) return;
+        b.innerHTML = it.length ? it.map(x => {
+          const cls = IG_STATUS_CSS[x.status] || '';
+          const running = x.desired_state === 'calistir';
+          const acts = [];
+          if (!running) acts.push(`<button class="btn sm gold" data-igstart="${x.id}"><i data-i="play"></i>Başlat</button>`);
+          else acts.push(`<button class="btn sm" data-igpause="${x.id}"><i data-i="stop"></i>Duraklat</button>`);
+          acts.push(`<button class="btn sm danger" data-igdel="${x.id}" title="Sil"><i data-i="trash"></i></button>`);
+          return `<tr><td><b>${esc(x.name)}</b><div class="note" style="font-size:10px">${esc(x.contact || '(kişi belirtilmedi)')}</div></td>`
+            + `<td><span class="tag ${cls}">${esc(x.status || 'OLUSTURULDU')}</span>${x.last_error ? `<div class="note" style="font-size:10px;margin-top:2px">${esc(x.last_error)}</div>` : ''}</td>`
+            + `<td style="text-align:right;white-space:nowrap">${acts.join(' ')}</td></tr>`;
+        }).join('') : '<tr><td colspan="3" class="empty">Henüz görev yok. Yukarıdan bir kişi belirtip görev oluştur.</td></tr>';
+        fillIcons(b);
+        $$('[data-igstart]', b).forEach(x => x.onclick = async () => { const rr = await api('ig_start_bg', {id:+x.dataset.igstart}); toast(rr.message || rr.error, !rr.ok); setTimeout(loadIg, 1500); });
+        $$('[data-igpause]', b).forEach(x => x.onclick = async () => { const rr = await api('ig_pause', {id:+x.dataset.igpause}); toast(rr.message || rr.error, !rr.ok); loadIg(); });
+        $$('[data-igdel]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Görev silinsin mi?', 'Bu izleme görevi kalıcı olarak silinecek.', 'Sil', true)){ const rr = await api('ig_delete', {id:+x.dataset.igdel}); toast(rr.message || rr.error, !rr.ok); setTimeout(loadIg, 1200); } });
+      };
+      await loadIg();
+      bind('igAddBtn', async () => {
+        const contact = $('#igContact', root).value.trim(); if (!contact) { toast('İzlenecek kişiyi yaz.', true); return; }
+        const name = $('#igName', root).value.trim();
+        const rr = await api('ig_create', {name, contact});
+        toast(rr.message || rr.error, !rr.ok);
+        if (rr.ok){ $('#igContact', root).value = ''; $('#igName', root).value = ''; loadIg(); }
+      });
       const extIcon = e => `<span class="pill" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#1a1200;font-weight:800;margin-right:6px">${esc(e.icon)}</span>`;
       const loadExt = async () => {
         const r = await api('ext_list', {}); const it = r.items || []; const b = $('#extBody', root);

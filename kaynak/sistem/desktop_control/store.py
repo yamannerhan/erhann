@@ -38,6 +38,10 @@ def _conn():
         con = sqlite3.connect(str(db_path()), timeout=10)
         con.row_factory = sqlite3.Row
         try:
+            try:        # WAL: ig_worker.py gibi AYRI bir surec de ayni dosyayi acabilir; kilitlenmeyi azaltir
+                con.execute("PRAGMA journal_mode=WAL")
+            except Exception:
+                pass
             con.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tasks(
@@ -71,6 +75,21 @@ def _conn():
                     hint TEXT, task_name TEXT, status TEXT, last_line TEXT,
                     started REAL, last_change REAL, last_check REAL, completed REAL,
                     error TEXT, active INTEGER DEFAULT 1
+                );
+                CREATE TABLE IF NOT EXISTS ig_tasks(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT, contact TEXT, status TEXT, desired_state TEXT,
+                    created REAL, started REAL, stopped REAL, last_check REAL,
+                    last_error TEXT, worker_pid INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS ig_messages(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    platform TEXT, message_id TEXT, contact_id TEXT, ts REAL,
+                    UNIQUE(platform, message_id)
+                );
+                CREATE TABLE IF NOT EXISTS ig_outbox(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    contact TEXT, text TEXT, ts REAL, consumed INTEGER DEFAULT 0
                 );
                 """
             )
@@ -363,3 +382,77 @@ def list_follows(active_only: bool = True, limit: int = 30) -> list[dict]:
         else:
             rows = c.execute("SELECT * FROM follows ORDER BY started DESC LIMIT ?", (int(limit),)).fetchall()
         return [dict(r) for r in rows]
+
+
+# ── Instagram arka plan gorevleri (ig_tasks) ───────────────────────────────
+# "desired_state" SARI'nin (veya kullanicinin) ISTEDIGI durumdur (calistir/duraklat/durdur);
+# worker.py bunu okuyup GERCEK durumu "status"a yazar — bu iki surecin ortak IPC'si SQLite'tir.
+def ig_create_task(name: str, contact: str = "") -> int:
+    now = time.time()
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO ig_tasks(name, contact, status, desired_state, created, started, stopped, "
+            "last_check, last_error, worker_pid) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (name, contact, "OLUSTURULDU", "duraklat", now, None, None, None, "", None))
+        return int(cur.lastrowid)
+
+
+def ig_update_task(tid: int, **fields) -> None:
+    if not fields:
+        return
+    cols = ", ".join(f"{k}=?" for k in fields)
+    with _conn() as c:
+        c.execute(f"UPDATE ig_tasks SET {cols} WHERE id=?", (*fields.values(), tid))
+
+
+def ig_delete_task(tid: int) -> None:
+    with _conn() as c:
+        c.execute("DELETE FROM ig_tasks WHERE id=?", (tid,))
+
+
+def ig_get_task(tid: int) -> dict | None:
+    with _conn() as c:
+        r = c.execute("SELECT * FROM ig_tasks WHERE id=?", (tid,)).fetchone()
+        return dict(r) if r else None
+
+
+def ig_list_tasks(include_deleted: bool = False) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute("SELECT * FROM ig_tasks ORDER BY id DESC").fetchall()
+        return [dict(r) for r in rows]
+
+
+def ig_message_seen(platform: str, message_id: str) -> bool:
+    with _conn() as c:
+        r = c.execute("SELECT 1 FROM ig_messages WHERE platform=? AND message_id=?", (platform, message_id)).fetchone()
+        return r is not None
+
+
+def ig_mark_message_seen(platform: str, message_id: str, contact_id: str = "") -> bool:
+    """True: YENI kaydedildi (ilk kez goruldu). False: zaten vardi (tekrar bildirim YAPILMAZ)."""
+    with _conn() as c:
+        try:
+            c.execute("INSERT INTO ig_messages(platform, message_id, contact_id, ts) VALUES(?,?,?,?)",
+                      (platform, message_id, contact_id, time.time()))
+            return True
+        except sqlite3.IntegrityError:
+            return False
+
+
+# ── Instagram bildirim kutusu (worker surecinden ana SARI surecine) ───────
+# Worker (ayri surec) yeni mesaj bulunca buraya yazar; ana SARI sureci (scheduler.tick -> ig_tasks.poll_and_notify)
+# bunu okuyup SESLI canli bildirime cevirir. Iki surec arasindaki IPC yine paylasilan SQLite'tir.
+def ig_outbox_add(contact: str, text: str) -> None:
+    with _conn() as c:
+        c.execute("INSERT INTO ig_outbox(contact, text, ts, consumed) VALUES(?,?,?,0)", (contact, text, time.time()))
+
+
+def ig_outbox_pending(limit: int = 20) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute("SELECT * FROM ig_outbox WHERE consumed=0 ORDER BY id ASC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def ig_outbox_mark_consumed(oid: int) -> None:
+    with _conn() as c:
+        c.execute("UPDATE ig_outbox SET consumed=1 WHERE id=?", (oid,))

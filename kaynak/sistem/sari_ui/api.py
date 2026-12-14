@@ -871,6 +871,102 @@ def app_restart(ui, d):
     return {"ok": True, "message": "SARI yeniden başlatılıyor..."}
 
 
+def ig_list(ui, d):
+    from desktop_control import ig_tasks
+    m = ig_tasks.BackgroundTaskManager()
+    return {"ok": True, "items": m.get_task_status(), "worker_alive": ig_tasks.worker_alive()}
+
+
+def ig_create(ui, d):
+    from desktop_control import ig_tasks
+    name = str(d.get("name", "") or "Instagram izleme").strip()
+    contact = str(d.get("contact", "") or "").strip()
+    if not contact:
+        return _err("İzlenecek kişinin Instagram'daki görünen adı boş olamaz.")
+    m = ig_tasks.BackgroundTaskManager()
+    tid = m.create_task(name, contact)
+    return {"ok": True, "id": tid, "message": f"Görev oluşturuldu (id={tid})."}
+
+
+def ig_start_bg(ui, d):
+    """Baslatma GERCEK bir onay penceresi acabilir (kisisel Instagram hesabina erisim) ve tarayici
+    acilisi/profil olusturma zaman alabilir; bu yuzden ARKA PLANDA calistirilir."""
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import ig_tasks
+
+    tid = d.get("id")
+    if tid is None:
+        return _err("Görev id'si boş.")
+
+    def run():
+        msg = ig_tasks.run(SimpleNamespace(task_id=None), "baslat", {"id": tid})
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-ig-start").start()
+    return {"ok": True, "message": "Görev başlatılıyor (onay penceresi açılabilir); sonuç sohbette görünecek."}
+
+
+def ig_pause(ui, d):
+    from desktop_control import ig_tasks
+    tid = d.get("id")
+    if tid is None:
+        return _err("Görev id'si boş.")
+    m = ig_tasks.BackgroundTaskManager()
+    ok, msg = m.pause_task(int(tid))
+    return {"ok": ok, "message": msg}
+
+
+def ig_resume(ui, d):
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import ig_tasks
+
+    tid = d.get("id")
+    if tid is None:
+        return _err("Görev id'si boş.")
+
+    def run():
+        msg = ig_tasks.run(SimpleNamespace(task_id=None), "devam", {"id": tid})
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-ig-resume").start()
+    return {"ok": True, "message": "Görev devam ettiriliyor."}
+
+
+def ig_stop(ui, d):
+    from desktop_control import ig_tasks
+    tid = d.get("id")
+    if tid is None:
+        return _err("Görev id'si boş.")
+    m = ig_tasks.BackgroundTaskManager()
+    ok, msg = m.stop_task(int(tid))
+    return {"ok": ok, "message": msg}
+
+
+def ig_delete(ui, d):
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import ig_tasks
+
+    tid = d.get("id")
+    if tid is None:
+        return _err("Görev id'si boş.")
+
+    def run():
+        msg = ig_tasks.run(SimpleNamespace(task_id=None), "sil", {"id": tid})
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-ig-delete").start()
+    return {"ok": True, "message": "Silme işlemi için onay isteniyor (gerekirse); sonuç sohbette görünecek."}
+
+
+def ig_worker_stop(ui, d):
+    from desktop_control import ig_tasks
+    ok, msg = ig_tasks.stop_worker_process()
+    return {"ok": ok, "message": msg}
+
+
 def ui_error(ui, d):
     """Arayuz JS hatasi bildirdi: yeni bir ozel degisiklikten hemen sonraysa otomatik geri al."""
     from . import customize
@@ -1485,6 +1581,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
     "follow_list", "chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
     "chatgpt_set_api_key", "chatgpt_clear_api_key", "set_main_brain", "app_restart",
+    "ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 

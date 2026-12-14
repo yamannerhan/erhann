@@ -39,6 +39,7 @@ cloudflared.exe
 .env
 memory/erhan_desktop.db
 browser_profile/
+ig_profile/
 backups/
 trash/
 logs/

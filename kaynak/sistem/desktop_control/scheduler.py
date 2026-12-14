@@ -186,6 +186,12 @@ class Scheduler:
             screen_follow.poll(self.m)
         except Exception as e:  # noqa: BLE001
             print(f"[SARI:SCHED] ekran takibi: {type(e).__name__}: {e}")
+        try:
+            from . import ig_tasks
+
+            ig_tasks.poll_and_notify(self.m)
+        except Exception as e:  # noqa: BLE001
+            print(f"[SARI:SCHED] instagram izleme: {type(e).__name__}: {e}")
         with _lock:
             jobs = _load()
             due = [j for j in jobs if j.get("next", 0) <= now]

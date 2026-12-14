@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-52",
-  "notes": "Build -52: ChatGPT Ana Beyin entegrasyonu (gercek OAuth baglanti + Ayarlar'dan yeniden baslatmali ana beyin secimi)"
+  "build": "2026.12.14-53",
+  "notes": "Build -53: Instagram arka plan izleme (ayri surecte, SARI kendi tarayicisiyla, yeni mesaj gelince sesli+masaustu bildirim)"
 }

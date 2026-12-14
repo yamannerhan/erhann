@@ -478,6 +478,10 @@ def test_live_tools_include_fast_input_and_identity_in_prompt():
 
 
 def test_no_alp_or_social_links_left():
+    """Eski gelistiricinin (Alp Unlu) kisisel adi/sosyal linki kalmamali. Build -53'ten itibaren
+    'instagram.com' genel platform adresi, SARI'nin YENI Instagram izleme ozelligi (ig_browser.py,
+    ig_connector.py, instagram_worker.py) icinde MESRU olarak geciyor; bu yuzden bare 'instagram.com'
+    yerine eski KISISEL profil linkinin KENDISI araniyor (alppunlu/alpunlu ile bitisik gecen hali)."""
     root = os.path.join(os.path.dirname(__file__), "..")
     bad = []
     for dp, dn, fn in os.walk(root):
@@ -485,7 +489,8 @@ def test_no_alp_or_social_links_left():
         for f in fn:
             if f.endswith((".py", ".js", ".html", ".txt", ".md", ".ps1", ".bat", ".json")):
                 t = open(os.path.join(dp, f), encoding="utf-8", errors="ignore").read()
-                for needle in ("Alp Ünlü", "alppunlu", "alpunlu", "instagram.com"):
+                for needle in ("Alp Ünlü", "alppunlu", "alpunlu",
+                               "instagram.com/alppunlu", "instagram.com/alpunlu"):
                     if needle in t:
                         bad.append((f, needle))
     assert not bad, bad

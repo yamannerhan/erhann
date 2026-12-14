@@ -282,6 +282,19 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
           "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
           {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
+    _decl("instagram_watch", "INSTAGRAM ARKA PLAN IZLEME: SARI'nin kendi, bagimsiz Playwright/Chromium motoruyla "
+          "(kullanicinin GERCEK Chrome profiline ASLA dokunmaz, kendi kalici profili vardir) Instagram'da ADI VERILEN bir "
+          "kisiden GELEN yeni mesajlari arka planda izler; GORMEZ/YAZMAZ/GONDERMEZ, SADECE okur ve yeni mesaj gelince SESLI+masaustu "
+          "bildirimiyle haber verir. kind=olustur (name=gorev adi, contact=izlenecek kisinin Instagram'daki gorunen adi) — once gorev "
+          "olustur. kind=baslat (id) — GERCEK bir ONAY ister (kisisel hesaba erisim), onaylanirsa AYRI bir arka plan sureci baslatir/kullanir; "
+          "ilk girişte veya oturum gecersizse tarayici GORUNUR acilir ki kullanici KENDISI giris yapsin (SARI parola/2FA kodu yazmaz, "
+          "CAPTCHA/guvenlik dogrulamasini asmaya CALISMAZ). kind=duraklat/devam (id). kind=durdur (id) — gorevi durdurur (silmez). "
+          "kind=sil (id) — ONAY ister, kalici siler. kind=liste veya kind=durum (id, istege bagli) — gorev(ler)in GERCEK durumunu gosterir "
+          "(OLUSTURULDU/CALISIYOR/OTURUM_GECERSIZ/KISI_BULUNAMADI/HATA/DURAKLATILDI/DURDURULDU — uydurma durum YOK). "
+          "kind=worker_durdur — arka plan surecini tamamen kapatir. SU AN SADECE Instagram desteklenir, baska platform YOK.",
+          {"kind": (S, "olustur|baslat|duraklat|devam|durdur|sil|liste|durum|worker_durdur"),
+           "id": (S, "gorev id (baslat/duraklat/devam/durdur/sil/durum icin)"),
+           "name": (S, "olustur icin gorev adi"), "contact": (S, "olustur icin izlenecek Instagram kullanicisinin gorunen adi")}, []),
     _decl("screen_follow", "GERCEK ZAMANLI EKRAN TAKIBI: kullanici bir pencereyi/uygulamayi ADIYLA ('Claude'i takip et', 'Steam indirmesini izle' gibi) "
           "takip etmeni isterse kullan. kind=basla (hint=pencere basligi/program adinin bir kismi, task_name=istege bagli etiket) — ONCE pencereyi GERCEKTEN "
           "bulmaya calisir, bulamazsa ACIKCA 'bulunamadi' der (asla sahte 'takip basladi' demez). Takip arka planda (scheduler, ~20sn'de bir GERCEK bir "
@@ -905,6 +918,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "durum")).strip().lower()
         return chatgpt_oauth.run(ctx, kind, a)
+
+    if name == "instagram_watch":
+        from . import ig_tasks
+
+        kind = str(a.get("kind", "liste")).strip().lower()
+        return ig_tasks.run(ctx, kind, a)
 
     # Internet
     if name == "web_search":

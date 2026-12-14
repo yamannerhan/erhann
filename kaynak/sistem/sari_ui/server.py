@@ -440,6 +440,12 @@ class SariUI:
 
     def quit(self):
         self._quit.set()
+        try:        # Instagram izleme worker'i calisiyorsa GUVENLE kapanmasi icin isaret birak (bekleme YAPMAZ)
+            from desktop_control import ig_tasks
+
+            ig_tasks.signal_worker_stop_nowait()
+        except Exception:
+            pass
         try:
             self._srv.shutdown()
         except Exception:

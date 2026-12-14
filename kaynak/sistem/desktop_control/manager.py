@@ -55,6 +55,12 @@ class DesktopController:
                 )).start()
         except Exception:
             pass
+        try:        # daha once 'calistir' birakilmis Instagram izleme gorevleri varsa worker surecini geri getir
+            from . import ig_tasks
+
+            ig_tasks.BackgroundTaskManager().restore_tasks()
+        except Exception:
+            pass
         self._seed_identity()
         try:        # GitHub'dan yeni surum var mi (kendiliginden KURMAZ, haber verir)
             from . import updater
