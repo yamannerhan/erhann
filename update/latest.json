@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-58",
-  "notes": "ChatGPT baglantisi KALICI calismiyor hatasi gercekten duzeltildi (ilk kayitta OpenAI'nin dondugu YENI client_id artik token degisiminde kullaniliyor). Ayarlar > Yapay Zeka Saglayicisi kartina da ChatGPT eklendi. 'insufficient_quota' hatasi SARI'nin hatasi degil, OpenAI hesap kredisi meselesidir."
+  "build": "2026.12.14-59",
+  "notes": "Gorsel uretim artik saglayici yonlendirmeli: ana beyin ChatGPT ise once ChatGPT/DALL-E, olmazsa Gemini, o da olmazsa ucretsiz yedek servis denenir. Hangi kaynaktan geldigi sohbette acikca gosterilir."
 }

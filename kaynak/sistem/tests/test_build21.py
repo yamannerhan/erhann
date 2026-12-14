@@ -2961,7 +2961,8 @@ def test_ai_router_classify_intent_image():
 
     r = ai_router.classify_intent("bana bir araba görseli oluştur")
     assert r["intent"] == "gorsel"
-    assert r["note"] and "HENUZ YOK" in r["note"]
+    # Build -59: gorsel uretim artik GERCEKTEN calistigi icin "HENUZ YOK" notu kalkti
+    assert r["note"] is None
 
 
 def test_ai_router_classify_intent_code_run():
@@ -3545,3 +3546,132 @@ def test_chatgpt_connect_honest_error_when_first_registration_returns_no_client_
     msg = cg.connect(timeout=2.0)
     assert "tamamlanamadi" in msg.lower()
     assert not posted["called"]
+
+
+# ---------------------------------------------------------------------------
+# Build -59: GORSEL URETIM — saglayici yonlendirmeli (ChatGPT/DALL-E + Gemini + yedek)
+# ---------------------------------------------------------------------------
+
+def test_chatgpt_make_image_plan_oauth_extracts_base64(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+    import base64 as b64, json as _json
+
+    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("tok", "", True))
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+        def json(self):
+            return {"output": [{"type": "image_generation_call", "status": "completed",
+                                  "result": b64.b64encode(b"FAKEPNGDATA").decode()}]}
+
+    import requests
+    monkeypatch.setattr(requests, "post", lambda *a, **k: FakeResp())
+    data, err = cg.make_image("bir araba çiz")
+    assert err == ""
+    assert data == b"FAKEPNGDATA"
+
+
+def test_chatgpt_make_image_api_key_mode_uses_images_endpoint(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+    import base64 as b64
+
+    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("sk-test", "", False))
+    captured = {}
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+        def json(self):
+            return {"data": [{"b64_json": b64.b64encode(b"API_KEY_IMG").decode()}]}
+
+    import requests
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured["url"] = url
+        captured["json"] = json
+        return FakeResp()
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    data, err = cg.make_image("bir kedi çiz")
+    assert err == ""
+    assert data == b"API_KEY_IMG"
+    assert captured["url"].endswith("/images/generations")
+
+
+def test_chatgpt_make_image_honest_error_on_failure(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("tok", "", True))
+
+    class FakeResp:
+        status_code = 400
+        text = '{"error": {"message": "image_generation tool not supported for this account", "type": "invalid_request_error"}}'
+
+    import requests
+    monkeypatch.setattr(requests, "post", lambda *a, **k: FakeResp())
+    data, err = cg.make_image("bir ev çiz")
+    assert data is None
+    assert "not supported" in err.lower()
+
+
+def test_chatgpt_make_image_no_connection_returns_error(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("", "ChatGPT baglantisi yok.", False))
+    data, err = cg.make_image("bir şey çiz")
+    assert data is None
+    assert "baglanti" in err.lower() or "bağlantı" in err.lower()
+
+
+def test_media_out_make_image_prefers_chatgpt_when_main_brain_is_chatgpt(tmp_path, monkeypatch):
+    from desktop_control import media_out as m, settings
+
+    settings.set_value("ai_provider_mode", "chatgpt")
+    monkeypatch.setattr(m, "out_dir", lambda s: tmp_path)
+
+    import desktop_control.chatgpt_oauth as cg
+    monkeypatch.setattr(cg, "make_image", lambda prompt: (b"\x89PNG" + b"0" * 400, ""))
+
+    shown = []
+    ctx = type("C", (), {"ui": type("U", (), {"write_log": lambda s, t: None,
+                                                 "show_file": lambda s, p, c="": shown.append((p, c))})()})()
+    res = m.make_image(ctx, "bir uçak çiz", "ucak")
+    assert "ChatGPT" in res.text
+    assert shown and "ChatGPT" in shown[0][1]
+
+
+def test_media_out_make_image_falls_back_to_gemini_when_chatgpt_fails(tmp_path, monkeypatch):
+    from desktop_control import media_out as m, design_tools as d, settings
+
+    settings.set_value("ai_provider_mode", "chatgpt")
+    monkeypatch.setattr(m, "out_dir", lambda s: tmp_path)
+
+    import desktop_control.chatgpt_oauth as cg
+    monkeypatch.setattr(cg, "make_image", lambda prompt: (None, "ChatGPT API hatasi (kod 429): insufficient_quota"))
+    monkeypatch.setattr(d, "_gemini_image", lambda p, b=None: (b"\x89PNG" + b"1" * 400, "x"))
+
+    ctx = type("C", (), {"ui": type("U", (), {"write_log": lambda s, t: None,
+                                                 "show_file": lambda s, p, c="": None})()})()
+    res = m.make_image(ctx, "bir gemi çiz", "gemi")
+    assert "Gemini" in res.text
+
+
+def test_media_out_make_image_uses_gemini_first_when_main_brain_not_chatgpt(tmp_path, monkeypatch):
+    from desktop_control import media_out as m, design_tools as d, settings
+
+    settings.set_value("ai_provider_mode", "otomatik")
+    monkeypatch.setattr(m, "out_dir", lambda s: tmp_path)
+    monkeypatch.setattr(d, "_gemini_image", lambda p, b=None: (b"\x89PNG" + b"2" * 400, "x"))
+
+    ctx = type("C", (), {"ui": type("U", (), {"write_log": lambda s, t: None,
+                                                 "show_file": lambda s, p, c="": None})()})()
+    res = m.make_image(ctx, "bir ağaç çiz", "agac")
+    assert "Gemini" in res.text
+
+
+def test_main_py_image_requests_now_routed_via_maybe_make_image():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
+    assert "_maybe_make_image" in src
+    assert "media_out.make_image" in src

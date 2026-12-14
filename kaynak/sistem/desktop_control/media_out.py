@@ -63,6 +63,10 @@ def _pollinations(prompt: str) -> tuple[bytes | None, str]:
 
 
 def make_image(ctx, prompt: str, name: str = "") -> ToolResult:
+    """Build -59: SAGLAYICI YONLENDIRMELI gorsel uretim. Ana beyin ChatGPT ise ONCE ChatGPT/DALL-E
+    dener (kullanicinin GERCEK baglantisi ve plani kullanilir); basarisiz olursa veya ana beyin
+    Gemini/Otomatik ise Gemini, o da olmazsa ucretsiz yedek servis (Pollinations) denenir. Hangi
+    kaynaktan geldigi HER ZAMAN sohbette acikca belirtilir (gizlenmez)."""
     prompt = (prompt or "").strip()
     if len(prompt) < 8:
         return ToolResult("Hata: görsel için ayrıntılı bir tarif (prompt) gerekli; kullanıcıdan ne istediğini sor.")
@@ -74,15 +78,43 @@ def make_image(ctx, prompt: str, name: str = "") -> ToolResult:
             ui.write_log("SARI: Görsel oluşturuluyor…")
         except Exception:  # noqa: BLE001
             pass
-    data, info = _gemini_image(prompt)
-    src = "Gemini"
+
+    try:
+        from . import settings
+        ana_beyin = str(settings.get("ai_provider_mode") or "otomatik").strip().lower()
+    except Exception:  # noqa: BLE001
+        ana_beyin = "otomatik"
+
+    data = None
+    src = ""
+    errs: list[str] = []
+
+    if ana_beyin == "chatgpt":
+        try:
+            from . import chatgpt_oauth
+            data, info = chatgpt_oauth.make_image(prompt)
+        except Exception as e:  # noqa: BLE001
+            data, info = None, f"{type(e).__name__}: {e}"
+        if data:
+            src = "ChatGPT"
+        else:
+            errs.append(f"ChatGPT: {str(info)[:160]}")
+
     if not data:
-        gem_err = str(info)[:160]
+        data, info = _gemini_image(prompt)
+        if data:
+            src = "Gemini"
+        else:
+            errs.append(f"Gemini: {str(info)[:160]}")
+
+    if not data:
         data, info2 = _pollinations(prompt)
-        src = "ücretsiz yedek servis (Pollinations)"
-        if not data:
-            return ToolResult(f"Görsel üretilemedi. Gemini: {gem_err}. Yedek servis: {info2}. Kullanıcıya nedenini kısaca söyle (Gemini hesabında görsel modeli kapalı olabilir; "
-                              "ücretsiz yedek servis de yoğun/engelli).")
+        if data:
+            src = "ücretsiz yedek servis (Pollinations)"
+        else:
+            errs.append(f"Yedek servis: {info2}")
+            return ToolResult("Görsel üretilemedi. " + " | ".join(errs) + ". Kullanıcıya nedenini kısaca söyle.")
+
     ext = ".jpg" if data[:3] == b"\xff\xd8\xff" else ".png"
     f = out_dir("Gorseller") / _safe(name or prompt[:30], ext)
     f.write_bytes(data)

@@ -33,9 +33,10 @@ def classify_intent(text: str) -> dict:
     bir ozel motor YOK demektir (durustce belirtilir, sahte bir "yapiliyor" verilmez)."""
     t = (text or "").strip().lower()
     if any(n in t for n in _IMAGE_NOUNS) and any(v in t for v in _MAKE_VERBS):
-        return {"intent": "gorsel", "note": "Gorsel uretim entegrasyonu bu SARI surumunde HENUZ YOK "
-                                              "(ayri bir build'de planlaniyor); bu istek normal sohbet "
-                                              "olarak isleniyor, gercek bir gorsel URETILMEYECEK."}
+        # Build -59: GORSEL URETIM artik SAGLAYICI YONLENDIRMELI calisir (ana beyin ChatGPT ise
+        # ChatGPT/DALL-E, degilse Gemini + ucretsiz yedek) — bu intent ARTIK "HENUZ YOK" DEGIL,
+        # cagiran taraf (main.py) media_out.make_image'i GERCEKTEN cagirir.
+        return {"intent": "gorsel", "note": None}
     if any(n in t for n in _CODE_NOUNS) and any(v in t for v in _RUN_VERBS):
         return {"intent": "kod_calistir", "note": "AI'nin uretecegi kodu izole bir klasorde otomatik "
                                                      "calistirip test etme ozelligi bu SARI surumunde "

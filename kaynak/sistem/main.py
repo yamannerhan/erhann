@@ -355,6 +355,31 @@ class JarvisLive:
         elif tool_name == "get_weather":
             self.ui.focus_panel("weather", duration_ms=5600)
 
+    def _maybe_make_image(self, text: str) -> bool:
+        """Build -59: metin bir GORSEL istegiyse (ai_router.classify_intent) GERCEKTEN uretir
+        (saglayici yonlendirmeli: ana beyin ChatGPT ise ChatGPT/DALL-E, degilse Gemini + ucretsiz
+        yedek) ve True doner; degilse hicbir sey yapmaz, False doner (cagiran taraf normal
+        sohbet akisina devam eder). Bu, Gemini Live BAGLIYKEN DEVREYE GIRMEZ (o zaten kendi
+        make_image aracini dogrudan cagirabilir); SADECE Gemini Live baglı degilken (yerel/ChatGPT/
+        otomatik-yedek metin yollarinda) kullanilir."""
+        try:
+            from desktop_control import ai_router
+            if ai_router.classify_intent(text).get("intent") != "gorsel":
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        try:
+            from desktop_control import media_out
+            from types import SimpleNamespace
+
+            ctx = SimpleNamespace(ui=self.ui)
+            res = media_out.make_image(ctx, text)
+            msg = getattr(res, "text", None) or str(res)
+            self.ui.write_log("SYS: " + msg)
+        except Exception as e:  # noqa: BLE001
+            self.ui.write_log(f"ERR: Görsel üretilemedi: {type(e).__name__}: {e}")
+        return True
+
     def _on_text_command(self, text: str):
         if self._paused:
             return
@@ -369,6 +394,8 @@ class JarvisLive:
             # Kullanici BILEREK yerel moda gecti: Gemini oturumu acik olsa bile metin
             # buraya gitmez (kozmetik degil, gercek yonlendirme). Basarisizlikta sessizce
             # Gemini'ye KAYMA — nedenini acikca soyle, kullanici isterse kendisi geri gecer.
+            if self._maybe_make_image(text):
+                return
             try:
                 from desktop_control import ollama_tools
                 reply = ollama_tools.text_chat(text)
@@ -380,6 +407,8 @@ class JarvisLive:
         if provider == "chatgpt":
             # Kullanici BILEREK ChatGPT'yi ana beyin sectigi icin metin buraya gider
             # (Gemini oturumu acik olsa bile). Basarisizlikta sessizce Gemini'ye KAYMA.
+            if self._maybe_make_image(text):
+                return
             try:
                 from desktop_control import chatgpt_oauth
                 reply = chatgpt_oauth.text_chat(text)
@@ -393,6 +422,10 @@ class JarvisLive:
             # baglanmamisken metin nereye gidecek — artik tahmine degil GERCEK bir karara
             # (ai_router) dayanir: once ChatGPT (bagliysa), sonra Ollama (hazirsa). Hangi
             # saglayicinin cevap verdigi HER ZAMAN sohbette acikca gosterilir (sakli degil).
+            # Build -59: GORSEL istegi (intent=gorsel) artik BURADA da gercekten uretilir
+            # (ai_router sadece METIN saglayicisina karar verir, gorseli KENDISI uretmez).
+            if self._maybe_make_image(text):
+                return
             from desktop_control import ai_router
 
             decision = ai_router.route_text(text, live_connected=False)

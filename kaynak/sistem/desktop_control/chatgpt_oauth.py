@@ -45,6 +45,7 @@ API_BASE = "https://api.openai.com/v1"
 DEFAULT_CLIENT_ID = "dynamic_agent_client"
 PLAN_SCOPE = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
 DEFAULT_MODEL = "gpt-6.1-sol"
+DEFAULT_IMAGE_MODEL = "gpt-image-2"
 
 _ERROR_HUMAN = {
     "subscription_sharing_usage_limit_exceeded": "ChatGPT planindaki haftalik SARI payi doldu (kota asildi); haftalik pay Ayarlar'dan ChatGPT tarafinda yonetilir.",
@@ -423,6 +424,61 @@ def text_chat(text: str, model: str = DEFAULT_MODEL) -> str:
         return _extract_text(d) or "(ChatGPT bos yanit dondurdu)"
     except Exception as e:  # noqa: BLE001
         return f"ChatGPT'ye baglanilamadi: {type(e).__name__}: {e}"
+
+
+def make_image(prompt: str) -> tuple[bytes | None, str]:
+    """Build -59: ChatGPT/OpenAI uzerinden gorsel uretir. Hesap baglantisi (plan/OAuth) varsa
+    Responses API'nin resmi 'image_generation' aracini (OpenAI'nin kendi dokumantasyonundaki
+    format), API anahtari ile baglanmissa daha basit /v1/images/generations ucunu kullanir.
+
+    DURUSTLUK NOTU: OpenAI'nin SIWC (Sign in with ChatGPT / plan paylasimi) belgeleri, plan
+    paylasimli erisimde goruntu uretiminin desteklenip desteklenmedigini ACIKCA yazmiyor (yalniz
+    bazi ozelliklerin -- orn. Code Interpreter -- desteklenmedigini sayiyor). Bu fonksiyon GERCEK
+    bir istek atar; OpenAI bu aracı reddederse (orn. 'desteklenmiyor' hatasi) GERCEK hata metni
+    oldugu gibi dondurulur, sahte basari veya uydurma bir kisitlama ANLATILMAZ."""
+    token, err, is_plan = _ensure_access_token()
+    if err:
+        return None, err
+    import base64
+
+    import requests
+
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    try:
+        if is_plan:
+            body = {"model": DEFAULT_MODEL, "input": prompt,
+                     "tools": [{"type": "image_generation", "model": DEFAULT_IMAGE_MODEL}]}
+            r = requests.post(f"{API_BASE}/responses", headers=headers, json=body, timeout=90)
+            if r.status_code != 200:
+                return None, _humanize_error(r.text)
+            try:
+                d = r.json()
+            except Exception:
+                return None, "Yanit okunamadi (gecersiz JSON)."
+            for item in d.get("output", []):
+                if item.get("type") == "image_generation_call" and item.get("result"):
+                    try:
+                        return base64.b64decode(item["result"]), ""
+                    except Exception as e:  # noqa: BLE001
+                        return None, f"Gorsel verisi cozulemedi: {type(e).__name__}: {e}"
+            return None, "Yanitta gorsel uretim sonucu bulunamadi (hesap bu araci desteklemiyor olabilir)."
+        body = {"model": DEFAULT_IMAGE_MODEL, "prompt": prompt, "n": 1, "size": "1024x1024"}
+        r = requests.post(f"{API_BASE}/images/generations", headers=headers, json=body, timeout=90)
+        if r.status_code != 200:
+            return None, _humanize_error(r.text)
+        try:
+            d = r.json()
+        except Exception:
+            return None, "Yanit okunamadi (gecersiz JSON)."
+        data = d.get("data") or []
+        if not data or not data[0].get("b64_json"):
+            return None, "Yanitta gorsel verisi yok."
+        try:
+            return base64.b64decode(data[0]["b64_json"]), ""
+        except Exception as e:  # noqa: BLE001
+            return None, f"Gorsel verisi cozulemedi: {type(e).__name__}: {e}"
+    except Exception as e:  # noqa: BLE001
+        return None, f"ChatGPT'ye baglanilamadi: {type(e).__name__}: {e}"
 
 
 def test() -> str:
