@@ -178,6 +178,37 @@ if ($NEED_PKG_UPDATE) {
 }
 
 # ══════════════════════════════════════════════════════════════
+#  OTOMATIK YONETICI DEVRI (varsa, kullanici "yonetici_otomatik kur" ile actiysa)
+#  Ayarlar/config/sari_settings.json'daki admin_autostart=true VE Gorev Zamanlayicisi'nda
+#  SARI_YoneticiBaslat gorevi KAYITLIYSA: su an yonetici DEGILSEK, UAC SORMADAN o gorev
+#  uzerinden yonetici olarak yeniden baslatilir (schtasks /run) ve bu normal (yonetici
+#  olmayan) surec kapanir. Ayar kapaliysa veya gorev kayitli degilse davranis DEGISMEZ.
+# ══════════════════════════════════════════════════════════════
+try {
+    $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
+    if (-not $isAdminNow) {
+        $ayarDosya = Join-Path $APP_DIR "config\sari_settings.json"
+        $adminAcik = $false
+        if (Test-Path $ayarDosya) {
+            try { $adminAcik = [bool](Get-Content $ayarDosya -Raw | ConvertFrom-Json).admin_autostart } catch { }
+        }
+        if ($adminAcik) {
+            $gorevVarMi = $false
+            try { schtasks /query /tn "SARI_YoneticiBaslat" 2>$null | Out-Null; $gorevVarMi = ($LASTEXITCODE -eq 0) } catch { }
+            if ($gorevVarMi) {
+                Write-Host "Otomatik yonetici baslatma acik — UAC sormadan yonetici olarak baslatiliyor..." -ForegroundColor Cyan
+                schtasks /run /tn "SARI_YoneticiBaslat" | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    Start-Sleep -Seconds 1
+                    exit 0   # yonetici surec devraldi; bu (normal) surec kapanir
+                }
+                Write-Host "Yonetici gorevi baslatilamadi, normal (yonetici olmayan) baslatiliyor..." -ForegroundColor Yellow
+            }
+        }
+    }
+} catch { }
+
+# ══════════════════════════════════════════════════════════════
 #  BASLAT
 # ══════════════════════════════════════════════════════════════
 Set-Location $APP_DIR

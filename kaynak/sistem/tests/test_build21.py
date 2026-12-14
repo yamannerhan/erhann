@@ -3776,3 +3776,128 @@ def test_main_py_image_requests_now_routed_via_maybe_make_image():
     src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
     assert "_maybe_make_image" in src
     assert "media_out.make_image" in src
+
+
+# ── Build -61 (devam): "otomatik yonetici olarak ac" — Gorev Zamanlayicisi uzerinden ────────
+def test_admin_autostart_register_builds_schtasks_command_and_requires_elevated_runner(tmp_path):
+    from desktop_control import admin_autostart as aa
+
+    captured = {}
+
+    def fake_runner(script):
+        captured["script"] = script
+        return 0, "BASARILI"
+
+    ok, msg = aa.register(r"C:\venv\Scripts\pythonw.exe", r"C:\sari\main.py", r"C:\sari", runner=fake_runner)
+    assert ok is True
+    assert "kaydedildi" in msg.lower() or "UAC" in msg
+    assert aa.TASK_NAME in captured["script"]
+    assert "/rl highest" in captured["script"]
+    assert "/create" in captured["script"]
+    assert r"pythonw.exe" in captured["script"] and r"main.py" in captured["script"]
+
+
+def test_admin_autostart_register_honest_error_when_elevation_refused(tmp_path):
+    from desktop_control import admin_autostart as aa
+
+    ok, msg = aa.register("pyw.exe", "main.py", "C:\\sari", runner=lambda s: (1, "UAC reddedildi"))
+    assert ok is False
+    assert "UAC reddedildi" in msg or "kaydedilemedi" in msg.lower()
+
+
+def test_admin_autostart_unregister_calls_schtasks_delete():
+    from desktop_control import admin_autostart as aa
+
+    captured = {}
+
+    def fake_runner(script):
+        captured["script"] = script
+        return 0, ""
+
+    ok, msg = aa.unregister(runner=fake_runner)
+    assert ok is True
+    assert "/delete" in captured["script"] and aa.TASK_NAME in captured["script"]
+
+
+def test_admin_autostart_status_reports_not_windows_safely(monkeypatch):
+    from desktop_control import admin_autostart as aa
+
+    monkeypatch.setattr(aa, "IS_WIN", False)
+    st = aa.status()
+    assert st["is_win"] is False
+    assert st["admin_now"] is False
+    assert st["registered"] is False
+
+
+def test_yonetici_otomatik_tool_registered_agent_only():
+    from desktop_control import toolset
+
+    assert "yonetici_otomatik" in toolset.AGENT_TOOL_NAMES
+    assert "yonetici_otomatik" not in toolset.LIVE_TOOL_NAMES
+
+
+def test_yonetici_otomatik_kur_requires_confirm_even_with_full_control(ctx, monkeypatch):
+    """'yonetici' kelimesi ALWAYS_ASK_WORDS icinde oldugu icin Tam Yetki ACIK OLSA BILE sormali."""
+    from desktop_control import toolset, settings, safety
+
+    settings.set_value("full_control", True)
+    settings.set_value("auto_approve_all", True)
+    safety.set_confirm_handler(lambda t, m: False)
+    try:
+        out = toolset.dispatch(ctx, "yonetici_otomatik", {"kind": "kur"})
+    finally:
+        safety.set_confirm_handler(None)
+        settings.set_value("full_control", True)
+        settings.set_value("auto_approve_all", False)
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "onaylamadi" in text.lower()
+
+
+def test_yonetici_otomatik_kur_registers_and_saves_setting_on_confirm(ctx, monkeypatch):
+    from desktop_control import toolset, settings, safety, admin_autostart
+
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda t, m: True)
+    monkeypatch.setattr(admin_autostart, "register", lambda pyexe, main_py, workdir: (True, "Gorev Zamanlayicisi'na kaydedildi"))
+    try:
+        out = toolset.dispatch(ctx, "yonetici_otomatik", {"kind": "kur"})
+    finally:
+        safety.set_confirm_handler(None)
+        settings.set_value("full_control", True)
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "kaydedildi" in text.lower()
+    assert settings.get("admin_autostart") is True
+    settings.set_value("admin_autostart", False)
+
+
+def test_yonetici_otomatik_kaldir_unregisters_and_clears_setting(ctx, monkeypatch):
+    from desktop_control import toolset, settings, safety, admin_autostart
+
+    settings.set_value("full_control", False)
+    settings.set_value("admin_autostart", True)
+    safety.set_confirm_handler(lambda t, m: True)
+    monkeypatch.setattr(admin_autostart, "unregister", lambda: (True, "kaldirildi"))
+    try:
+        out = toolset.dispatch(ctx, "yonetici_otomatik", {"kind": "kaldir"})
+    finally:
+        safety.set_confirm_handler(None)
+        settings.set_value("full_control", True)
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "kaldirildi" in text.lower()
+    assert settings.get("admin_autostart") is False
+
+
+def test_yonetici_otomatik_honest_error_when_task_creation_fails(ctx, monkeypatch):
+    from desktop_control import toolset, settings, safety, admin_autostart
+
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda t, m: True)
+    monkeypatch.setattr(admin_autostart, "register", lambda pyexe, main_py, workdir: (False, "Gorev kaydedilemedi: UAC reddedildi"))
+    try:
+        out = toolset.dispatch(ctx, "yonetici_otomatik", {"kind": "kur"})
+    finally:
+        safety.set_confirm_handler(None)
+        settings.set_value("full_control", True)
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "UAC reddedildi" in text
+    assert settings.get("admin_autostart") is False  # basarisizlikta ayar ACILMAZ

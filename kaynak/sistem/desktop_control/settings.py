@@ -44,6 +44,7 @@ DEFAULTS = {
     "ui_simple_mode": False,    # SADE MOD: yalniz orta logo + dinleme durumu + yazi kutusu, geri kalan her sey gizli
     "ai_provider_mode": "otomatik",  # otomatik | gemini | ollama | yerel | chatgpt — METIN sohbetinin GERCEKTEN hangi saglayiciya gittigini belirler (ses her zaman Gemini Live)
     "browser_choice": "chrome",  # chrome | edge — SARI'nin KENDI otomasyon tarayicisi icin tercih (Windows'un varsayilan tarayicisini DEGISTIRMEZ)
+    "admin_autostart": False,   # acilista UAC sormadan YONETICI olarak baslasin mi (admin_autostart.py'deki kayitli Gorev Zamanlayicisi gorevi uzerinden) — varsayilan KAPALI, acik onayla kurulur
 }
 _cache: dict | None = None
 

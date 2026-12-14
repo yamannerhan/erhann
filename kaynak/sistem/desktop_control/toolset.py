@@ -305,6 +305,18 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
            "from_branch": (S, "dal_olustur icin taban dal (bos ise varsayilan dal kullanilir)"),
            "title": (S, "pr_ac icin PR basligi"), "body": (S, "pr_ac icin PR aciklamasi"),
            "base": (S, "pr_ac icin hedef dal (bos ise varsayilan dal)"), "head": (S, "pr_ac icin kaynak dal")}, []),
+    _decl("yonetici_otomatik", "SARI'NIN HER ACILISTA OTOMATIK YONETICI (ADMIN) OLARAK ACILMASI: Windows'ta normal bir "
+          "uygulama yonetici istenirse HER SEFERINDE bir UAC onay penceresi gosterir — SARI bunu atlayamaz. Tek gercek "
+          "istisna: bir Gorev Zamanlayicisi gorevinin 'en yuksek yetkiyle calistir' olarak KAYDEDILMESI (bu kayit BIR "
+          "KERE, acik onayla yapilir); sonraki her acilista SARI o gorev uzerinden UAC sormadan yonetici olarak "
+          "baslayabilir. kind=durum — su an yonetici olarak mi calisiyor, gorev kayitli mi. kind=kur — GERCEK bir ONAY "
+          "ister (SARI'ye KALICI/SUREKLI yonetici yetkisi verilecegini acikca soyler) — bu soru 'Tam Yetki' ACIK OLSA "
+          "BILE ATLANMAZ (kalici yonetici yetkisi vermek, Tam Yetki'nin otomatik onaylayabilecegi islemlerden ayri "
+          "tutulur); onaylanirsa Gorev Zamanlayicisi'na kaydeder (Windows kendi UAC penceresini de gosterir, bu da "
+          "ATLANAMAZ). kind=kaldir — ONAY ister, kayitli gorevi siler, "
+          "SARI tekrar normal (yonetici olmayan) baslar. Kullanicinin Windows hesabi Yoneticiler grubunda DEGILSE bu "
+          "GERCEKTEN calismaz; boyle bir durumda GERCEK hata soylenir, sahte basari UYDURULMAZ.",
+          {"kind": (S, "durum|kur|kaldir")}, []),
     _decl("instagram_watch", "INSTAGRAM ARKA PLAN IZLEME: SARI'nin kendi, bagimsiz Playwright/Chromium motoruyla "
           "(kullanicinin GERCEK Chrome profiline ASLA dokunmaz, kendi kalici profili vardir) Instagram'da ADI VERILEN bir "
           "kisiden GELEN yeni mesajlari arka planda izler; GORMEZ/YAZMAZ/GONDERMEZ, SADECE okur ve yeni mesaj gelince SESLI+masaustu "
@@ -953,6 +965,59 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "durum")).strip().lower()
         return github_connector.run(ctx, kind, a)
+
+    if name == "yonetici_otomatik":
+        from . import admin_autostart, settings
+
+        kind = str(a.get("kind", "durum")).strip().lower()
+        if kind == "durum":
+            st = admin_autostart.status()
+            if not st["is_win"]:
+                return "Bu ozellik yalnizca Windows'ta calisir."
+            return (f"Su an {'YONETICI' if st['admin_now'] else 'normal (yonetici degil)'} olarak calisiyor. "
+                    f"Otomatik yonetici baslatma gorevi: {'KAYITLI' if st['registered'] else 'kayitli DEGIL'}. "
+                    f"Ayar: {'ACIK' if settings.get('admin_autostart') else 'KAPALI'}.")
+        if kind == "kaldir":
+            safety.gate(ctx.task_id, "yonetici_otomatik", {"kind": "kaldir"},
+                        safety.Risk(safety.CONFIRM, "SARI'nin yonetici otomatik baslatma yetkisi kaldirilacak"),
+                        "SARI'nin her acilista otomatik yonetici (admin) olarak baslamasi KAPATILACAK; "
+                        "Gorev Zamanlayicisi'ndaki kayit silinecek. Devam edilsin mi?")
+            ok, msg = admin_autostart.unregister()
+            if ok:
+                settings.set_value("admin_autostart", False)
+            return msg
+        if kind == "kur":
+            from . import store
+
+            # "yonetici" ALWAYS_ASK_WORDS listesinde oldugu icin normal safety.gate zaten
+            # Tam Yetki/full_control acikken bile sormali — ama SARI'ye KALICI/SUREKLI yonetici
+            # yetkisi vermek (bundan sonraki HER aracin tam sistem yetkisiyle calismasi demek)
+            # BLOCKED kadar ciddi; bu yuzden burada safety.confirm DOGRUDAN cagrilir — Tam
+            # Yetki/auto_approve_all'in full_control_allows() icindeki genel gecis-izni ("her
+            # seyi otomatik onayla") BU islem icin GECERSIZ sayilir, HICBIR ayar bu soruyu atlatamaz.
+            ok = safety.confirm(
+                "SARI — Kalici Yonetici Yetkisi",
+                "SARI'nin her acilista UAC SORMADAN, dogrudan YONETICI (admin) olarak baslamasi "
+                "ISTENIYOR. Bu, SARI'nin BUNDAN SONRAKI HER ACILISINDA tam sistem yetkisiyle "
+                "calisacagi anlamina gelir (kalici bir guvenlik degisikligi; 'Tam Yetki' ayari bu "
+                "soruyu ATLATMAZ). Windows kendi yonetici onay (UAC) penceresini bir kez gosterecek "
+                "(bu adim ATLANAMAZ). Devam edilsin mi?")
+            store.log_audit(ctx.task_id, "yonetici_otomatik", {"kind": "kur"},
+                            f"ONAY {'VERILDI' if ok else 'REDDEDILDI'} (kalici yonetici yetkisi, Tam Yetki GECERSIZ)",
+                            safety.CONFIRM, ok)
+            if not ok:
+                return "Kullanici onaylamadi; yonetici otomatik baslatma kurulmadi."
+            import sys as _sys
+            from pathlib import Path as _Path
+
+            pyexe = _sys.executable.replace("python.exe", "pythonw.exe")
+            workdir = str(_Path(__file__).resolve().parent.parent)
+            main_py = str(_Path(workdir) / "main.py")
+            ok, msg = admin_autostart.register(pyexe, main_py, workdir)
+            if ok:
+                settings.set_value("admin_autostart", True)
+            return msg
+        return "Taninmayan kind. Kullan: durum | kur | kaldir."
 
     # Internet
     if name == "web_search":
