@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-60",
-  "notes": "ChatGPT baglantisi artik GERCEKTEN cevap veriyor: kullanilan model adi gecersizdi (OpenAI'nin guncel kodlama modeli adiyla duzeltildi). Ayrica OpenAI'nin bu baglantiyi aslinda kodlama (Codex) icin tasarladigi dogrulandi."
+  "build": "2026.12.14-61",
+  "notes": "Build -61: otomatik guncelleme (Tam Yetki acikken sormadan kurulur), guncel-gorunme nedeni aciklandi."
 }

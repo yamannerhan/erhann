@@ -224,7 +224,9 @@ def restart() -> None:
 
 
 def start_background(notify) -> None:
-    """Acilista ve 6 saatte bir yeni surum var mi bak; varsa notify(metin) (KURMAZ)."""
+    """Acilista ve 30 dakikada bir yeni surum var mi bak; varsa notify(metin, surum, info) cagrilir.
+    Bu fonksiyon KENDI BASINA KURMAZ — info (check() sonucu, apply() icin hazir) cagirana verilir;
+    kurup kurmamaya (ve Tam Yetki acik oldugunda sormadan kurmaya) notify cagiran karar verir."""
     def loop():
         time.sleep(20)
         while True:
@@ -235,7 +237,7 @@ def start_background(notify) -> None:
                 if repo and settings.get("update_auto") is not False:
                     r = check(repo)
                     if r.get("ok") and r.get("newer"):
-                        notify(f"Yeni SARI sürümü var: {r['build']}.", r["build"])
+                        notify(f"Yeni SARI sürümü var: {r['build']}.", r["build"], r)
             except Exception:
                 pass
             time.sleep(30 * 60)

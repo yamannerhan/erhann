@@ -62,13 +62,10 @@ class DesktopController:
         except Exception:
             pass
         self._seed_identity()
-        try:        # GitHub'dan yeni surum var mi (kendiliginden KURMAZ, haber verir)
+        try:        # GitHub'dan yeni surum var mi (otomatik kurulum SADECE "Tam Yetki" acikken; yoksa haber verir)
             from . import updater
 
-            def _upd(msg, build=""):
-                if getattr(self, "_upd_said", "") == build:
-                    return
-                self._upd_said = build
+            def _notify_only(msg, build):
                 getattr(self.ui, "write_log", lambda *_: None)("SYS: " + msg + " Üst çubuktaki “Güncelle” düğmesine bas.")
                 try:
                     self.ui.bus.publish("update", {"build": build})
@@ -79,6 +76,38 @@ class DesktopController:
                         self._speak("[SISTEM] SARI icin yeni bir guncelleme var (surum " + build + "). Kullaniciya kisaca, dogal sekilde sesli soyle: yeni guncelleme geldi, ust cubuktaki Guncelle dugmesine basarsa kurulur. Baska bir sey yapma.")
                     except Exception:
                         pass
+
+            def _auto_apply(info, build):
+                log = lambda m: getattr(self.ui, "write_log", lambda *_: None)("SYS: " + m)
+                ok, amsg = updater.apply(info, log=log)
+                if ok:
+                    log(amsg + " Yeniden baslatiliyor...")
+                    if self._speak:
+                        try:
+                            self._speak("[SISTEM] SARI kendini otomatik olarak surum " + build + "'ye guncelledi "
+                                         "(Tam Yetki acik oldugu icin sormadan kuruldu) ve simdi yeniden baslayacak. "
+                                         "Kullaniciya kisaca, dogal sekilde haber ver.")
+                        except Exception:
+                            pass
+                    updater.restart()
+                else:
+                    getattr(self.ui, "write_log", lambda *_: None)("ERR: Otomatik guncelleme basarisiz: " + amsg)
+                    # otomatik kurulum basarisiz oldu — en azindan manuel yola dusur
+                    _notify_only(f"Yeni SARI sürümü var: {build}.", build)
+
+            def _upd(msg, build="", info=None):
+                if getattr(self, "_upd_said", "") == build:
+                    return
+                self._upd_said = build
+                # "Tam Yetki" (auto_approve_all/full_control) GERCEKTEN acikken, kullanicinin
+                # bu konuda zaten verdigi genel onayi kullanip sormadan kur; kapaliysa (varsayilan)
+                # guncelleme hala GERI DONMESI ZOR bir sistem degisikligi oldugu icin sadece haber ver.
+                if info and safety.full_control_allows("SARI guncellenecek ve yeniden baslayacak"):
+                    getattr(self.ui, "write_log", lambda *_: None)(
+                        f"SYS: Yeni surum bulundu ({build}); Tam Yetki acik oldugu icin otomatik kuruluyor...")
+                    threading.Thread(target=_auto_apply, args=(info, build), daemon=True, name="sari-auto-update").start()
+                    return
+                _notify_only(msg, build)
             updater.start_background(_upd)
         except Exception:
             pass

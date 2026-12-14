@@ -1680,6 +1680,107 @@ def test_guncelleme_honest_when_no_update_repo_configured(ctx, monkeypatch):
     assert "guncelleme kaynagi" in text.lower() or "ayarlanmamis" in text.lower()
 
 
+# ── Build -61: arka planda otomatik guncelleme (Tam Yetki acikken sormadan kur) ────────────
+def test_updater_start_background_passes_full_info_dict_to_notify(monkeypatch):
+    """notify artik sadece (msg, build) degil, apply() icin hazir TAM info sozlugunu de alir —
+    aksi halde arka plan dongusu bir sey kuramaz, sadece haber verebilirdi."""
+    import threading
+    from desktop_control import updater, settings as settings_mod
+
+    captured = {}
+
+    def fake_check(repo):
+        return {"ok": True, "newer": True, "build": "2026.12.14-61", "asset_url": "u", "sha_url": "s"}
+
+    def fake_notify(msg, build, info):
+        captured["msg"] = msg
+        captured["build"] = build
+        captured["info"] = info
+        raise SystemExit      # dongunun testte sonsuza kadar donmemesi icin aninda cik
+
+    monkeypatch.setattr(updater, "check", fake_check)
+    monkeypatch.setattr(settings_mod, "get", lambda k, d=None: "yamannerhan/erhann" if k == "update_repo" else True)
+    monkeypatch.setattr(updater.time, "sleep", lambda s: None)
+
+    t = threading.Thread(target=updater.start_background, args=(fake_notify,), daemon=True)
+    t.start()
+    t.join(3)
+    assert captured.get("build") == "2026.12.14-61"
+    assert captured.get("info", {}).get("asset_url") == "u"      # apply() icin gereken alanlar info'da
+
+
+def test_manager_auto_update_installs_silently_when_full_control_on(monkeypatch):
+    """Tam Yetki acikken yeni surum bulununca SORMADAN indirilip kurulmali (ve yeniden baslatilmali) —
+    kullanicinin 'guncelleme geldiginde otomatik indirip acsin' istegi."""
+    import threading
+    from desktop_control import manager as mgr, safety, updater
+
+    captured = {}
+
+    def fake_start_background(notify):
+        captured["notify"] = notify
+
+    monkeypatch.setattr(updater, "start_background", fake_start_background)
+    monkeypatch.setattr(mgr.DesktopController, "_api_key", staticmethod(lambda: "K"))
+    c = mgr.DesktopController(None, None)
+    assert "notify" in captured
+
+    monkeypatch.setattr(safety, "full_control_allows", lambda reason: True)
+    applied = {}
+    done = threading.Event()
+
+    def fake_apply(info, log=lambda s: None):
+        applied["info"] = info
+        log("3 dosya guncellendi")
+        done.set()
+        return True, "3 dosya guncellendi (2026.12.14-61)."
+
+    def fake_restart():
+        applied["restarted"] = True
+
+    monkeypatch.setattr(updater, "apply", fake_apply)
+    monkeypatch.setattr(updater, "restart", fake_restart)
+
+    info = {"build": "2026.12.14-61", "asset_url": "u", "sha_url": "s"}
+    captured["notify"]("Yeni SARI sürümü var: 2026.12.14-61.", "2026.12.14-61", info)
+    assert done.wait(3)
+    assert applied.get("info") is info          # dogrudan apply() cagrildi, tekrar indirme/kontrol yapilmadi
+    assert applied.get("restarted") is True      # otomatik yeniden baslatildi, kullaniciya sorulmadi
+
+
+def test_manager_auto_update_only_notifies_when_full_control_off(monkeypatch):
+    """Tam Yetki KAPALIYSA guncelleme hala GERI DONMESI ZOR bir sistem degisikligi — otomatik kurulmamali,
+    sadece sohbette/UI'da haber verilmeli (mevcut 'Guncelle' dugmesi yolu)."""
+    from desktop_control import manager as mgr, safety, updater
+
+    captured = {}
+    monkeypatch.setattr(updater, "start_background", lambda notify: captured.setdefault("notify", notify))
+    monkeypatch.setattr(mgr.DesktopController, "_api_key", staticmethod(lambda: "K"))
+
+    class Bus:
+        def __init__(self): self.events = []
+        def publish(self, t, d): self.events.append((t, d))
+
+    class UI:
+        def __init__(self):
+            self.logs = []
+            self.bus = Bus()
+        def write_log(self, s): self.logs.append(s)
+
+    ui = UI()
+    c = mgr.DesktopController(ui, None)
+
+    monkeypatch.setattr(safety, "full_control_allows", lambda reason: False)
+    applied = {"called": False}
+    monkeypatch.setattr(updater, "apply", lambda info, log=lambda s: None: applied.__setitem__("called", True) or (True, "x"))
+
+    info = {"build": "2026.12.14-61", "asset_url": "u", "sha_url": "s"}
+    captured["notify"]("Yeni SARI sürümü var: 2026.12.14-61.", "2026.12.14-61", info)
+    assert applied["called"] is False
+    assert any("Güncelle" in m for m in ui.logs)
+    assert any(t == "update" and d.get("build") == "2026.12.14-61" for t, d in ui.bus.events)
+
+
 def test_guncelleme_kontrol_et_reports_newer_without_installing(ctx, monkeypatch):
     from desktop_control import toolset, settings, updater
 
