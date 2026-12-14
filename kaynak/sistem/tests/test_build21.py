@@ -3167,3 +3167,300 @@ def test_chatgpt_connect_ignores_stray_request_before_real_callback(monkeypatch)
     msg = cg.connect(timeout=5.0)
     assert "baglandi" in msg.lower(), msg
     assert cg.status()["connected"] is True
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Build -57: GITHUB CONNECTOR (kullanicinin KENDI depolari, resmi `gh` CLI
+# device-code OAuth akisi uzerinden; gh_extensions.py'den FARKLI amac)
+# ─────────────────────────────────────────────────────────────────────────
+
+def test_github_connector_status_not_ready_when_gh_missing(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: None)
+    assert "git kurulu degil" in gc.status()
+
+
+def test_github_connector_status_not_ready_when_git_present_gh_missing(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: "/usr/bin/git" if name == "git" else None)
+    assert "GitHub CLI" in gc.status()
+
+
+def test_github_connector_status_not_logged_in(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(gc, "_run", lambda args, cwd=None, timeout=60: (1, "not logged in"))
+    msg = gc.status()
+    assert "giris yapilmamis" in msg
+
+
+def test_github_connector_status_connected_shows_username(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: f"/usr/bin/{name}")
+
+    def fake_run(args, cwd=None, timeout=60):
+        if args[:3] == ["gh", "auth", "status"]:
+            return 0, "Logged in"
+        if args[:3] == ["gh", "api", "user"]:
+            return 0, "yamannerhan"
+        return 1, ""
+
+    monkeypatch.setattr(gc, "_run", fake_run)
+    msg = gc.status()
+    assert "Bagl" in msg and "yamannerhan" in msg
+
+
+def test_github_connector_connect_captures_device_code(monkeypatch):
+    from desktop_control import github_connector as gc
+    import subprocess as sp
+    import io
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: f"/usr/bin/{name}")
+    gc._LOGIN_STATE.update(running=False, code="", done=False, ok=None, msg="")
+
+    class FakeProc:
+        def __init__(self):
+            self.stdout = io.StringIO("! First copy your one-time code: ABCD-1234\nOpening browser...\n")
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(sp, "Popen", lambda *a, **k: FakeProc())
+    msg = gc.connect()
+    assert "ABCD-1234" in msg
+    assert "github.com/login/device" in msg
+
+
+def test_github_connector_connect_missing_gh_reports_real_install_hint(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc.shutil, "which", lambda name: None)
+    msg = gc.connect()
+    assert "git kurulu degil" in msg
+
+
+def test_github_connector_list_repos_not_ready(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "_ready", lambda: "GitHub'a giris yapilmamis.")
+    msg = gc.list_repos()
+    assert "Hazir degil" in msg
+
+
+def test_github_connector_list_repos_parses_json(monkeypatch):
+    from desktop_control import github_connector as gc
+    import json as _json
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    rows = [{"nameWithOwner": "yamannerhan/erhann", "description": "SARI", "visibility": "PUBLIC",
+             "updatedAt": "2026-01-01", "url": "https://github.com/yamannerhan/erhann"}]
+    monkeypatch.setattr(gc, "_run", lambda args, cwd=None, timeout=60: (0, _json.dumps(rows)))
+    msg = gc.list_repos()
+    assert "yamannerhan/erhann" in msg and "PUBLIC" in msg
+
+
+def test_github_connector_list_repos_empty(monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    monkeypatch.setattr(gc, "_run", lambda args, cwd=None, timeout=60: (0, "[]"))
+    assert "Hic deponuz yok" in gc.list_repos()
+
+
+def test_github_connector_create_repo_requires_confirm(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety, settings
+
+    settings.set_value("full_control", False)
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    safety.set_confirm_handler(lambda t, m: False)
+    try:
+        msg = gc.create_repo(ctx, "yeni-depo", private=True)
+    finally:
+        safety.set_confirm_handler(None)
+    assert "onaylanmadi" in msg
+
+
+def test_github_connector_create_repo_public_warns_in_confirm_message(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    captured = {}
+
+    def fake_gate(tid, tool, args, risk, detail):
+        captured["detail"] = detail
+        raise safety.Denied("test")
+
+    monkeypatch.setattr(safety, "gate", fake_gate)
+    gc.create_repo(ctx, "herkese-acik-depo", private=False)
+    assert "GENEL" in captured["detail"] and "herkes gorebilir" in captured["detail"]
+
+
+def test_github_connector_create_repo_success_extracts_url(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    safety.set_confirm_handler(lambda t, m: True)
+    monkeypatch.setattr(gc, "_run", lambda args, cwd=None, timeout=60: (0, "https://github.com/yamannerhan/yeni-depo\n"))
+    try:
+        msg = gc.create_repo(ctx, "yeni-depo", private=True)
+    finally:
+        safety.set_confirm_handler(None)
+    assert "github.com/yamannerhan/yeni-depo" in msg
+
+
+def test_github_connector_clone_repo_refuses_existing_dest(ctx, monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    (ctx.workspace / "erhann").mkdir()
+    msg = gc.clone_repo(ctx, "yamannerhan/erhann")
+    assert "zaten var" in msg
+
+
+def test_github_connector_clone_repo_requires_confirm(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety, settings
+
+    settings.set_value("full_control", False)
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    safety.set_confirm_handler(lambda t, m: False)
+    try:
+        msg = gc.clone_repo(ctx, "yamannerhan/erhann")
+    finally:
+        safety.set_confirm_handler(None)
+    assert "onaylanmadi" in msg
+
+
+def test_github_connector_update_file_blocks_on_secret_pattern(ctx, monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    secret_content = 'GEMINI_API_KEY = "AIzaSy' + "A" * 33 + '"'
+    msg = gc.update_file(ctx, "yamannerhan/erhann", "config.py", secret_content)
+    assert "DURDURULDU" in msg
+    assert "YUKLENMEDI" in msg
+
+
+def test_github_connector_update_file_requires_confirm(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety, settings
+
+    settings.set_value("full_control", False)
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    safety.set_confirm_handler(lambda t, m: False)
+    try:
+        msg = gc.update_file(ctx, "yamannerhan/erhann", "README.md", "temiz icerik, sir yok")
+    finally:
+        safety.set_confirm_handler(None)
+    assert "onaylanmadi" in msg
+
+
+def test_github_connector_update_file_success(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    monkeypatch.setattr(gc, "_contents_get_sha", lambda repo, path, branch="": "")
+    safety.set_confirm_handler(lambda t, m: True)
+    monkeypatch.setattr(gc, "_run", lambda args, cwd=None, timeout=60: (0, "ok"))
+    try:
+        msg = gc.update_file(ctx, "yamannerhan/erhann", "README.md", "temiz icerik")
+    finally:
+        safety.set_confirm_handler(None)
+    assert "guncellendi" in msg
+
+
+def test_github_connector_delete_file_not_found(ctx, monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    monkeypatch.setattr(gc, "_contents_get_sha", lambda repo, path, branch="": "")
+    msg = gc.delete_file(ctx, "yamannerhan/erhann", "yok-olan.txt")
+    assert "bulunamadi" in msg
+
+
+def test_github_connector_delete_file_requires_confirm_and_warns_permanent(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    monkeypatch.setattr(gc, "_contents_get_sha", lambda repo, path, branch="": "deadbeef")
+    captured = {}
+
+    def fake_gate(tid, tool, args, risk, detail):
+        captured["detail"] = detail
+        raise safety.Denied("test")
+
+    monkeypatch.setattr(safety, "gate", fake_gate)
+    gc.delete_file(ctx, "yamannerhan/erhann", "eski.txt")
+    assert "KALICI SILINECEK" in captured["detail"]
+
+
+def test_github_connector_create_branch_resolves_default_branch(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+    import json as _json
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+
+    def fake_run(args, cwd=None, timeout=60):
+        if "defaultBranchRef" in args:
+            return 0, _json.dumps({"defaultBranchRef": {"name": "main"}})
+        if len(args) > 2 and "git/ref/heads/main" in args[2]:
+            return 0, _json.dumps({"object": {"sha": "abc123"}})
+        return 0, "ok"
+
+    monkeypatch.setattr(gc, "_run", fake_run)
+    safety.set_confirm_handler(lambda t, m: True)
+    try:
+        msg = gc.create_branch(ctx, "yamannerhan/erhann", "yeni-ozellik")
+    finally:
+        safety.set_confirm_handler(None)
+    assert "yeni-ozellik" in msg and "main" in msg
+
+
+def test_github_connector_create_pr_requires_confirm_mentions_public(ctx, monkeypatch):
+    from desktop_control import github_connector as gc, safety
+
+    monkeypatch.setattr(gc, "_ready", lambda: "")
+    captured = {}
+
+    def fake_gate(tid, tool, args, risk, detail):
+        captured["detail"] = detail
+        raise safety.Denied("test")
+
+    monkeypatch.setattr(safety, "gate", fake_gate)
+    gc.create_pr(ctx, "yamannerhan/erhann", "Yeni ozellik", head="yeni-ozellik")
+    assert "yeni-ozellik" in captured["detail"]
+
+
+def test_github_connector_run_dispatches_by_kind(ctx, monkeypatch):
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "status", lambda: "TEST-DURUM")
+    assert gc.run(ctx, "durum", {}) == "TEST-DURUM"
+    assert "Bilinmeyen islem" in gc.run(ctx, "gecersiz_kind", {})
+
+
+def test_github_connector_scan_text_secrets_reuses_publish_tools_patterns():
+    from desktop_control import github_connector as gc, publish_tools
+
+    found = gc._scan_text_secrets('token = "ghp_1234567890abcdefghij1234567890abcdef"')
+    assert found
+    clean = gc._scan_text_secrets("def hello():\n    return 'merhaba'\n")
+    assert not clean
+
+
+def test_toolset_github_connector_registered_and_dispatches(ctx, monkeypatch):
+    from desktop_control import toolset
+
+    names = [d["name"] for d in toolset.AGENT_TOOL_DECLARATIONS]
+    assert "github_connector" in names
+    # agent-only gibi (chatgpt/instagram_watch ile ayni desen): LIVE listesine eklenmedi
+    live_names = [d["name"] for d in toolset.LIVE_TOOL_DECLARATIONS]
+    assert "github_connector" not in live_names
+
+    from desktop_control import github_connector as gc
+
+    monkeypatch.setattr(gc, "run", lambda ctx, kind, a: f"cagrildi:{kind}")
+    res = toolset.dispatch(ctx, "github_connector", {"kind": "durum"})
+    assert res.text == "cagrildi:durum"

@@ -282,6 +282,29 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
           "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
           {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
+    _decl("github_connector", "GITHUB BAGLANTISI (kullanicinin KENDI depolari): desktop_control/gh_extensions.py'den (ucuncu parti "
+          "eklenti kurma) AYRI/FARKLI bir araç — bu, kullanicinin GitHub hesabindaki depolari yonetir. KIMLIK DOGRULAMA: resmi "
+          "GitHub CLI'nin (`gh`) kendi 'device code' OAuth akisi kullanilir; SARI sifre/token SORMAZ/UYDURMAZ, GERCEK bir giris "
+          "ekrani acilir, kullanici kodu KENDISI onaylar. kind=durum — bagli mi, hangi kullanici adiyla. kind=bagla — GERCEK GitHub "
+          "giris akisini baslatir, ekrana cikan kodu ve adresi AYNEN ilet, kullanici tarayicida onaylamadan BAGLANMIS SAYMA. "
+          "kind=depolar (limit) — kullanicinin depolarini listeler. kind=depo_bilgisi (repo=owner/repo). "
+          "kind=depo_olustur (name, private=varsayilan true, description) — GERCEK bir ONAY ister, varsayilan OZEL; GENEL/public "
+          "istenirse onay mesajinda acikca belirtilir. kind=klonla (repo, dest) — ONAY ister, bilgisayara indirir. "
+          "kind=dosya_guncelle (repo, path, content, message, branch) — ONAY ister; YUKLEMEDEN ONCE icerik gizli-anahtar/sifre "
+          "desenlerine karsi taranir, bulunursa YUKLEME DURDURULUR ve gercek sebep soylenir (sahte basari YOK). "
+          "kind=dosya_sil (repo, path, message, branch) — ONAY ister, 'KALICI SILINECEK' acikca belirtilir. "
+          "kind=dal_olustur (repo, branch, from_branch) — ONAY ister. kind=pr_ac (repo, title, body, base, head) — ONAY ister, "
+          "herkese acik bir Pull Request acar. Yalnizca git ve GitHub CLI (gh) kurulu bir makinede calisir; kurulu degilse "
+          "SESSIZCE basarisiz olmaz, resmi kurulum talimatini (winget) verir.",
+          {"kind": (S, "durum|bagla|depolar|depo_bilgisi|depo_olustur|klonla|dosya_guncelle|dosya_sil|dal_olustur|pr_ac"),
+           "limit": (I, "depolar icin, varsayilan 20"), "repo": (S, "owner/repo formatinda"),
+           "name": (S, "depo_olustur icin yeni depo adi"), "private": (B, "depo_olustur icin, varsayilan true"),
+           "description": (S, "depo_olustur icin aciklama"), "dest": (S, "klonla icin hedef klasor adi (istege bagli)"),
+           "path": (S, "depodaki dosya yolu"), "content": (S, "dosya_guncelle icin yeni dosya icerigi"),
+           "message": (S, "commit mesaji (istege bagli)"), "branch": (S, "dal adi"),
+           "from_branch": (S, "dal_olustur icin taban dal (bos ise varsayilan dal kullanilir)"),
+           "title": (S, "pr_ac icin PR basligi"), "body": (S, "pr_ac icin PR aciklamasi"),
+           "base": (S, "pr_ac icin hedef dal (bos ise varsayilan dal)"), "head": (S, "pr_ac icin kaynak dal")}, []),
     _decl("instagram_watch", "INSTAGRAM ARKA PLAN IZLEME: SARI'nin kendi, bagimsiz Playwright/Chromium motoruyla "
           "(kullanicinin GERCEK Chrome profiline ASLA dokunmaz, kendi kalici profili vardir) Instagram'da ADI VERILEN bir "
           "kisiden GELEN yeni mesajlari arka planda izler; GORMEZ/YAZMAZ/GONDERMEZ, SADECE okur ve yeni mesaj gelince SESLI+masaustu "
@@ -924,6 +947,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "liste")).strip().lower()
         return ig_tasks.run(ctx, kind, a)
+
+    if name == "github_connector":
+        from . import github_connector
+
+        kind = str(a.get("kind", "durum")).strip().lower()
+        return github_connector.run(ctx, kind, a)
 
     # Internet
     if name == "web_search":

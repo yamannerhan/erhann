@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-56",
-  "notes": "ChatGPT OAuth baglanti KALICILIK hatasi duzeltildi: giris tarayicida basarili olsa bile ayarlar tekrar acildiginda 'baglan' demeye devam etme sorunu cozuldu (yerel geri-cagri sunucusu artik yalniz gercek giris cevabini kabul ediyor, araya giren istekleri yok sayiyor). API anahtari ile 'insufficient_quota' hatasi SARI'nin hatasi degil, OpenAI hesabinda kredi kalmamasidir."
+  "build": "2026.12.14-57",
+  "notes": "GitHub Connector eklendi: kendi GitHub depolarini sohbetten yonet (resmi gh CLI device-code giris, depo olustur/klonla/dosya guncelle-sil/dal-PR, hepsi gercek onay ister, yukleme oncesi gizli anahtar taramasi yapilir). Ayrica: onceki surumdeki SHA256 dogrulama (kurulum) hatasi duzeltildi."
 }
