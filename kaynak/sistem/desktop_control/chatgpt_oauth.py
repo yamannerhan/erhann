@@ -208,10 +208,23 @@ def connect(timeout: float = 180.0) -> str:
     if not code:
         return "Yetkilendirme kodu alinamadi; baglanti basarisiz."
 
+    # DUZELTME (kullanici bildirimi: tarayicida 'baglanti tamamlandi' goruluyor ama Ayarlar'da
+    # hala 'bagli degil' kaliyordu): 'dynamic_agent_client' SADECE ilk kayit icin giris noktasidir;
+    # OpenAI resmi dokumantasyonuna gore ILK (yeni) kayitta callback'e GERCEK/kalici bir client_id
+    # (orn. 'oaiapp_...') DONER ve token degisiminde BU kullanilmalidir — 'dynamic_agent_client' ile
+    # token istemek BASARISIZ olur. Eski kod callback'teki bu client_id'yi hic okumuyordu, bu yuzden
+    # ilk baglantida token degisimi SESSIZCE basarisiz oluyordu (kullaniciya sadece arka plandaki
+    # 'SYS:' mesaji ile bildiriliyordu, Ayarlar sayfasi guncellenmemis gibi kaliyordu).
+    issued_client_id = result.get("client_id")
+    token_client_id = issued_client_id or client_id
+    if client_id == DEFAULT_CLIENT_ID and not issued_client_id:
+        return ("ChatGPT kaydi tamamlanamadi: OpenAI ilk kayit icin gereken kalici client_id'yi "
+                "geri dondurmedi (kayit yarim kalmis olabilir). Tekrar 'ChatGPT Hesabini Bagla' dene.")
+
     try:
         tok = requests.post(TOKEN_URL, data={
             "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
-            "client_id": client_id, "code_verifier": verifier, "resource": API_BASE,
+            "client_id": token_client_id, "code_verifier": verifier, "resource": API_BASE,
         }, timeout=20)
     except Exception as e:  # noqa: BLE001
         return f"Token alinamadi (ag hatasi): {type(e).__name__}: {e}"
@@ -225,7 +238,9 @@ def connect(timeout: float = 180.0) -> str:
     access = data.get("access_token", "")
     refresh = data.get("refresh_token", "")
     id_token = data.get("id_token", "")
-    issued_client_id = data.get("client_id") or data.get("issued_client_id")
+    # Token yaniti kendi client_id'sini eko ederse ONA guven, etmezse callback'ten zaten
+    # bildigimiz GERCEK (dynamic_agent_client OLMAYAN) client_id'yi kullan (yukarida bulundu).
+    resp_client_id = data.get("client_id") or data.get("issued_client_id") or token_client_id
     try:
         expires_in = int(data.get("expires_in") or 3600)
     except (TypeError, ValueError):
@@ -241,8 +256,8 @@ def connect(timeout: float = 180.0) -> str:
     if id_token:
         secrets_store.put("chatgpt_id_token", id_token)
     secrets_store.put("chatgpt_expiry", str(time.time() + expires_in))
-    if issued_client_id:
-        secrets_store.put("chatgpt_client_id", str(issued_client_id))
+    if resp_client_id and resp_client_id != DEFAULT_CLIENT_ID:
+        secrets_store.put("chatgpt_client_id", str(resp_client_id))
     secrets_store.put("chatgpt_connected_at", str(time.time()))
 
     return f"ChatGPT hesabi baglandi {note}. Plan kullanimiyla calisacak; esitsizlik/kota hatasi gelirse ayrica bildirilir."

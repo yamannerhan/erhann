@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-57",
-  "notes": "GitHub Connector eklendi: kendi GitHub depolarini sohbetten yonet (resmi gh CLI device-code giris, depo olustur/klonla/dosya guncelle-sil/dal-PR, hepsi gercek onay ister, yukleme oncesi gizli anahtar taramasi yapilir). Ayrica: onceki surumdeki SHA256 dogrulama (kurulum) hatasi duzeltildi."
+  "build": "2026.12.14-58",
+  "notes": "ChatGPT baglantisi KALICI calismiyor hatasi gercekten duzeltildi (ilk kayitta OpenAI'nin dondugu YENI client_id artik token degisiminde kullaniliyor). Ayarlar > Yapay Zeka Saglayicisi kartina da ChatGPT eklendi. 'insufficient_quota' hatasi SARI'nin hatasi degil, OpenAI hesap kredisi meselesidir."
 }

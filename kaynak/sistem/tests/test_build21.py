@@ -2244,7 +2244,7 @@ def test_chatgpt_token_exchange_includes_resource_param(monkeypatch):
             self.result = None
             self.server_address = ("127.0.0.1", 12345)
         def handle_request(self):
-            self.result = {"state": "fixed-state", "code": "abc"}
+            self.result = {"state": "fixed-state", "code": "abc", "client_id": "oaiapp_issued123"}
         def server_close(self):
             pass
 
@@ -2268,6 +2268,7 @@ def test_chatgpt_token_exchange_includes_resource_param(monkeypatch):
 
     msg = cg.connect(timeout=2.0)
     assert captured.get("data", {}).get("resource") == cg.API_BASE
+    assert captured.get("data", {}).get("client_id") == "oaiapp_issued123"
     assert "baglandi" in msg.lower()
 
 
@@ -3155,7 +3156,7 @@ def test_chatgpt_connect_ignores_stray_request_before_real_callback(monkeypatch)
             try:
                 # 2) GERCEK callback
                 real_requests.get(f"http://127.0.0.1:{port}/callback",
-                                   params={"state": captured_state["state"], "code": "abc123"}, timeout=5)
+                                   params={"state": captured_state["state"], "code": "abc123", "client_id": "oaiapp_issued123"}, timeout=5)
             except Exception:
                 pass
 
@@ -3464,3 +3465,83 @@ def test_toolset_github_connector_registered_and_dispatches(ctx, monkeypatch):
     monkeypatch.setattr(gc, "run", lambda ctx, kind, a: f"cagrildi:{kind}")
     res = toolset.dispatch(ctx, "github_connector", {"kind": "durum"})
     assert res.text == "cagrildi:durum"
+
+
+def test_chatgpt_connect_uses_issued_client_id_for_token_exchange_on_first_registration(monkeypatch):
+    """GERCEK hata (kullanici bildirimi): tarayicida 'baglanti tamamlandi' goruluyordu ama Ayarlar
+    sayfasinda hala 'bagli degil' kaliyordu. Sebep: ilk kayitta (dynamic_agent_client) OpenAI
+    callback'e YENI/kalici bir client_id donuyor (orn. 'oaiapp_...') ve token degisiminde BUNUN
+    kullanilmasi gerekiyor — eski kod callback'teki bu client_id'yi hic okumuyor, token istegini
+    hala 'dynamic_agent_client' ile atiyordu (bu da token ucunda GECERSIZ, exchange SESSIZCE
+    basarisiz oluyordu)."""
+    from desktop_control import chatgpt_oauth as cg
+
+    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            self.result = {"state": "fixed-state", "code": "abc", "client_id": "oaiapp_issued999"}
+        def server_close(self):
+            pass
+
+    captured = {}
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+        def json(self):
+            return {"access_token": "tok123", "expires_in": 3600}
+
+    def fake_post(url, data=None, timeout=None):
+        if url == cg.TOKEN_URL:
+            captured["data"] = data
+        return FakeResp()
+
+    import requests as real_requests
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(real_requests, "post", fake_post)
+
+    msg = cg.connect(timeout=2.0)
+    assert "baglandi" in msg.lower(), msg
+    assert captured["data"]["client_id"] == "oaiapp_issued999"
+    assert captured["data"]["client_id"] != cg.DEFAULT_CLIENT_ID
+    # dogru client_id GERCEKTEN kalici olarak saklanmali (sonraki baglantilarda kullanilsin)
+    from desktop_control import secrets_store
+    assert secrets_store.get("chatgpt_client_id") == "oaiapp_issued999"
+
+
+def test_chatgpt_connect_honest_error_when_first_registration_returns_no_client_id(monkeypatch):
+    """Ilk kayitta (dynamic_agent_client) callback'te client_id YOKSA sahte basari verilmez,
+    kayit yarim kalmis sayilir ve GERCEK sebep soylenir (OpenAI'nin kendi dokumantasyonundaki
+    'treat registration as incomplete' kuraliyla uyumlu)."""
+    from desktop_control import chatgpt_oauth as cg
+
+    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            self.result = {"state": "fixed-state", "code": "abc"}  # client_id YOK
+        def server_close(self):
+            pass
+
+    import requests as real_requests
+    posted = {"called": False}
+
+    def fake_post(*a, **k):
+        posted["called"] = True
+        raise AssertionError("token exchange cagirilmamali")
+
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(real_requests, "post", fake_post)
+
+    msg = cg.connect(timeout=2.0)
+    assert "tamamlanamadi" in msg.lower()
+    assert not posted["called"]
