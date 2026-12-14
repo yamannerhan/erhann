@@ -555,19 +555,20 @@ class SariUI:
         self._chat.append(entry)
         self.bus.publish("log", entry)
 
-    def show_image(self, path: str, caption: str = ""):
-        """Sohbette gorsel gosterir (tasarim taslaklari vb.)."""
+    def show_image(self, path: str, caption: str = "", who: str = "s"):
+        """Sohbette gorsel gosterir (tasarim taslaklari, uretilen gorseller, kullanicinin yukledigi gorsel vb.).
+        who='u' -> kullanicinin KENDI baloncugunda (orn. kullanicinin yukledigi gorsel icin)."""
         p = Path(path)
         if not p.is_file():
             return
         mid = secrets.token_hex(6)
         self._media[mid] = str(p)
-        entry = {"who": "s", "text": caption or p.name, "ts": time.strftime("%H:%M"), "img": "/media/" + mid}
+        entry = {"who": who, "text": caption or p.name, "ts": time.strftime("%H:%M"), "img": "/media/" + mid}
         self._chat.append(entry)
         self.bus.publish("log", entry)
 
-    def show_file(self, path: str, caption: str = ""):
-        """Sohbette indirilebilir dosya karti (gorsel/belge/ses)."""
+    def show_file(self, path: str, caption: str = "", who: str = "s"):
+        """Sohbette indirilebilir dosya karti (gorsel/belge/ses/zip). who='u' -> kullanicinin kendi yukledigi dosya icin."""
         p = Path(path)
         if not p.is_file():
             return
@@ -576,7 +577,7 @@ class SariUI:
         ext = p.suffix.lower()
         kind = "image" if ext in (".png", ".jpg", ".jpeg", ".webp") else "audio" if ext in (".wav", ".mp3") else "doc"
         f = {"url": "/media/" + mid, "name": p.name, "kind": kind, "size": p.stat().st_size}
-        entry = {"who": "s", "text": caption or p.name, "ts": time.strftime("%H:%M"), "file": f}
+        entry = {"who": who, "text": caption or p.name, "ts": time.strftime("%H:%M"), "file": f}
         if kind == "image":
             entry["img"] = f["url"]
         self._chat.append(entry)

@@ -99,7 +99,9 @@ function addMsg(who, text, ts, img, file){
   const name = who === 'u' ? 'Sen' : (who === 'sys' ? 'SARI · sistem' : 'SARI');
   const av = who === 'u' ? `<div class="av u">${icon('user')}</div>` : `<div class="av s"><img src="assets/logo.svg" alt=""></div>`;
   const el = document.createElement('div'); el.className = 'msg ' + kind;
-  el.innerHTML = `${av}<div class="bub"><div class="mh"><b>${name}</b><span>${ts || nowHM()}</span></div>${renderText(text)}${img ? `<img class="mimg" src="${img}" alt="görsel">` : ''}${fileCard(file)}</div>`;
+  const genMatch = !img && !file && who !== 'u' && /^(Görsel|Ses|Belge) oluşturuluyor…?$/.test(String(text || '').trim());
+  const body = renderText(text) + (genMatch ? '<div class="genbar"><i></i></div>' : '') + (img ? `<img class="mimg" src="${img}" alt="görsel">` : '') + fileCard(file);
+  el.innerHTML = `${av}<div class="bub"><div class="mh"><b>${name}</b><span>${ts || nowHM()}</span></div>${body}</div>`;
   const mi = el.querySelector('.mimg'); if (mi){ mi.onclick = () => { const o = document.createElement('div'); o.className = 'lightbox'; o.innerHTML = `<img src="${img}">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; mi.onload = () => { msgsEl.scrollTop = msgsEl.scrollHeight; }; }
   const stick = msgsEl.scrollTop + msgsEl.clientHeight >= msgsEl.scrollHeight - 30;
   msgsEl.appendChild(el);
@@ -129,6 +131,8 @@ $('#fileIn').onchange = async e => {
   if (/^image\//.test(f.type)) return sendImage(f);
   if (f.size > 200 * 1024) return toast('Dosya 200 KB’dan büyük; daha küçük bir metin dosyası seç.', true);
   const txt = await f.text();
+  const x = await api('attach_doc', {name: f.name, text: txt});
+  if (!x.ok) return toast(x.error || 'Dosya eklenemedi.', true);
   sendText(`Şu dosyayı incele (${f.name}):\n\n${txt}`);
 };
 $('#msgIn').addEventListener('paste', e => { const it = [...(e.clipboardData && e.clipboardData.items || [])].find(i => i.type.startsWith('image/')); if (it){ e.preventDefault(); sendImage(it.getAsFile()); } });

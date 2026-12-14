@@ -214,6 +214,11 @@ def design_image(ctx: ToolContext, project: str, prompt: str, revise_of: str = "
         if rp.exists():
             base = rp.read_bytes()
     full = (("Edit this existing UI mockup as instructed, keep everything else identical. Instructions: " if base else STYLE + "Design: ") + prompt)
+    if ctx.ui is not None and hasattr(ctx.ui, "write_log"):
+        try:
+            ctx.ui.write_log("SARI: Görsel oluşturuluyor…")
+        except Exception:  # noqa: BLE001
+            pass
     png, info = _gemini_image(full, base)
     if not png:
         return ToolResult(f"Gorsel uretilemedi: {info}. Yedek yol: design_preview ile HTML taslak uret (SARI tarayicisinda gosterilir).")

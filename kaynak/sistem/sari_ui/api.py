@@ -309,6 +309,37 @@ def attach_image(ui, d):
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / f"gorsel_{int(_t.time())}.{ 'jpg' if m.group(1) == 'jpeg' else m.group(1)}"
     f.write_bytes(b)
+    try:
+        ui.show_image(str(f), "Yüklediğin görsel", who="u")
+    except Exception:
+        pass
+    return {"ok": True, "path": str(f)}
+
+
+def attach_doc(ui, d):
+    """Sohbete eklenen (resim olmayan) bir belgeyi kullanicinin KENDI baloncugunda dosya karti olarak gosterir
+    (icerigin TAMAMI ayrica normal 'text' komutuyla modele gonderilir; bu sadece GORSEL onizlemedir)."""
+    import re
+    import time as _t
+
+    from desktop_control.context import default_workspace
+
+    name = str(d.get("name", "") or "dosya")[:120]
+    text = str(d.get("text", ""))
+    if len(text.encode("utf-8", "ignore")) > 200 * 1024:
+        return _err("Dosya 200 KB'dan büyük.")
+    folder = default_workspace() / "_belgeler"
+    folder.mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r"[^\w.\-]+", "_", name)[:80] or "dosya.txt"
+    f = folder / f"{int(_t.time())}_{safe}"
+    try:
+        f.write_text(text, encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        return _err(f"Dosya kaydedilemedi: {e}")
+    try:
+        ui.show_file(str(f), f"Yüklediğin dosya: {name}", who="u")
+    except Exception:
+        pass
     return {"ok": True, "path": str(f)}
 
 
@@ -1154,7 +1185,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "text", "stop", "stop_audio", "pause", "setting", "apikey", "voice", "voice_rename", "permissions", "permission_request", "about", "elevate", "win", "task", "status",
     "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
-    "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
+    "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status"}}
 
 

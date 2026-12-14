@@ -303,6 +303,9 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
            "images": (S, "belgeye eklenecek gorsel yollari, virgulle (istege bagli)")}, ["format", "title", "body"]),
     _decl("make_audio", "METNI SESE CEVIR ve sohbette oynatilabilir/indirilebilir ses dosyasi ver (dogal Turkce, Gemini TTS).",
           {"text": (S, "seslendirilecek metin"), "name": (S, "dosya adi")}, ["text"]),
+    _decl("deliver_zip", "Bir dosyayi/klasoru (orn. yazdigin bir kod projesi) ZIP'leyip SOHBETTE indirilebilir kart olarak ver. Kod/proje yazma gorevini bitirince, "
+          "kullanici 'zip ver/indir' demesini BEKLEMEDEN, proje klasorunu bununla teslim et — sessizce diskte birakma.",
+          {"source": (S, "ziplenecek dosya/klasor yolu"), "name": (S, "zip dosya adi (istege bagli)")}, ["source"]),
     _decl("media_control", "SES / MEDYA: sistem sesi veya UYGULAMA sesi (Spotify, Chrome, VLC...) kis/arttir/ayarla, sessize al, oynat-duraklat, sonraki/onceki sarki. "
           "action: volume_down | volume_up | volume_set (value=yuzde) | mute | unmute | play_pause | next | prev. app: 'spotify' vb. (bos = sistem sesi). "
           "Sonuc 'DOGRULANDI' yazmiyorsa seviyeyi okuyamadi: ekrana bakip dogrula, 'yaptim' DEME.",
@@ -453,7 +456,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -857,6 +860,9 @@ def _call(ctx: ToolContext, name: str, a: dict):
     if name == "make_audio":
         from . import media_out
         return media_out.make_audio(ctx, str(a.get("text", "")), str(a.get("name", "")))
+    if name == "deliver_zip":
+        from . import media_out
+        return media_out.deliver_zip(ctx, str(a.get("source", "")), str(a.get("name", "")))
     if name == "brain":
         from . import brain
         return ToolResult(brain.run(str(a.get("kind", "recall")), a))

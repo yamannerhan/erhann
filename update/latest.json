@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.13-43",
-  "notes": "Build -43: Gemini/Ollama saglayici gecisi artik GERCEK (metin sohbetini gercekten yonlendirir, onayli durum mesajlariyla); GitHub eklenti magazasi kartlari avatar/lisans/son-guncelleme ve kurulum-turu (dogrudan/adaptor/chrome uzantisi/uyumsuz) gosterir, arama hatasi artik sessizce bos liste olarak gosterilmiyor; kurulumda artik mumkunse sabit surum (release) tercih ediliyor ve indirilen eklentinin kendi manifest.json'u artik ezilmiyor; SARI'nin kendi tarayicisi icin Chrome/Edge secimi duzeltildi (Chrome kurulu olsa bile Edge donen eski hata giderildi) ve Chrome Web Store'da gercek uzanti aramasi eklendi (kurulum her zaman tarayicinin kendi onayiyla)."
+  "build": "2026.12.14-44",
+  "notes": "Build -44: Yuklenen gorsel/belge artik sohbette KENDI baloncugunda GORUNUYOR (sadece dosya yolunu yazan bir metin degil); gorsel/belge/ses URETIRKEN (ChatGPT'deki gibi) sohbette '...oluşturuluyor' animasyonlu bir ilerleme cubugu gorunuyor; kod/proje yazma bitince artik proje klasoru ZIP olarak dogrudan sohbette indirilebilir kart halinde veriliyor (deliver_zip); yeni bir uygulama/site/script istendiginde SARI artik ONCE kisa bir PLAN anlatiyor, sonra planin AYNISINI kodluyor (kucuk/triviyal istekerde bu adim atlanir)."
 }

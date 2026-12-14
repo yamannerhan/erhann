@@ -1147,3 +1147,118 @@ def test_web_store_search_empty_result_is_explicit_not_silent(monkeypatch):
     monkeypatch.setattr(sari_browser, "get", lambda: FakeBrowser())
     r = toolset.dispatch(ToolContext(), "web_store_search", {"query": "xyzzy123"})
     assert "sonuc bulunamadi" in r.text
+
+
+def test_deliver_zip_tool_registered_and_dispatches(tmp_path, monkeypatch):
+    from desktop_control import toolset, media_out
+    from desktop_control.context import ToolContext
+
+    assert "deliver_zip" in toolset.AGENT_TOOL_NAMES and "deliver_zip" in toolset.LIVE_TOOL_NAMES
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "main.py").write_text("print('hi')\n", encoding="utf-8")
+
+    shown = []
+
+    class FakeUI:
+        def write_log(self, m): pass
+        def show_file(self, path, caption="", who="s"):
+            shown.append((path, caption, who))
+
+    ctx = ToolContext(ui=FakeUI(), workspace=tmp_path)
+    r = toolset.dispatch(ctx, "deliver_zip", {"source": str(proj), "name": "proj"})
+    assert "ZIP" in r.text
+    assert shown and shown[0][0].endswith(".zip")
+
+
+def test_deliver_zip_missing_source():
+    from desktop_control import media_out
+    from desktop_control.context import ToolContext
+
+    r = media_out.deliver_zip(ToolContext(), "/no/such/path/xyz")
+    assert "yok" in r.text
+
+
+def test_make_image_writes_generating_interim_log(monkeypatch):
+    from desktop_control import media_out, design_tools
+    from desktop_control.context import ToolContext
+
+    monkeypatch.setattr(design_tools, "_gemini_image", lambda prompt, base=None: (None, "test-hata"))
+    logs = []
+
+    class FakeUI:
+        def write_log(self, m): logs.append(m)
+
+    r = media_out.make_image(ToolContext(ui=FakeUI()), "detaylı bir manzara tarifi")
+    assert any("oluşturuluyor" in m for m in logs)
+    assert "üretilemedi" in r.text
+
+
+def test_attach_image_shows_in_user_bubble(monkeypatch, tmp_path):
+    from sari_ui import api
+    import base64
+
+    shown = []
+
+    class FakeUI:
+        def show_image(self, path, caption="", who="s"):
+            shown.append((path, caption, who))
+
+    monkeypatch.setattr("desktop_control.context.default_workspace", lambda: tmp_path)
+    png_1x1 = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    )
+    data_url = "data:image/png;base64," + base64.b64encode(png_1x1).decode()
+    r = api.attach_image(FakeUI(), {"data": data_url})
+    assert r["ok"] is True
+    assert shown and shown[0][2] == "u"
+
+
+def test_attach_doc_api_handler_shows_file_card(monkeypatch, tmp_path):
+    from sari_ui import api
+
+    shown = []
+
+    class FakeUI:
+        def show_file(self, path, caption="", who="s"):
+            shown.append((path, caption, who))
+
+    monkeypatch.setattr("desktop_control.context.default_workspace", lambda: tmp_path)
+    assert "attach_doc" in api.HANDLERS
+    r = api.attach_doc(FakeUI(), {"name": "notlar.txt", "text": "merhaba dunya"})
+    assert r["ok"] is True
+    assert shown and shown[0][2] == "u"
+    from pathlib import Path as _P
+    assert _P(r["path"]).read_text(encoding="utf-8") == "merhaba dunya"
+
+
+def test_attach_doc_rejects_too_large():
+    from sari_ui import api
+
+    r = api.attach_doc(None, {"name": "x.txt", "text": "a" * (210 * 1024)})
+    assert r["ok"] is False
+
+
+def test_show_image_show_file_accept_who_param(tmp_path):
+    from sari_ui.server import SariUI
+
+    ui = SariUI.__new__(SariUI)
+    ui._media = {}
+    ui._chat = []
+
+    class FakeBus:
+        def __init__(self):
+            self.events = []
+        def publish(self, ch, payload):
+            self.events.append((ch, payload))
+
+    ui.bus = FakeBus()
+    f = tmp_path / "x.png"
+    f.write_bytes(b"\x89PNG\r\n")
+    import time
+    ui.show_image(str(f), "test", who="u")
+    assert ui._chat[-1]["who"] == "u"
+    f2 = tmp_path / "y.zip"
+    f2.write_bytes(b"PK")
+    ui.show_file(str(f2), "test2", who="u")
+    assert ui._chat[-1]["who"] == "u"

@@ -68,6 +68,12 @@ def make_image(ctx, prompt: str, name: str = "") -> ToolResult:
         return ToolResult("Hata: görsel için ayrıntılı bir tarif (prompt) gerekli; kullanıcıdan ne istediğini sor.")
     from .design_tools import _gemini_image
 
+    ui = getattr(ctx, "ui", None)
+    if ui is not None and hasattr(ui, "write_log"):
+        try:
+            ui.write_log("SARI: Görsel oluşturuluyor…")
+        except Exception:  # noqa: BLE001
+            pass
     data, info = _gemini_image(prompt)
     src = "Gemini"
     if not data:
@@ -82,6 +88,37 @@ def make_image(ctx, prompt: str, name: str = "") -> ToolResult:
     f.write_bytes(data)
     _show(ctx, f, f"Görsel hazır ({src}). İndir düğmesiyle kaydedebilirsin; değişiklik istersen söyle.")
     return ToolResult(f"Görsel sohbette gösterildi, indirilebilir: {f} (kaynak: {src}). Kullanıcıya tek cümleyle söyle; istemediği bir şey varsa düzeltme iste.")
+
+
+# ---------------- kod/belge klasorunu ZIP olarak sohbette teslim et ----------------
+def deliver_zip(ctx, source: str, name: str = "") -> ToolResult:
+    """Bir dosyayi/klasoru (orn. yazilan bir kod projesi) ZIP'leyip SOHBETTE indirilebilir kart olarak verir
+    (dosyayi sessizce diske yazip birakmaz — kullanici 'Indir' ile hemen alabilir)."""
+    import zipfile
+
+    s = ctx.resolve(source)
+    if not s.exists():
+        return ToolResult(f"Kaynak yok: {s}")
+    f = out_dir("Kod_ve_Belgeler") / _safe(name or s.stem or "proje", ".zip")
+    try:
+        with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+            if s.is_dir():
+                n = 0
+                for p in s.rglob("*"):
+                    if any(x in p.parts for x in (".git", "__pycache__", "node_modules", ".venv")):
+                        continue
+                    if p.is_file():
+                        z.write(p, p.relative_to(s.parent))
+                        n += 1
+                if n == 0:
+                    return ToolResult(f"'{s}' klasörü boş; ZIP oluşturulmadı.")
+            else:
+                z.write(s, s.name)
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(f"ZIP oluşturulamadı: {type(e).__name__}: {str(e)[:160]}")
+    ctx.mark_created(f)
+    _show(ctx, f, f"'{s.name}' hazır (ZIP). İndir düğmesiyle alabilirsin.")
+    return ToolResult(f"ZIP sohbette gösterildi, indirilebilir: {f} ({f.stat().st_size} bayt).")
 
 
 # ---------------- belge ----------------
@@ -241,6 +278,12 @@ def make_document(ctx, fmt: str, title: str, body: str, name: str = "", images: 
         return ToolResult("Hata: belge içeriği (body) boş/çok kısa. Önce kullanıcıdan gerekli bilgileri sor (kim, ne zaman, nerede, taraflar...), sonra tam metni yaz.")
     imgs = [p.strip() for p in str(images or "").split(",") if p.strip() and Path(p.strip()).is_file()]
     f = out_dir("Belgeler") / _safe(name or title or "belge", "." + fmt)
+    ui = getattr(ctx, "ui", None)
+    if ui is not None and hasattr(ui, "write_log"):
+        try:
+            ui.write_log("SARI: Belge oluşturuluyor…")
+        except Exception:  # noqa: BLE001
+            pass
     try:
         (_docx if fmt == "docx" else _pdf)(f, title, body, imgs)
     except ImportError as e:
@@ -257,6 +300,13 @@ def make_audio(ctx, text: str, name: str = "") -> ToolResult:
     if not text:
         return ToolResult("Hata: seslendirilecek metin yok.")
     from sari_ui import api
+
+    ui0 = getattr(ctx, "ui", None)
+    if ui0 is not None and hasattr(ui0, "write_log"):
+        try:
+            ui0.write_log("SARI: Ses oluşturuluyor…")
+        except Exception:  # noqa: BLE001
+            pass
 
     chunks, cur = [], ""
     for s in re.split(r"(?<=[.!?])\s+", text):
