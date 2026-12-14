@@ -155,19 +155,33 @@ def apply(info: dict, log=lambda s: None) -> tuple[bool, str]:
         old_req = (APP_DIR / "requirements.txt").read_bytes() if (APP_DIR / "requirements.txt").is_file() else b""
         bak = ROOT / "_yedekler" / f"guncelleme_{current_build()}"
         n = 0
-        for src in ex.rglob("*"):
-            if not src.is_file():
-                continue
-            rel = src.relative_to(ex)
-            if rel.name in KEEP_FILES or any(p in KEEP_DIRS for p in rel.parts):
-                continue
-            dst = ROOT / rel
-            if dst.is_file():
-                (bak / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(dst, bak / rel)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            n += 1
+        copied: list[Path] = []     # bu guncellemede UZERINE YAZILAN dosyalar (basarisizlikta geri alinir)
+        try:
+            for src in ex.rglob("*"):
+                if not src.is_file():
+                    continue
+                rel = src.relative_to(ex)
+                if rel.name in KEEP_FILES or any(p in KEEP_DIRS for p in rel.parts):
+                    continue
+                dst = ROOT / rel
+                if dst.is_file():
+                    (bak / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(dst, bak / rel)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                copied.append(rel)
+                n += 1
+        except Exception as e:  # noqa: BLE001
+            log("Guncelleme sirasinda hata; eski surume GERI ALINIYOR...")
+            for rel in copied:
+                bfile = bak / rel
+                try:
+                    if bfile.is_file():
+                        shutil.copy2(bfile, ROOT / rel)
+                except Exception:
+                    pass
+            return False, (f"Guncelleme basarisiz oldu ve {len(copied)} dosya eski surume GERI ALINDI "
+                           f"({type(e).__name__}: {str(e)[:120]}).")
         new_req = (APP_DIR / "requirements.txt").read_bytes() if (APP_DIR / "requirements.txt").is_file() else b""
         extra = ""
         if new_req != old_req:
@@ -185,6 +199,13 @@ def apply(info: dict, log=lambda s: None) -> tuple[bool, str]:
     finally:
         _state["busy"] = False
         shutil.rmtree(work, ignore_errors=True)
+
+
+def update_status() -> dict:
+    """Gorev Merkezi panelinde gostermek icin: guncelleme su an suruyor mu, en son bakilan surum ne."""
+    latest = _state.get("latest") or {}
+    return {"busy": bool(_state.get("busy")), "checked": _state.get("checked") or 0,
+            "newer_available": bool(latest.get("newer")), "latest_build": latest.get("build") or ""}
 
 
 def restart() -> None:

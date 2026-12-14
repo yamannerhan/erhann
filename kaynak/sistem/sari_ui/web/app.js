@@ -77,13 +77,43 @@ window.modal = modal; window.askText = askText; window.confirmBox = confirmBox; 
 /* ── Sohbet ── */
 const msgsEl = $('#msgs');
 function nowHM(d){ d = d || new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function copyText(text){
+  text = String(text == null ? '' : text);
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); ta.remove();
+      toast('Kopyalandı.');
+    } catch (e){ toast('Kopyalanamadı.', true); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast('Kopyalandı.')).catch(fallback);
+  } else fallback();
+}
+window.copyText = copyText;
+window.__cbText = window.__cbText || {};
 function renderText(t){
   const lines = String(t).split('\n'); const out = []; let chk = [];
   const flush = () => { if (chk.length){ out.push('<div class="chk">' + chk.join('') + '</div>'); chk = []; } };
-  for (const ln of lines){
+  let i = 0;
+  while (i < lines.length){
+    const ln = lines[i];
+    const fence = /^\s*```/.test(ln);
+    if (fence){
+      flush();
+      const body = []; i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])){ body.push(lines[i]); i++; }
+      i++;
+      const code = body.join('\n');
+      const idx = (window.__cbN = (window.__cbN || 0) + 1);
+      window.__cbText[idx] = code;
+      out.push(`<div class="codeblk"><button class="cbcopy" title="Kodu kopyala" onclick="copyText(window.__cbText[${idx}])">${icon('clip')} Kopyala</button><pre><code>${esc(code)}</code></pre></div>`);
+      continue;
+    }
     const m = ln.match(/^\s*(\[x\]|\[ok\]|\[!\]|\[x!\])\s*(.*)$/i);
     if (m){ const bad = /!/.test(m[1]); chk.push(`<div><span class="bx ${bad ? 'no' : ''}">${bad ? '!' : '✓'}</span><span>${esc(m[2])}</span></div>`); }
     else { flush(); if (ln.trim() !== '' || out.length) out.push(`<div class="mt">${esc(ln).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>`); }
+    i++;
   }
   flush(); return out.join('');
 }
@@ -99,9 +129,11 @@ function addMsg(who, text, ts, img, file){
   const name = who === 'u' ? 'Sen' : (who === 'sys' ? 'SARI · sistem' : 'SARI');
   const av = who === 'u' ? `<div class="av u">${icon('user')}</div>` : `<div class="av s"><img src="assets/logo.svg" alt=""></div>`;
   const el = document.createElement('div'); el.className = 'msg ' + kind;
+  el.dataset.raw = String(text || '');
   const genMatch = !img && !file && who !== 'u' && /^(Görsel|Ses|Belge) oluşturuluyor…?$/.test(String(text || '').trim());
   const body = renderText(text) + (genMatch ? '<div class="genbar"><i></i></div>' : '') + (img ? `<img class="mimg" src="${img}" alt="görsel">` : '') + fileCard(file);
-  el.innerHTML = `${av}<div class="bub"><div class="mh"><b>${name}</b><span>${ts || nowHM()}</span></div>${body}</div>`;
+  const copyBtn = String(text || '').trim() ? `<button class="mcopy" title="Bu mesajı kopyala" onclick="copyText(this.closest('.msg').dataset.raw)">${icon('clip')}</button>` : '';
+  el.innerHTML = `${av}<div class="bub"><div class="mh"><b>${name}</b><span class="mh-r">${ts || nowHM()}${copyBtn}</span></div>${body}</div>`;
   const mi = el.querySelector('.mimg'); if (mi){ mi.onclick = () => { const o = document.createElement('div'); o.className = 'lightbox'; o.innerHTML = `<img src="${img}">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; mi.onload = () => { msgsEl.scrollTop = msgsEl.scrollHeight; }; }
   const stick = msgsEl.scrollTop + msgsEl.clientHeight >= msgsEl.scrollHeight - 30;
   msgsEl.appendChild(el);
@@ -143,19 +175,36 @@ $('#btnWeb').onclick = () => { S.webMode = !S.webMode; $('#btnWeb').classList.to
 $$('.tab').forEach(b => b.onclick = () => {
   $$('.tab').forEach(x => x.classList.toggle('on', x === b));
   const t = b.dataset.tab; $('#tabChat').classList.toggle('on', t === 'chat'); $('#tabHist').classList.toggle('on', t === 'hist'); $('#tabTasks').classList.toggle('on', t === 'tasks');
-  if (t === 'hist') loadHistory(); if (t === 'tasks') loadTasks();
+  if (t === 'hist') loadHistory(); if (t === 'tasks'){ loadTasks(); loadWindowsPanel(); }
 });
+const btnWinRefresh = $('#btnWinRefresh'); if (btnWinRefresh) btnWinRefresh.onclick = loadWindowsPanel;
+setInterval(() => { if ($('#tabTasks') && $('#tabTasks').classList.contains('on')) loadTasks(); }, 4000);
 const STT = {done:'TAMAM', failed:'BAŞARISIZ', error:'HATA', running:'ÇALIŞIYOR', stopped:'DURDURULDU', max_steps:'ADIM SINIRI', interrupted:'YARIM KALDI'};
 async function loadHistory(){
   const r = await api('history', {limit:40}); const el = $('#histList');
   const rows = (r && r.items) || [];
   el.innerHTML = rows.length ? rows.map(x => `<div class="hrow"><span class="st ${esc(x.status)}">${STT[x.status] || esc(x.status)}</span><div><div>${esc(x.goal)}</div><small>${esc(x.when)} · ${x.steps || 0} adım</small>${x.summary ? `<small>${esc(String(x.summary).slice(0, 160))}</small>` : ''}</div></div>`).join('') : '<div class="empty">Henüz bilgisayar görevi yok.<br>“Not Defteri’ni aç ve yaz” gibi bir komut ver.</div>';
 }
+const BGST = {calisiyor:'running', tamam:'done', hata:'failed'};
+const BGLB = {calisiyor:'ÇALIŞIYOR', tamam:'TAMAM', hata:'HATA'};
 async function loadTasks(){
   const r = await api('tasks', {}); const el = $('#taskList'); const rows = (r && r.items) || [];
+  const bg = (r && r.background) || [];
+  const up = r && r.update;
+  const upHtml = (up && (up.busy || up.newer_available)) ? `<div class="hrow"><span class="st ${up.busy ? 'running' : ''}">${up.busy ? 'GÜNCELLENİYOR' : 'GÜNCELLEME VAR'}</span><div>${up.busy ? 'SARI güncelleniyor…' : ('Yeni sürüm: ' + esc(up.latest_build))}</div></div>` : '';
   const cur = r && r.current ? `<div class="hrow"><span class="st running">ÇALIŞIYOR</span><div>${esc(r.current)}</div></div>` : '';
-  el.innerHTML = cur + (rows.length ? rows.map(x => `<div class="hrow"><span class="st ${x.ok ? 'done' : 'failed'}">${x.ok ? 'TAMAM' : 'ENGEL'}</span><div>${esc(x.tool)}<small>${esc(x.when)} · ${esc(String(x.result).slice(0, 110))}</small></div></div>`).join('') : (cur ? '' : '<div class="empty">Çalışan görev yok.<br>Son işlemler burada görünür.</div>'));
+  const bgHtml = bg.length ? `<div class="empty" style="text-align:left;padding:4px 0 2px">Arka plan süreçleri:</div>` +
+    bg.map(x => `<div class="hrow"><span class="st ${BGST[x.status] || ''}">${BGLB[x.status] || esc(x.status)}</span><div>pid ${x.pid}<small>${esc(x.command)}</small></div></div>`).join('') : '';
+  el.innerHTML = upHtml + bgHtml + cur + (rows.length ? rows.map(x => `<div class="hrow"><span class="st ${x.ok ? 'done' : 'failed'}">${x.ok ? 'TAMAM' : 'ENGEL'}</span><div>${esc(x.tool)}<small>${esc(x.when)} · ${esc(String(x.result).slice(0, 110))}</small></div></div>`).join('') : (cur || bgHtml || upHtml ? '' : '<div class="empty">Çalışan görev yok.<br>Son işlemler burada görünür.</div>'));
 }
+async function loadWindowsPanel(){
+  const el = $('#winList'); if (!el) return;
+  const r = await api('windows_list', {});
+  if (!r || r.ok === false){ el.innerHTML = `<div class="empty">${esc((r && r.error) || 'Pencereler listelenemedi.')}</div>`; return; }
+  const rows = r.items || [];
+  el.innerHTML = rows.length ? rows.map(w => `<div class="hrow"><span class="st ${w.minimized ? '' : 'running'}">${w.minimized ? 'SİMGE' : 'AÇIK'}</span><div>${esc(w.title)}<small>${esc(w.process)}</small></div></div>`).join('') : '<div class="empty">Açık pencere bulunamadı.</div>';
+}
+window.loadWindowsPanel = loadWindowsPanel;
 
 /* ── Durum / pill / ayarlar ── */
 const STATE_TXT = {LISTENING:'Dinliyorum...', SPEAKING:'Konuşuyorum...', THINKING:'Düşünüyorum...', PAUSED:'Duraklatıldı', ERROR:'Bir hata oluştu', MUTED:'Mikrofon kapalı', CONNECTING:'Bağlanıyor...'};

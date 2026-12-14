@@ -1455,3 +1455,183 @@ def test_api_indirim_handlers_registered_and_roundtrip():
     assert r3["ok"] is True
     r4 = api.indirim_remove(UI(), {"id": iid})
     assert r4["ok"] is True and r4["items"] == []
+
+
+def test_single_instance_and_updater_already_in_place():
+    """Tek pencere sistemi (mutex + acquire_single_instance) ve otomatik guncelleme (updater.check/apply)
+    build -47 ONCESINDEN beri zaten var; burada sadece dokunulmadigini/var oldugunu dogruluyoruz."""
+    from actions import platform_utils
+    from desktop_control import updater
+
+    assert hasattr(platform_utils, "acquire_single_instance")
+    assert hasattr(updater, "check") and hasattr(updater, "apply") and hasattr(updater, "update_status")
+
+
+def test_task_center_snapshot_reflects_real_background_process():
+    from desktop_control import proc_tools, task_center
+
+    class FakeProc:
+        def __init__(self, rc):
+            self._rc = rc
+        def poll(self):
+            return self._rc
+
+    with proc_tools._bg_lock:
+        proc_tools._bg[99991] = {"proc": FakeProc(None), "command": "derleme calisiyor", "log": "x", "logf": None}
+        proc_tools._bg[99992] = {"proc": FakeProc(0), "command": "kurulum bitti", "log": "x", "logf": None}
+        proc_tools._bg[99993] = {"proc": FakeProc(1), "command": "indirme hata verdi", "log": "x", "logf": None}
+    try:
+        rows = {r["pid"]: r for r in task_center.snapshot()}
+        assert rows[99991]["status"] == "calisiyor"
+        assert rows[99992]["status"] == "tamam"
+        assert rows[99993]["status"] == "hata"
+    finally:
+        with proc_tools._bg_lock:
+            for pid in (99991, 99992, 99993):
+                proc_tools._bg.pop(pid, None)
+
+
+def test_task_center_notifies_once_on_background_completion_and_error():
+    from desktop_control import proc_tools, task_center
+
+    class FakeProc:
+        def __init__(self, rc):
+            self._rc = rc
+        def poll(self):
+            return self._rc
+
+    task_center.reset_reported_for_tests()
+    fired = []
+
+    class M:
+        def _log(self, t): fired.append(("log", t))
+        def _notify_live(self, t): fired.append(("live", t))
+
+    with proc_tools._bg_lock:
+        proc_tools._bg[88881] = {"proc": FakeProc(0), "command": "derleme bitti ok", "log": "x", "logf": None}
+        proc_tools._bg[88882] = {"proc": FakeProc(1), "command": "kurulum hatali", "log": "x", "logf": None}
+    try:
+        task_center.poll_and_notify(M())
+        assert any(k == "live" and "GOREV TAMAMLANDI" in t for k, t in fired)
+        assert any(k == "live" and "GOREV HATA" in t for k, t in fired)
+        fired.clear()
+        task_center.poll_and_notify(M())
+        assert fired == []   # ayni biten islem IKINCI KEZ bildirilmez
+    finally:
+        with proc_tools._bg_lock:
+            for pid in (88881, 88882):
+                proc_tools._bg.pop(pid, None)
+        task_center.reset_reported_for_tests()
+
+
+def test_scheduler_tick_polls_task_center(monkeypatch):
+    from desktop_control import scheduler, task_center
+
+    called = []
+    monkeypatch.setattr(task_center, "poll_and_notify", lambda m: called.append(m))
+
+    class M:
+        def _log(self, t): pass
+        def _notify_live(self, t): pass
+
+    sch = scheduler.Scheduler(M())
+    sch.tick(now=0)
+    assert len(called) == 1
+
+
+def test_windows_snapshot_honest_on_non_windows():
+    from desktop_control import task_center
+
+    ok, rows = task_center.windows_snapshot()
+    # Sandbox Linux'ta calisir: Windows olmadigi icin durustce False donmeli, sahte veri UYDURULMAMALI.
+    assert ok is False
+    assert isinstance(rows, str) and rows
+
+
+def test_api_tasks_includes_background_and_update_status():
+    from sari_ui import api
+
+    class UI:
+        pass
+    r = api.tasks(UI(), {})
+    assert r["ok"] is True
+    assert "background" in r and isinstance(r["background"], list)
+    assert "update" in r and "busy" in r["update"]
+
+
+def test_api_windows_list_registered_and_honest():
+    from sari_ui import api
+
+    assert "windows_list" in api.HANDLERS
+
+    class UI:
+        pass
+    r = api.windows_list(UI(), {})
+    assert r["ok"] is False
+    assert "error" in r
+
+
+def test_surum_bilgisi_tool_registered_and_reads_real_changelog(ctx):
+    from desktop_control import toolset
+
+    assert "surum_bilgisi" in toolset.AGENT_TOOL_NAMES
+    assert "surum_bilgisi" in toolset.LIVE_TOOL_NAMES
+    out = toolset.dispatch(ctx, "surum_bilgisi", {"kind": "son_guncelleme"})
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "Build" in text or "bulunamadi" in text.lower()
+
+
+def test_version_info_parses_oku_beni_build_history():
+    from desktop_control import version_info
+
+    h = version_info.history(3)
+    assert isinstance(h, list)
+    if h:
+        assert "build" in h[0] and "lines" in h[0]
+
+
+def test_updater_apply_rolls_back_on_failure(tmp_path, monkeypatch):
+    from desktop_control import updater
+    import zipfile
+
+    root = tmp_path / "root"
+    sistem = root / "sistem"
+    sistem.mkdir(parents=True)
+    (sistem / "main.py").write_text("eski main", encoding="utf-8")
+    (sistem / "version.py").write_text("eski version", encoding="utf-8")
+    (sistem / "degismeyecek.py").write_text("degismeyecek eski icerik", encoding="utf-8")
+
+    monkeypatch.setattr(updater, "ROOT", root)
+    monkeypatch.setattr(updater, "APP_DIR", sistem)
+
+    zp = tmp_path / "SARI_update.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("sistem/main.py", "yeni main")
+        z.writestr("sistem/version.py", "yeni version")
+        z.writestr("sistem/degismeyecek.py", "yeni icerik")
+
+    def fake_download(url, dest):
+        if "sha" in str(dest):
+            import hashlib
+            dest.write_text(hashlib.sha256(zp.read_bytes()).hexdigest(), encoding="utf-8")
+        else:
+            dest.write_bytes(zp.read_bytes())
+
+    real_copy2 = updater.shutil.copy2
+    calls = {"n": 0}
+
+    def flaky_copy2(src, dst):
+        calls["n"] += 1
+        if calls["n"] == 3:   # bir kac dosya kopyalandiktan SONRA patlat
+            raise OSError("simulated disk error")
+        return real_copy2(src, dst)
+
+    monkeypatch.setattr(updater, "_download", fake_download)
+    monkeypatch.setattr(updater.shutil, "copy2", flaky_copy2)
+
+    ok, msg = updater.apply({"asset_url": "http://x/SARI_update.zip", "sha_url": "http://x/sha",
+                             "build": "2026.1.1-999"})
+    assert ok is False
+    assert "GERI ALINDI" in msg
+    # geri alinan dosyalar ESKI icerigiyle kalmis olmali (bozulmamali)
+    assert (sistem / "degismeyecek.py").read_text(encoding="utf-8") == "degismeyecek eski icerik"

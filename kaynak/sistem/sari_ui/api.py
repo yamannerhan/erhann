@@ -410,13 +410,26 @@ def history(ui, d):
 
 
 def tasks(ui, d):
-    from desktop_control import store
+    from desktop_control import store, task_center
 
     c = _controller(ui)
     cur = c._goal if c and c.running else ""
     rows = store.recent_audit(25)
+    from desktop_control import updater
+
     return {"ok": True, "current": cur, "items": [{"tool": r["tool"], "result": r["result"] or "", "ok": r["approved"] != 0 and r["risk"] != "blocked",
-                                                   "when": _when(r["ts"])} for r in rows]}
+                                                   "when": _when(r["ts"])} for r in rows],
+            "background": task_center.snapshot(), "update": updater.update_status()}
+
+
+def windows_list(ui, d):
+    from desktop_control import task_center
+
+    ok, rows = task_center.windows_snapshot()
+    if not ok:
+        return {"ok": False, "error": f"Pencereler listelenemedi: {rows}"}
+    return {"ok": True, "items": [{"title": w.get("title", ""), "process": w.get("process", ""),
+                                   "minimized": bool(w.get("minimized"))} for w in rows]}
 
 
 def audit(ui, d):
@@ -1228,7 +1241,7 @@ def set_refresh(ui, d):
 
 HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswith("_") and n in {
     "text", "stop", "stop_audio", "pause", "setting", "apikey", "voice", "voice_rename", "permissions", "permission_request", "about", "elevate", "win", "task", "status",
-    "history", "tasks", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
+    "history", "tasks", "windows_list", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status",

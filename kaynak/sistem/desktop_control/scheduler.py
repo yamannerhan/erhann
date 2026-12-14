@@ -174,6 +174,12 @@ class Scheduler:
 
     def tick(self, now: float | None = None) -> None:
         now = now or time.time()
+        try:
+            from . import task_center
+
+            task_center.poll_and_notify(self.m)
+        except Exception as e:  # noqa: BLE001
+            print(f"[SARI:SCHED] gorev merkezi: {type(e).__name__}: {e}")
         with _lock:
             jobs = _load()
             due = [j for j in jobs if j.get("next", 0) <= now]

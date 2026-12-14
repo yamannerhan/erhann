@@ -168,6 +168,11 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
     _decl("set_ui_option", "Arayuz ayari: weather_city (hava durumu sehri, bos=otomatik) veya accent (renk: altin, mavi, yesil, kirmizi, mor, turuncu, pembe, turkuaz, beyaz veya #rrggbb).",
           {"option": (S, "weather_city | accent | theme | hide | show | badge (fare simgesi: deger ac/kapat) | phone (telefon baglantisi: ac/kapat; QR ve adres verir) | perf (performans modu: ac/kapat)"), "value": (S, "deger")}, ["option", "value"]),
     _decl("list_learned_apps", "Daha once acilan/ogrenilen uygulamalari listele."),
+    _decl("surum_bilgisi", "SARI'nin KENDI guncel surumunu ve GERCEK degisiklik gecmisini (OKU_BENI.txt) doner. "
+                           "'Son guncellemede ne degisti', 'hangi ozelliklerin var', 'yeni neler yapabiliyorsun' gibi sorularda "
+                           "CEVAP VERMEDEN ONCE bu araci cagir; asla ezberden veya tahminle cevap verme, "
+                           "henuz yapilmamis/calismayan bir ozelligi calisiyormus gibi ANLATMA.",
+          {"kind": (S, "ozet (varsayilan, mevcut ozellikler) | son_guncelleme | tum_gecmis")}),
     # ── Internet ───────────────────────────────────────────────────────────
     _decl("web_search", "Internette ara (baslik, adres, ozet).", {"query": (S, "arama"), "limit": (I, "sonuc sayisi")}, ["query"]),
     _decl("web_fetch", "Bir web sayfasinin metnini oku.", {"url": (S, "adres"), "max_chars": (I, "karakter")}, ["url"]),
@@ -479,7 +484,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -823,6 +828,10 @@ def _call(ctx: ToolContext, name: str, a: dict):
     if name == "list_learned_apps":
         rows = store.list_apps(40)
         return "\n".join(f"{r['name']} — {r['opens']} kez" + (f" — {r['path']}" if r['path'] else "") for r in rows) or "Henuz ogrenilen uygulama yok."
+    if name == "surum_bilgisi":
+        from . import version_info
+
+        return version_info.run(str(a.get("kind", "ozet")))
 
     # Internet
     if name == "web_search":

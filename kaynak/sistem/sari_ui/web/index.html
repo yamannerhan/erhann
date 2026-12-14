@@ -117,7 +117,11 @@
     </div>
     <div id="tabChat" class="tabbody on"><div id="msgs" class="scroll"></div></div>
     <div id="tabHist" class="tabbody"><div id="histList" class="scroll"></div></div>
-    <div id="tabTasks" class="tabbody"><div id="taskList" class="scroll"></div></div>
+    <div id="tabTasks" class="tabbody">
+      <div class="winhead"><span>İzlenen pencereler</span><button id="btnWinRefresh" class="btn" style="padding:2px 9px;font-size:10px">Yenile</button></div>
+      <div id="winList" class="scroll" style="max-height:110px"></div>
+      <div id="taskList" class="scroll"></div>
+    </div>
     <div class="inrow">
       <input id="msgIn" type="text" autocomplete="off" placeholder="Bir komut yazın veya konuşun..." spellcheck="false">
       <button id="btnSend" title="Gönder"><i data-i="send"></i></button>

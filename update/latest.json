@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-46",
-  "notes": "Build -46: SARI Smart Search entegrasyonu (akilli, cok kriterli arama), Indirim Takipcisi (etiket bazli, coklu magaza, 30 dk'da bir arka plan tarama, sesli bildirim)."
+  "build": "2026.12.14-47",
+  "notes": "Build -47: Gorev Merkezi (canli arka plan islem takibi + bildirim), guncelleme basarisiz olursa otomatik geri alma, sohbet mesaj/kod kopyalama butonlari, SARI'nin kendi surum/degisiklik gecmisini bilmesi."
 }
