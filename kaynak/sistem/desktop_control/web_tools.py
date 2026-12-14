@@ -122,19 +122,36 @@ def download_file(ctx: ToolContext, url: str, dest: str = "") -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".part")
     size = 0
+    last_pct = -1
+    # Build -65 DUZELTME (kullanici bildirimi: buyuk dosya indirirken "cok bekletiyor",
+    # hicbir ilerleme gorunmuyordu): bilinen toplam boyut (Content-Length) varsa her %5'te
+    # bir ctx.step ile GERCEK indirme yuzdesi sohbete yazilir; boyut bilinmiyorsa (sunucu
+    # vermiyorsa) en azindan "indiriliyor" adim karti gosterilir, sahte bir yuzde UYDURULMAZ.
     with requests.get(u, headers={"User-Agent": UA}, stream=True, timeout=60) as r:
         r.raise_for_status()
+        try:
+            total = int(r.headers.get("Content-Length") or 0)
+        except ValueError:
+            total = 0
+        ctx.step(f"{name} indiriliyor", "calisiyor", 0 if total else None)
         with open(tmp, "wb") as f:
             for chunk in r.iter_content(1 << 16):
                 safety.check_stop()
                 f.write(chunk)
                 size += len(chunk)
+                if total:
+                    pct = min(99, int(size / total * 100))
+                    if pct != last_pct and pct % 5 == 0:
+                        ctx.step(f"{name} indiriliyor", "calisiyor", pct)
+                        last_pct = pct
                 if size > 2_000_000_000:
                     f.close()
                     tmp.unlink(missing_ok=True)
+                    ctx.step(f"{name} indirme iptal edildi (2 GB siniri)", "hata", None)
                     return "Hata: dosya 2 GB'tan buyuk, indirme iptal edildi."
     os.replace(tmp, target)
     ctx.mark_created(target)
+    ctx.step(f"{name} indirildi", "tamam", 100)
     return f"Indirildi: {target} ({size} bayt) kaynak: {host}"
 
 

@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 from . import safety, system_tweaks as st
@@ -56,6 +57,58 @@ def _async_elevated(script: str, log: str) -> str:
     return log
 
 
+def _watch_progress_log(ctx, log_path: str, timeout: float = 1800.0) -> None:
+    """Build -65 DUZELTME (kullanici bildirimi: surucu kurma/indirme/silme gibi uzun suren
+    islemler SESSIZCE beklettigi icin 'hata verdi' saniliyordu — aslinda arka planda calisiyordu
+    ama HICBIR adim/yuzde gorunmuyordu). Log dosyasindaki "ILERLEME|i|toplam|baslik",
+    "BITTI|mesaj", "HATA|mesaj" bicimindeki satirlari CANLI okuyup ctx.step(baslik, durum, yuzde)
+    ile sohbete GERCEK zamanli adim/yuzde karti olarak yazar. Ayri bir arka plan ipliginde
+    calisir; asil arac cagrisini (dispatch) BLOKLAMAZ, o aninda "arka planda basladi" doner."""
+
+    def _watch() -> None:
+        seen = 0
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                with open(log_path, "r", encoding="utf-8", errors="ignore") as f:
+                    lines = f.readlines()
+            except OSError:
+                lines = []
+            new_lines, seen = lines[seen:], len(lines)
+            for raw in new_lines:
+                line = raw.strip()
+                if not line:
+                    continue
+                parts = line.split("|")
+                tag = parts[0].strip().upper()
+                if tag == "ILERLEME" and len(parts) >= 4:
+                    try:
+                        i, total = int(parts[1]), int(parts[2])
+                    except ValueError:
+                        continue
+                    title = "|".join(parts[3:]).strip()
+                    pct = round(i / total * 100) if total else None
+                    ctx.step(title, "calisiyor", pct)
+                elif tag == "BITTI":
+                    msg = "|".join(parts[1:]).strip() or "Islem tamamlandi."
+                    ctx.step(msg, "tamam", 100)
+                    ui = getattr(ctx, "ui", None)
+                    if ui:
+                        try:
+                            ui.write_log(f"SARI: {msg}")
+                        except Exception:
+                            pass
+                    return
+                elif tag == "HATA":
+                    msg = "|".join(parts[1:]).strip() or "Islem hata verdi."
+                    ctx.step(msg, "hata", None)
+                    return
+            time.sleep(1.0)
+        ctx.step("Zaman asimi — islem hala suruyor olabilir, Aygit Yoneticisi'nden/Windows Update'ten kontrol edin.", "hata", None)
+
+    threading.Thread(target=_watch, daemon=True, name="sari-pc-care-progress").start()
+
+
 def run(ctx, kind: str, arg: str = "") -> str:
     k = (kind or "").strip().lower()
     if not IS_WIN:
@@ -69,30 +122,62 @@ def run(ctx, kind: str, arg: str = "") -> str:
     if k == "drivers_install":
         safety.gate(tid, "pc_care", {"kind": k}, safety.Risk(safety.CONFIRM, "surucu kurulumu (Windows Update)"),
                     "Windows Update surucu katalogundan eksik/guncel suruculer aranip kurulacak (yonetici izni gerekir).")
+        # Build -65 DUZELTME: eskiden TEK, buyuk bir toplu islem olarak (st.run_elevated ile,
+        # 1500 saniyeye kadar) BLOKE eder, hicbir ilerleme gostermeden beklenirdi — kullanici
+        # bunu "hata veriyor/cok bekletiyor" olarak bildirdi. Artik her surucu TEK TEK indirilip
+        # kuruluyor, her adimda log dosyasina "ILERLEME|i|toplam|baslik" satiri yaziliyor;
+        # _watch_progress_log bunu CANLI okuyup sohbette gercek adim/yuzde karti olarak gosterir.
         script = r"""
 $s = New-Object -ComObject Microsoft.Update.Session
 $q = $s.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver'")
-if ($q.Updates.Count -eq 0) { 'Kurulacak surucu guncellemesi bulunamadi.'; exit 0 }
-$c = New-Object -ComObject Microsoft.Update.UpdateColl
-foreach ($u in $q.Updates) { $u.AcceptEula(); [void]$c.Add($u); ('Bulundu: ' + $u.Title) }
-$d = $s.CreateUpdateDownloader(); $d.Updates = $c; [void]$d.Download()
-$i = $s.CreateUpdateInstaller(); $i.Updates = $c; $r = $i.Install()
-('Sonuc kodu: ' + $r.ResultCode + ' (2 = basarili); yeniden baslatma gerekli mi: ' + $r.RebootRequired)
+$total = $q.Updates.Count
+if ($total -eq 0) { 'BITTI|Kurulacak surucu guncellemesi bulunamadi.'; exit 0 }
+$i = 0
+foreach ($u in $q.Updates) {
+    $i++
+    "ILERLEME|$i|$total|$($u.Title) indiriliyor"
+    $u.AcceptEula()
+    $c1 = New-Object -ComObject Microsoft.Update.UpdateColl
+    [void]$c1.Add($u)
+    $dl = $s.CreateUpdateDownloader(); $dl.Updates = $c1; [void]$dl.Download()
+    "ILERLEME|$i|$total|$($u.Title) kuruluyor"
+    $inst = $s.CreateUpdateInstaller(); $inst.Updates = $c1; [void]$inst.Install()
+}
+"BITTI|Surucu kurulumu tamamlandi ($total adet). Bazi suruculer icin bilgisayarin yeniden baslatilmasi gerekebilir."
 """
-        code, out = st.run_elevated(script, 1500)
-        return out or f"Surucu kurulumu tamamlandi (kod {code}); cikti yok."
+        log = os.path.join(tempfile.gettempdir(), "sari_surucu_kurulum.txt")
+        _async_elevated(script, log)
+        _watch_progress_log(ctx, log)
+        return "Surucu kurulumu arka planda basladi; her surucunun adimi ve yuzdesi sohbette canli gorunecek."
     if k == "system_files":
         safety.gate(tid, "pc_care", {"kind": k}, safety.Risk(safety.CONFIRM, "sistem dosyasi onarimi (sfc/DISM)"),
                     "sfc /scannow ve DISM /RestoreHealth calistirilacak (10-30 dk surebilir, yonetici izni gerekir).")
+        # Build -65: artik sadece "log dosyasini kendin oku" denmiyor; bir baslangic adim karti
+        # gosteriliyor ve tamamlaninca ayri bir kart + sohbet mesajiyla GERCEKTEN haber veriliyor.
+        ctx.step("Sistem dosyasi onarimi basladi (sfc + DISM, 10-30 dk surebilir)", "calisiyor", 0)
         log = os.path.join(tempfile.gettempdir(), "sari_sistem_onarim.txt")
-        _async_elevated("sfc /scannow; DISM /Online /Cleanup-Image /RestoreHealth; 'BITTI'", log)
-        return f"Onarim yonetici olarak arka planda basladi. Ilerleme/sonuc: {log} (read_file ile oku; 'BITTI' yazinca tamamdir)."
+        _async_elevated("sfc /scannow; DISM /Online /Cleanup-Image /RestoreHealth; "
+                        "'BITTI|Sistem dosyasi onarimi tamamlandi.'", log)
+        _watch_progress_log(ctx, log, timeout=2400)
+        return f"Onarim yonetici olarak arka planda basladi; bittiginde sohbette haber verilecek (log: {log})."
     if k == "runtimes":
         safety.gate(tid, "pc_care", {"kind": k}, safety.Risk(safety.CONFIRM, "program kurulumu (winget)"),
                     "Resmi calisma zamanlari kurulacak: " + ", ".join(n for _, n in RUNTIMES))
-        script = "\n".join(f"winget install --id {i} -e --silent --accept-package-agreements --accept-source-agreements; ('{i}: kod ' + $LASTEXITCODE)" for i, _ in RUNTIMES)
-        code, out = st.run_elevated(script, 1500)
-        return "Calisma zamani kurulumu (kod 0 / -1978335189 = zaten kurulu):\n" + (out[-900:] or "cikti yok")
+        # Build -65 DUZELTME: eskiden tum paketler TEK bir bloke eden cagri icinde kuruluyordu,
+        # hicbir ara ilerleme bildirilmiyordu. Artik tek bir yonetici betigi (TEK UAC) icinde
+        # paketler SIRAYLA kuruluyor, her biri icin "ILERLEME|i|toplam|ad" satiri yaziliyor.
+        total = len(RUNTIMES)
+        steps = []
+        for idx, (pid, name) in enumerate(RUNTIMES, start=1):
+            nm = name.replace("'", "''")
+            steps.append(f'"ILERLEME|{idx}|{total}|{nm} kuruluyor"')
+            steps.append(f"winget install --id {pid} -e --silent --accept-package-agreements --accept-source-agreements | Out-Null")
+            steps.append(f'"SONUC|{pid}|kod $LASTEXITCODE"')
+        script = "\n".join(steps) + '\n"BITTI|Calisma zamani kurulumu tamamlandi (kod 0 / -1978335189 = zaten kurulu)."'
+        log = os.path.join(tempfile.gettempdir(), "sari_calisma_zamani_kurulum.txt")
+        _async_elevated(script, log)
+        _watch_progress_log(ctx, log)
+        return "Calisma zamani kurulumu arka planda basladi; her paketin adimi ve yuzdesi sohbette canli gorunecek."
     if k == "dll":
         return dll_advice(arg)
     if k == "virus_status":
@@ -110,10 +195,14 @@ $i = $s.CreateUpdateInstaller(); $i.Updates = $c; $r = $i.Install()
             mode, path = "CustomScan", arg
         safety.gate(tid, "pc_care", {"kind": k, "arg": arg}, safety.Risk(safety.CONFIRM, "virus taramasi"),
                     f"Microsoft Defender {mode} baslatilacak" + (f" ({path})" if path else "") + " (yonetici izni gerekir).")
+        ctx.step(f"{mode} baslatildi (Microsoft Defender)" + (f" — {path}" if path else ""), "calisiyor", 0)
         log = os.path.join(tempfile.gettempdir(), "sari_virus_tarama.txt")
-        sc = f"Start-MpScan -ScanType {mode}" + (f" -ScanPath '{path}'" if path else "") + "; 'TARAMA BITTI'; Get-MpThreat | ForEach-Object { 'TEHDIT: ' + $_.ThreatName }"
+        sc = (f"Start-MpScan -ScanType {mode}" + (f" -ScanPath '{path}'" if path else "") +
+              "; 'BITTI|Tarama tamamlandi; tehdit varsa pc_care kind=virus_status ile GERCEK listeyi gor.'"
+              "; Get-MpThreat | ForEach-Object { 'TEHDIT: ' + $_.ThreatName }")
         _async_elevated(sc, log)
-        return f"{mode} baslatildi (arka planda). Sonuc: {log} veya pc_care kind=virus_status. Tam tarama uzun surer."
+        _watch_progress_log(ctx, log, timeout=3600)
+        return f"{mode} baslatildi (arka planda). Bittiginde sohbette haber verilecek; detay icin: {log} veya pc_care kind=virus_status."
     if k == "health":
         out = st.run_normal("Get-PhysicalDisk | ForEach-Object { 'Disk: {0} — {1} — {2}' -f $_.FriendlyName,$_.HealthStatus,$_.OperationalStatus }; "
                             "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { 'Surucu {0} bos: {1} GB / {2} GB' -f $_.DeviceID,[math]::Round($_.FreeSpace/1GB),[math]::Round($_.Size/1GB) }; "

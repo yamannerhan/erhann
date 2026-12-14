@@ -123,13 +123,17 @@ function fileCard(f){
   const ic = f.kind === 'audio' ? 'SES' : f.kind === 'image' ? 'IMG' : (/\.pdf$/i.test(nm) ? 'PDF' : 'DOC');
   return `<div class="fcard"><span class="fic">${ic}</span><span class="fnm"><b>${nm}</b><small>${kb}</small></span>${f.kind === 'audio' ? `<audio controls preload="none" src="${f.url}"></audio>` : ''}<a class="btn gold fdl" href="${f.url}?dl=1" download="${nm}">İndir</a></div>`;
 }
-function addMsg(who, text, ts, img, file, state){
+function addMsg(who, text, ts, img, file, state, pct){
   if (!String(text || '').trim() && !img && !file) return;
   if (who === 'adim'){
     // Build -55: GOREV KARTI — duz sohbet balonu DEGIL, kucuk bir ilerleme cipi.
+    // Build -65: 'pct' (0-100) verilince ayrica kucuk bir YUZDE cubugu da gosterilir
+    // (uzun suren kurulum/indirme islemlerinde sessiz beklemek yerine canli ilerleme).
     const st = (state === 'tamam' || state === 'hata') ? state : 'calisiyor';
+    const p = (typeof pct === 'number' && pct >= 0 && pct <= 100) ? Math.round(pct) : null;
+    const bar = p !== null ? `<div class="adim-bar"><i style="width:${p}%"></i></div><span class="adim-pct">%${p}</span>` : '';
     const row = document.createElement('div'); row.className = 'adim-row';
-    row.innerHTML = `<div class="adim-chip ${st}"><span class="dot2"></span><span>${String(text || '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span></div>`;
+    row.innerHTML = `<div class="adim-chip ${st}"><span class="dot2"></span><span>${String(text || '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>${bar}</div>`;
     const stick = msgsEl.scrollTop + msgsEl.clientHeight >= msgsEl.scrollHeight - 30;
     msgsEl.appendChild(row);
     while (msgsEl.children.length > 300) msgsEl.firstChild.remove();
@@ -176,7 +180,7 @@ window.clearChat = clearChat;
 /* ── Coklu sohbet gecmisi (Build -63): yeni/degistir/sil/yeniden adlandir ── */
 function reloadChatFromArray(arr){
   clearChatView();
-  (arr || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state));
+  (arr || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state, m.pct));
 }
 async function openChatsModal(){
   const r = await api('sohbet_listele', {});
@@ -536,7 +540,7 @@ function handle(t, d){
   lastEvt = Date.now();
   if (t === 'hello'){
     S.settings = d.settings || {}; applyPerf(S.settings.perf_mode); applyLook(S.settings.theme || '', S.settings.accent || ''); applyHidden(S.settings.hidden_ui); S.muted = !!d.muted; S.paused = !!d.paused; S.state = d.state || 'LISTENING'; S.apiOk = d.api_ok; S.taskRunning = !!d.task_running;
-    clearChatView(); (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state)); onWeather(d.weather); if (d.stats) onStats(d.stats);
+    clearChatView(); (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state, m.pct)); onWeather(d.weather); if (d.stats) onStats(d.stats);
     if (d.need_key) apiKeyDialog(); paintState();
     if (!S.settings.onboarded && !d.need_key && !DEMO) setTimeout(() => { if (!S.settings.onboarded && window.startOnboarding) window.startOnboarding(); }, 1500);
     else if (!S.settings.perms_asked && !d.need_key && !DEMO) setTimeout(async () => {
@@ -545,7 +549,7 @@ function handle(t, d){
       await api('setting', {key:'perms_asked', value:true});
       if (ok){ const x = await api('permission_request', {kind:'location'}); toast(x.message || x.error, !x.ok); }
     }, 2500);
-  } else if (t === 'log') addMsg(d.who, d.text, d.ts, d.img, d.file, d.state);
+  } else if (t === 'log') addMsg(d.who, d.text, d.ts, d.img, d.file, d.state, d.pct);
   else if (t === 'state'){ S.state = d.state; S.paused = !!d.paused; paintState(); }
   else if (t === 'audio'){ S.mic = d.mic || 0; S.out = d.out || 0; }
   else if (t === 'stats') onStats(d);

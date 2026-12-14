@@ -4284,3 +4284,251 @@ def test_text_chat_plan_mode_sends_live_picked_model(monkeypatch):
     assert reply == "tamam"
     assert captured["model"] == "gpt-5-codex"
     assert captured["model"] != cg.DEFAULT_MODEL
+
+
+# ---------------------------------------------------------------------------
+# Build -65: uzun suren islemler (surucu/calisma-zamani kurulumu, buyuk dosya
+# indirme) artik sessizce BEKLEMIYOR -- canli ADIM + YUZDE ilerlemesi bildiriyor.
+# ---------------------------------------------------------------------------
+
+def test_context_step_accepts_optional_pct_without_error():
+    from desktop_control.context import ToolContext
+
+    ctx = ToolContext()
+    ctx.step("deneme", "calisiyor")          # eski 2-parametre cagrisi hala calismali
+    ctx.step("deneme", "calisiyor", 42)      # yeni 3. parametre
+
+
+def test_write_log_adim_with_percentage_sets_pct_field():
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("ADIM[calisiyor:42]: Surucu X kuruluyor")
+    assert u._chat[-1]["who"] == "adim"
+    assert u._chat[-1]["state"] == "calisiyor"
+    assert u._chat[-1]["pct"] == 42
+    assert u._chat[-1]["text"] == "Surucu X kuruluyor"
+
+
+def test_write_log_adim_without_percentage_has_no_pct_field():
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("ADIM[tamam]: Bitti")
+    assert "pct" not in u._chat[-1]
+
+
+def test_write_log_adim_percentage_clamped_to_0_100():
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("ADIM[calisiyor:150]: asiri deger")
+    assert u._chat[-1]["pct"] == 100
+    u.write_log("ADIM[calisiyor:-5]: negatif deger")
+    assert u._chat[-1]["pct"] == 0
+
+
+def test_manager_step_sends_percentage_suffix_when_given():
+    from desktop_control.manager import DesktopController
+
+    class FakeUI:
+        def __init__(self):
+            self.lines = []
+
+        def write_log(self, t):
+            self.lines.append(t)
+
+    dc = DesktopController.__new__(DesktopController)
+    dc.ui = FakeUI()
+    dc._step("Ornek adim", "calisiyor", 55)
+    assert dc.ui.lines[-1] == "ADIM[calisiyor:55]: Ornek adim"
+    dc._step("Yuzdesiz adim", "tamam")
+    assert dc.ui.lines[-1] == "ADIM[tamam]: Yuzdesiz adim"
+
+
+def test_pc_care_watch_progress_log_reports_ilerleme_and_bitti(tmp_path):
+    import threading
+    from desktop_control import pc_care
+
+    log = tmp_path / "ilerleme.txt"
+    log.write_text("ILERLEME|1|2|Birinci paket kuruluyor\nILERLEME|2|2|Ikinci paket kuruluyor\nBITTI|Hepsi bitti.\n", encoding="utf-8")
+
+    steps = []
+    done = threading.Event()
+
+    class FakeUI:
+        def write_log(self, t):
+            pass
+
+    class FakeCtx:
+        ui = FakeUI()
+
+        def step(self, title, state="calisiyor", pct=None):
+            steps.append((title, state, pct))
+            if state == "tamam":
+                done.set()
+
+    pc_care._watch_progress_log(FakeCtx(), str(log), timeout=10)
+    assert done.wait(5), "BITTI satiri zamaninda islenmedi"
+    titles = [s[0] for s in steps]
+    assert "Birinci paket kuruluyor" in titles
+    assert "Ikinci paket kuruluyor" in titles
+    pcts = {s[0]: s[2] for s in steps}
+    assert pcts["Birinci paket kuruluyor"] == 50
+    assert pcts["Ikinci paket kuruluyor"] == 100
+    assert steps[-1] == ("Hepsi bitti.", "tamam", 100)
+
+
+def test_pc_care_watch_progress_log_reports_hata_and_stops(tmp_path):
+    import threading
+    from desktop_control import pc_care
+
+    log = tmp_path / "hata.txt"
+    log.write_text("HATA|Bir seyler ters gitti.\n", encoding="utf-8")
+
+    steps = []
+    done = threading.Event()
+
+    class FakeCtx:
+        ui = None
+
+        def step(self, title, state="calisiyor", pct=None):
+            steps.append((title, state, pct))
+            if state == "hata":
+                done.set()
+
+    pc_care._watch_progress_log(FakeCtx(), str(log), timeout=10)
+    assert done.wait(5)
+    assert steps[-1] == ("Bir seyler ters gitti.", "hata", None)
+
+
+def test_pc_care_drivers_install_starts_background_progress_watcher(monkeypatch):
+    from desktop_control import pc_care, safety
+
+    monkeypatch.setattr(pc_care, "IS_WIN", True)
+    safety.set_confirm_handler(lambda t, m: True)
+
+    called = {}
+    monkeypatch.setattr(pc_care, "_async_elevated", lambda script, log: called.setdefault("script", script) or log)
+    monkeypatch.setattr(pc_care, "_watch_progress_log", lambda ctx, log, timeout=1800.0: called.setdefault("watched", log))
+
+    class FakeCtx:
+        task_id = None
+
+        def step(self, *a, **k):
+            pass
+
+    msg = pc_care.run(FakeCtx(), "drivers_install")
+    assert "arka planda basladi" in msg.lower()
+    assert "ILERLEME" in called["script"]
+    assert "BITTI" in called["script"]
+    assert called["watched"]
+
+
+def test_pc_care_runtimes_installs_sequentially_with_progress(monkeypatch):
+    from desktop_control import pc_care, safety
+
+    monkeypatch.setattr(pc_care, "IS_WIN", True)
+    safety.set_confirm_handler(lambda t, m: True)
+
+    called = {}
+    monkeypatch.setattr(pc_care, "_async_elevated", lambda script, log: called.setdefault("script", script) or log)
+    monkeypatch.setattr(pc_care, "_watch_progress_log", lambda ctx, log, timeout=1800.0: called.setdefault("watched", log))
+
+    class FakeCtx:
+        task_id = None
+
+        def step(self, *a, **k):
+            pass
+
+    msg = pc_care.run(FakeCtx(), "runtimes")
+    assert "arka planda basladi" in msg.lower()
+    assert called["script"].count("ILERLEME|") == len(pc_care.RUNTIMES)
+    assert "BITTI" in called["script"]
+
+
+def test_web_tools_download_file_reports_percentage_with_content_length(tmp_path, monkeypatch):
+    from desktop_control import web_tools, safety
+    from desktop_control.context import ToolContext
+
+    safety.set_confirm_handler(lambda t, m: True)
+    steps = []
+    ctx = ToolContext(workspace=tmp_path, step=lambda t, s="calisiyor", p=None: steps.append((t, s, p)))
+
+    payload = b"x" * 1000
+
+    class FakeResp:
+        status_code = 200
+        headers = {"Content-Length": str(len(payload))}
+
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, chunk_size):
+            for i in range(0, len(payload), 200):
+                yield payload[i:i + 200]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: FakeResp())
+    out = web_tools.download_file(ctx, "https://example.com/dosya.bin")
+    assert "Indirildi" in out
+    assert steps[0][1] == "calisiyor"
+    assert steps[-1] == (steps[-1][0], "tamam", 100)
+    pcts = [s[2] for s in steps if s[2] is not None]
+    assert 100 in pcts
+
+
+def test_web_tools_download_file_no_content_length_still_steps(tmp_path, monkeypatch):
+    from desktop_control import web_tools, safety
+    from desktop_control.context import ToolContext
+
+    safety.set_confirm_handler(lambda t, m: True)
+    steps = []
+    ctx = ToolContext(workspace=tmp_path, step=lambda t, s="calisiyor", p=None: steps.append((t, s, p)))
+
+    class FakeResp:
+        status_code = 200
+        headers = {}
+
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, chunk_size):
+            yield b"abc"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: FakeResp())
+    out = web_tools.download_file(ctx, "https://example.com/dosya.bin")
+    assert "Indirildi" in out
+    assert steps[0][2] is None     # boyut bilinmiyor -- sahte yuzde UYDURULMADI
+    assert steps[-1][1] == "tamam" and steps[-1][2] == 100

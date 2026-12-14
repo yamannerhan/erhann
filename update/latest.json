@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-64",
-  "notes": "Build -64: ChatGPT ana beyin modu gercekten acik modeli secer (model_not_found duzeltmesi) + ChatGPT/Ollama cevaplari artik sohbet balonunda gorunuyor."
+  "build": "2026.12.15-65",
+  "notes": "Build -65: surucu/calisma zamani kurulumu ve dosya indirme artik canli adim+yuzde ilerlemesi gosteriyor (sessizce beklemiyor)."
 }

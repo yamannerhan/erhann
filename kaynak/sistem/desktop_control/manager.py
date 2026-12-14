@@ -515,13 +515,20 @@ class DesktopController:
             except Exception:
                 pass
 
-    def _step(self, title: str, state: str = "calisiyor") -> None:
+    def _step(self, title: str, state: str = "calisiyor", pct: int | None = None) -> None:
         """Build -55: GOREV KARTI. _log gibi ses/gorev gecmisine KARISMAZ (ayri bir ToolContext.step
-        alanindan gelir) — sadece sohbette kucuk bir ilerleme kartina yazilir."""
+        alanindan gelir) — sadece sohbette kucuk bir ilerleme kartina yazilir.
+        Build -65: 'pct' (0-100) verilirse GERCEK yuzde ilerlemesi de karta eklenir."""
         st = state if state in ("calisiyor", "tamam", "hata") else "calisiyor"
+        suffix = ""
+        if pct is not None:
+            try:
+                suffix = ":" + str(max(0, min(100, int(pct))))
+            except (TypeError, ValueError):
+                suffix = ""
         if self.ui:
             try:
-                self.ui.write_log(f"ADIM[{st}]: {title}")
+                self.ui.write_log(f"ADIM[{st}{suffix}]: {title}")
             except Exception:
                 pass
 

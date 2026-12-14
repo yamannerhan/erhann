@@ -561,8 +561,21 @@ class SariUI:
                 body = t[t.index(":", t.index("]")) + 1:].strip()
             except ValueError:
                 state, body = "calisiyor", t
+            # Build -65: "ADIM[durum:yuzde]: metin" bicimi -- uzun suren islemler (surucu/
+            # calisma-zamani kurulumu vb.) artik sessizce beklemek yerine GERCEK yuzde ilerlemesi
+            # de bildirebiliyor. Yuzde YOKSA (eski bicim) davranis TAMAMEN degismez.
+            pct = None
+            if ":" in state:
+                state, _, pct_raw = state.partition(":")
+                state = state.strip()
+                try:
+                    pct = max(0, min(100, int(pct_raw.strip())))
+                except ValueError:
+                    pct = None
             entry = {"who": "adim", "state": state if state in ("calisiyor", "tamam", "hata") else "calisiyor",
                       "text": body, "ts": time.strftime("%H:%M")}
+            if pct is not None:
+                entry["pct"] = pct
             self._chat.append(entry)
             self._persist_chat_entry(entry)
             self.bus.publish("log", entry)

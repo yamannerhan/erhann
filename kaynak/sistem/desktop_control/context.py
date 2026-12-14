@@ -33,7 +33,10 @@ class ToolContext:
     # adimini bununla bildirir; duz log satiri DEGIL, sohbette kucuk ayri bir ilerleme kartidir.
     # state: "calisiyor" | "tamam" | "hata". Varsayilan no-op (ui yoksa veya eski bir ctx'te
     # sessizce yoksayilir) — hicbir arac bunu cagirmak ZORUNDA degil.
-    step: Callable[[str, str], None] = lambda title, state="calisiyor": None
+    # Build -65: istege bagli ucuncu parametre 'pct' (0-100) -- uzun suren islemler (surucu/
+    # calisma-zamani kurulumu vb.) GERCEK yuzde ilerlemesi de bildirebilsin diye eklendi;
+    # verilmezse (None) eski davranis aynen devam eder.
+    step: Callable[[str, str, int | None], None] = lambda title, state="calisiyor", pct=None: None
     started_pids: list[int] = field(default_factory=list)
     # Gorsel analiz: (prompt, [jpeg bytes]) -> JSON/metin; manager Gemini baglayicisini buraya takar
     vision_ask: Callable[[str, list], str] | None = None
