@@ -66,6 +66,12 @@ def _conn():
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT UNIQUE, goal TEXT, created REAL, last_run REAL, runs INTEGER DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS follows(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    hint TEXT, task_name TEXT, status TEXT, last_line TEXT,
+                    started REAL, last_change REAL, last_check REAL, completed REAL,
+                    error TEXT, active INTEGER DEFAULT 1
+                );
                 """
             )
             yield con
@@ -318,3 +324,42 @@ def list_playbooks(limit: int = 30) -> list[dict]:
     with _conn() as c:
         return [dict(r) for r in c.execute(
             "SELECT id,goal,ok,summary,uses,created FROM playbooks ORDER BY created DESC LIMIT ?", (int(limit),)).fetchall()]
+
+
+# ── Ekran takibi (screen_follow) ─────────────────────────────────────────────
+def start_follow(hint: str, task_name: str = "") -> int:
+    now = time.time()
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT INTO follows(hint, task_name, status, last_line, started, last_change, last_check, completed, error, active) "
+            "VALUES(?,?,?,?,?,?,?,?,?,1)",
+            (hint, task_name, "CALISIYOR", "", now, now, now, None, ""))
+        return cur.lastrowid
+
+
+def update_follow(fid: int, **fields) -> None:
+    if not fields:
+        return
+    cols = ", ".join(f"{k}=?" for k in fields)
+    with _conn() as c:
+        c.execute(f"UPDATE follows SET {cols} WHERE id=?", (*fields.values(), fid))
+
+
+def stop_follow(fid: int) -> None:
+    with _conn() as c:
+        c.execute("UPDATE follows SET active=0 WHERE id=?", (fid,))
+
+
+def get_follow(fid: int) -> dict | None:
+    with _conn() as c:
+        r = c.execute("SELECT * FROM follows WHERE id=?", (fid,)).fetchone()
+        return dict(r) if r else None
+
+
+def list_follows(active_only: bool = True, limit: int = 30) -> list[dict]:
+    with _conn() as c:
+        if active_only:
+            rows = c.execute("SELECT * FROM follows WHERE active=1 ORDER BY started DESC LIMIT ?", (int(limit),)).fetchall()
+        else:
+            rows = c.execute("SELECT * FROM follows ORDER BY started DESC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]

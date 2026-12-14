@@ -800,6 +800,11 @@ def software_upgrade_bg(ui, d):
     return {"ok": True, "message": f"Güncelleme başlatıldı ({label}); bittiğinde sohbette haber verilecek (onay penceresi açılabilir)."}
 
 
+def follow_list(ui, d):
+    from desktop_control import screen_follow
+    return {"ok": True, "items": screen_follow.list_active()}
+
+
 def ui_error(ui, d):
     """Arayuz JS hatasi bildirdi: yeni bir ozel degisiklikten hemen sonraysa otomatik geri al."""
     from . import customize
@@ -1412,6 +1417,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
+    "follow_list",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 

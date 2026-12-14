@@ -1948,3 +1948,139 @@ def test_software_install_bg_requires_id_and_controller(monkeypatch):
     monkeypatch.setattr(api, "_controller", lambda ui: C())
     r = api.software_install_bg(UI(), {"id": ""})
     assert r["ok"] is False
+
+
+def test_store_follows_crud():
+    from desktop_control import store
+
+    fid = store.start_follow("Claude", "kod yazma")
+    row = store.get_follow(fid)
+    assert row["status"] == "CALISIYOR" and row["hint"] == "Claude"
+    store.update_follow(fid, status="TAMAMLANDI", last_line="bitti")
+    row = store.get_follow(fid)
+    assert row["status"] == "TAMAMLANDI" and row["last_line"] == "bitti"
+    assert any(r["id"] == fid for r in store.list_follows(active_only=True))
+    store.stop_follow(fid)
+    assert not any(r["id"] == fid for r in store.list_follows(active_only=True))
+    assert any(r["id"] == fid for r in store.list_follows(active_only=False))
+
+
+def test_screen_follow_honest_off_windows(monkeypatch):
+    from desktop_control import screen_follow as sf
+
+    monkeypatch.setattr(sf, "IS_WIN", False)
+
+    class Mgr:
+        pass
+
+    msg = sf.start(None, "Claude")
+    assert "yalnizca Windows" in msg
+    sf.poll(Mgr())  # should no-op without error
+
+
+def test_screen_follow_start_window_not_found_is_honest(monkeypatch):
+    from desktop_control import screen_follow as sf, store
+
+    monkeypatch.setattr(sf, "IS_WIN", True)
+    monkeypatch.setattr(sf, "_find_window", lambda hint: None)
+    msg = sf.start(None, "Claude")
+    assert "bulamadim" in msg.lower() or "bulunamad" in msg.lower()
+    assert store.list_follows(active_only=True) == []
+
+
+def test_screen_follow_start_finds_window_and_persists(monkeypatch):
+    from desktop_control import screen_follow as sf, store
+
+    monkeypatch.setattr(sf, "IS_WIN", True)
+    monkeypatch.setattr(sf, "_find_window", lambda hint: {"title": "Claude - Chrome", "process": "chrome.exe"})
+    msg = sf.start(None, "claude", "kod yazma")
+    assert "basladi" in msg.lower()
+    rows = store.list_follows(active_only=True)
+    assert len(rows) == 1 and rows[0]["hint"] == "claude"
+
+
+def test_screen_follow_poll_window_missing_marks_kontrol_edilemiyor(monkeypatch):
+    from desktop_control import screen_follow as sf, store
+
+    monkeypatch.setattr(sf, "IS_WIN", True)
+    fid = store.start_follow("Steam", "indirme")
+    sf._runtime[fid] = {"next_check": 0, "stuck_strikes": 0}
+    monkeypatch.setattr(sf, "_find_window", lambda hint: None)
+
+    class Mgr:
+        def _vision_ask(self, *a, **k): raise AssertionError("cagrilmamali")
+        def _notify_live(self, *a, **k): pass
+
+    sf.poll(Mgr())
+    row = store.get_follow(fid)
+    assert row["status"] == "KONTROL_EDILEMIYOR"
+
+
+def test_screen_follow_poll_marks_completed_and_notifies_once(monkeypatch):
+    from desktop_control import screen_follow as sf, store
+
+    monkeypatch.setattr(sf, "IS_WIN", True)
+    fid = store.start_follow("Claude", "kod yazma")
+    sf._runtime[fid] = {"next_check": 0, "stuck_strikes": 0}
+    monkeypatch.setattr(sf, "_find_window", lambda hint: {"title": "Claude", "process": "chrome.exe"})
+    monkeypatch.setattr(sf, "_classify", lambda manager, win, prev: ("TAMAMLANDI", "Kod yazma bitti"))
+    notified = []
+
+    class Mgr:
+        def _vision_ask(self, *a, **k): return "{}"
+        def _notify_live(self, text): notified.append(text)
+
+    sf.poll(Mgr())
+    row = store.get_follow(fid)
+    assert row["status"] == "TAMAMLANDI"
+    assert len(notified) == 1 and "bitti" in notified[0].lower() or "Kod yazma" in notified[0]
+    assert not any(r["id"] == fid for r in store.list_follows(active_only=True))
+
+
+def test_screen_follow_poll_vision_failure_does_not_fabricate_status(monkeypatch):
+    from desktop_control import screen_follow as sf, store
+
+    monkeypatch.setattr(sf, "IS_WIN", True)
+    fid = store.start_follow("Claude", "kod yazma")
+    sf._runtime[fid] = {"next_check": 0, "stuck_strikes": 0}
+    monkeypatch.setattr(sf, "_find_window", lambda hint: {"title": "Claude", "process": "chrome.exe"})
+    monkeypatch.setattr(sf, "_classify", lambda manager, win, prev: None)
+
+    class Mgr:
+        def _notify_live(self, *a, **k): raise AssertionError("bildirim gonderilmemeli")
+
+    sf.poll(Mgr())
+    row = store.get_follow(fid)
+    assert row["status"] == "CALISIYOR"  # degismedi
+    assert "okunamadi" in (row.get("error") or "").lower()
+
+
+def test_screen_follow_run_dispatches_kinds():
+    from desktop_control import screen_follow as sf
+
+    out = sf.run(None, "liste", {})
+    assert "takip" in out.lower()
+    assert sf.run(None, "gecersiz", {}).startswith("Gecersiz tur")
+    assert "gecerli bir takip id" in sf.run(None, "durum", {}).lower()
+
+
+def test_screen_follow_toolset_and_api_registered():
+    from desktop_control import toolset
+    from sari_ui import api
+
+    assert "screen_follow" in toolset.AGENT_TOOL_NAMES
+    assert "screen_follow" in toolset.LIVE_TOOL_NAMES
+    assert "follow_list" in api.HANDLERS
+
+    class UI:
+        pass
+    r = api.follow_list(UI(), {})
+    assert r["ok"] is True and r["items"] == []
+
+
+def test_scheduler_tick_polls_screen_follow():
+    import inspect
+    from desktop_control import scheduler
+
+    src = inspect.getsource(scheduler.Scheduler.tick)
+    assert "screen_follow.poll" in src

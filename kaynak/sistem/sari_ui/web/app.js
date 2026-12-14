@@ -193,10 +193,10 @@ $('#btnWeb').onclick = () => { S.webMode = !S.webMode; $('#btnWeb').classList.to
 $$('.tab').forEach(b => b.onclick = () => {
   $$('.tab').forEach(x => x.classList.toggle('on', x === b));
   const t = b.dataset.tab; $('#tabChat').classList.toggle('on', t === 'chat'); $('#tabHist').classList.toggle('on', t === 'hist'); $('#tabTasks').classList.toggle('on', t === 'tasks');
-  if (t === 'hist') loadHistory(); if (t === 'tasks'){ loadTasks(); loadWindowsPanel(); }
+  if (t === 'hist') loadHistory(); if (t === 'tasks'){ loadTasks(); loadWindowsPanel(); loadFollowPanel(); }
 });
 const btnWinRefresh = $('#btnWinRefresh'); if (btnWinRefresh) btnWinRefresh.onclick = loadWindowsPanel;
-setInterval(() => { if ($('#tabTasks') && $('#tabTasks').classList.contains('on')) loadTasks(); }, 4000);
+setInterval(() => { if ($('#tabTasks') && $('#tabTasks').classList.contains('on')){ loadTasks(); loadFollowPanel(); } }, 4000);
 const STT = {done:'TAMAM', failed:'BAŞARISIZ', error:'HATA', running:'ÇALIŞIYOR', stopped:'DURDURULDU', max_steps:'ADIM SINIRI', interrupted:'YARIM KALDI'};
 async function loadHistory(){
   const r = await api('history', {limit:40}); const el = $('#histList');
@@ -223,6 +223,14 @@ async function loadWindowsPanel(){
   el.innerHTML = rows.length ? rows.map(w => `<div class="hrow"><span class="st ${w.minimized ? '' : 'running'}">${w.minimized ? 'SİMGE' : 'AÇIK'}</span><div>${esc(w.title)}<small>${esc(w.process)}</small></div></div>`).join('') : '<div class="empty">Açık pencere bulunamadı.</div>';
 }
 window.loadWindowsPanel = loadWindowsPanel;
+const FST = {CALISIYOR:'running', YANIT_BEKLIYOR:'running', ISLEM_DEVAM_EDIYOR:'running', TAMAMLANDI:'done', HATA_OLUSTU:'failed', TAKILDI:'failed', KONTROL_EDILEMIYOR:''};
+async function loadFollowPanel(){
+  const el = $('#followList'); if (!el) return;
+  const r = await api('follow_list', {});
+  const rows = (r && r.items) || [];
+  el.innerHTML = rows.length ? rows.map(f => `<div class="hrow"><span class="st ${FST[f.status] || ''}">${esc(f.status)}</span><div>${esc(f.task_name || f.hint)}<small>${esc(f.last_line || 'henüz içerik okunmadı')}</small></div></div>`).join('') : '<div class="empty">Takip edilen uygulama yok.</div>';
+}
+window.loadFollowPanel = loadFollowPanel;
 
 /* ── Durum / pill / ayarlar ── */
 const STATE_TXT = {LISTENING:'Dinliyorum...', SPEAKING:'Konuşuyorum...', THINKING:'Düşünüyorum...', PAUSED:'Duraklatıldı', ERROR:'Bir hata oluştu', MUTED:'Mikrofon kapalı', CONNECTING:'Bağlanıyor...'};

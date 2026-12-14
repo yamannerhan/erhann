@@ -180,6 +180,12 @@ class Scheduler:
             task_center.poll_and_notify(self.m)
         except Exception as e:  # noqa: BLE001
             print(f"[SARI:SCHED] gorev merkezi: {type(e).__name__}: {e}")
+        try:
+            from . import screen_follow
+
+            screen_follow.poll(self.m)
+        except Exception as e:  # noqa: BLE001
+            print(f"[SARI:SCHED] ekran takibi: {type(e).__name__}: {e}")
         with _lock:
             jobs = _load()
             due = [j for j in jobs if j.get("next", 0) <= now]

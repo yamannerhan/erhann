@@ -274,6 +274,15 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "Yalnizca Windows'ta calisir, bunu acikca soyle. Basarisiz bir kurulumu ASLA basariliymis gibi anlatma, gercek hata mesajini ilet.",
           {"kind": (S, "kategoriler|kategori|ara|kur|kaldir|guncelle|guncellemeler|gecmis"),
            "app_id": (S, "winget ID veya arama/kategori metni"), "name": (S, "goruntulenen program adi (istege bagli)")}, []),
+    _decl("screen_follow", "GERCEK ZAMANLI EKRAN TAKIBI: kullanici bir pencereyi/uygulamayi ADIYLA ('Claude'i takip et', 'Steam indirmesini izle' gibi) "
+          "takip etmeni isterse kullan. kind=basla (hint=pencere basligi/program adinin bir kismi, task_name=istege bagli etiket) — ONCE pencereyi GERCEKTEN "
+          "bulmaya calisir, bulamazsa ACIKCA 'bulunamadi' der (asla sahte 'takip basladi' demez). Takip arka planda (scheduler, ~20sn'de bir GERCEK bir "
+          "ekran goruntusu+Gemini analiziyle) devam eder; durum degisince (TAMAMLANDI/HATA_OLUSTU/TAKILDI) kullaniciya SESLI otomatik haber verilir "
+          "([GOREV MERKEZI KURALI]ndakine benzer sekilde sohbete dusen sistem mesajini ilet). kind=liste — su an takip edilenleri gosterir. kind=durum "
+          "(id) — tek bir takibin son GERCEK durumunu gosterir (ekranda ne goruldugunu, tahmini degil). kind=durdur (id veya hint) — takibi birakir. "
+          "ONEMLI: ekran okunamadiginda veya pencere artik yoksa bunu ACIKCA soyle, islemi 'tamamlandi' saymadan once GERCEKTEN kanitlanmis olmasini bekle.",
+          {"kind": (S, "basla|durdur|liste|durum"), "hint": (S, "pencere basligi/program adi (basla/durdur icin)"),
+           "task_name": (S, "istege bagli, gorev icin kisa bir etiket"), "id": (S, "durum/durdur icin takip id'si (once kind=liste ile ogren)")}, []),
     _decl("code_ai", "YEREL, UCRETSIZ, SINIRSIZ KODLAMA (Ollama): Gemini kota/hiz hatasi verirse veya agir/uzun kod uretimi gerekirse kullan. "
           "kind=durum (kurulu mu, hangi model oneriliyor), kind=kur (Ollama'yi winget ile RESMI kaynaktan kurar, ONAY ister), "
           "kind=hazirla (donanima uygun kod modelini indirir, ilk seferinde birkac GB/birkac dk surebilir), "
@@ -500,7 +509,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme", "software_center")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme", "software_center", "screen_follow")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -876,6 +885,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "kategoriler")).strip().lower()
         return software_center.run(ctx, kind, str(a.get("app_id", "") or ""), str(a.get("name", "") or ""))
+
+    if name == "screen_follow":
+        from . import screen_follow
+
+        kind = str(a.get("kind", "liste")).strip().lower()
+        return screen_follow.run(ctx, kind, a)
 
     # Internet
     if name == "web_search":
