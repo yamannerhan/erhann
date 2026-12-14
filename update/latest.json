@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-48",
-  "notes": "Build -48: Guncelle dugmesi cift onay hatasi duzeltildi, sesli 'guncelle' komutu, Sade Mod'da sohbet gecmisi artik gorunuyor, sohbeti temizle ozelligi (iki modda birden), Sade Mod sadelestirildi, yarim kalan gorevler acilista bildiriliyor."
+  "build": "2026.12.14-49",
+  "notes": "Build -49: Ollama kur/model-indir dugmeleri (Ayarlar), Gemini hata kategorilendirme"
 }

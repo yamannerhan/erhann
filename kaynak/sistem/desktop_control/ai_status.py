@@ -4,6 +4,22 @@ from __future__ import annotations
 import time
 
 
+def _classify_error(detail: str) -> str:
+    """Hata metnindeki (SDK'nin dondurdugu) kelimelere bakarak kaba bir KATEGORI verir — kota/yetki/baglanti
+    ayirt etmek icin. Gercek bir API-bazli kota sorgusu YOKTUR (Gemini bunu sunmuyor); bu sadece hata
+    metninden TAHMIN, kesin rakam degildir — bunu kullaniciya net anlat, uydurma sayi verme."""
+    t = (detail or "").lower()
+    if any(k in t for k in ("429", "quota", "resource_exhausted", "rate limit")):
+        return "KOTA/HIZ SINIRI"
+    if any(k in t for k in ("401", "403", "permission", "unauthorized", "api key not valid", "invalid api key")):
+        return "YETKILENDIRME (API anahtari)"
+    if any(k in t for k in ("timeout", "timed out", "connection", "dns", "network", "unreachable")):
+        return "BAGLANTI"
+    if any(k in t for k in ("404", "not found", "model")):
+        return "MODEL"
+    return "BILINMEYEN"
+
+
 def report() -> str:
     lines = ["— Gemini (ana) —"]
     try:
@@ -29,7 +45,7 @@ def report() -> str:
         err = agent.LAST_GEMINI_ERROR
         if err.get("detail"):
             age = int(time.time() - err["ts"])
-            lines.append(f"Son hata ({age} sn once): {err['detail'][:200]}")
+            lines.append(f"Son hata ({age} sn once) [{_classify_error(err['detail'])}]: {err['detail'][:200]}")
         else:
             lines.append("Son hata yok.")
     except Exception as e:  # noqa: BLE001

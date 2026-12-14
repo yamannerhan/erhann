@@ -268,7 +268,7 @@ const Pages = (() => {
           ${setRow('swAuto', 'Windows ile başlat', 'Bilgisayar açılınca SARI otomatik başlar (Başlangıç klasörüne kısayol ekler).', 0)}`)}
         <div style="display:flex;flex-direction:column;gap:12px">
           ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div>`)}
-          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir. Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
+          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div id="provInstallRow" class="flex wrap" style="margin-top:6px;display:none"><button class="btn sm" id="btnOllamaInstall"><i data-i="down"></i>Ollama'yı kur</button></div><div id="provModelRow" class="flex wrap" style="margin-top:6px;display:none"><span class="note" id="provModelTxt" style="margin:0 8px 0 0"></span><button class="btn sm" id="btnOllamaModel"><i data-i="down"></i>Önerilen modeli indir</button></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir. Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
           ${card('Görünüm ve Tema', 'layers', `<div id="themeBox" class="theme-grid"></div><div class="note" style="margin:8px 0 6px">Tema ya da rengi sesle de değiştirebilirsin: “neon temasına geç”, “arayüzü mavi yap”.</div><div class="ptl">Göster / gizle</div><div id="hideBox" class="hide-grid"></div><div class="flex wrap" style="margin-top:8px"><button class="btn" id="hideAll"><i data-i="check"></i>Hepsini göster</button></div>`)}
           ${card('Hesaplar ve Profil', 'shield', `<div id="acctBox" class="note">Yükleniyor…</div>`)}
           ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Bir çipe tıkla: ses anında değişir. kalem ile adını değiştir.</div>`)}
@@ -306,6 +306,14 @@ const Pages = (() => {
         toast(x.message || x.error, !x.ok);
         await paintProvider();
       });
+      bind('btnOllamaInstall', async () => {
+        const x = await api('ollama_install_bg', {});
+        toast(x.message || x.error, !x.ok);
+      });
+      bind('btnOllamaModel', async () => {
+        const x = await api('ollama_model_bg', {});
+        toast(x.message || x.error, !x.ok);
+      });
     }
   };
 
@@ -320,6 +328,13 @@ const Pages = (() => {
       : '<span class="tag na">OTOMATİK (Gemini ana, gerekirse Ollama yedek)</span>';
     const os = $('#provOllama', root);
     if (os) os.innerHTML = !r.ollama_installed ? '<span class="tag na">kurulu değil</span>' : !r.ollama_running ? '<span class="tag no">kurulu, çalışmıyor</span>' : `<span class="tag ok">çalışıyor (${r.ollama_models.length} model)</span>`;
+    const instRow = $('#provInstallRow', root); if (instRow) instRow.style.display = r.ollama_installed ? 'none' : 'flex';
+    const modRow = $('#provModelRow', root);
+    if (modRow){
+      const show = r.ollama_installed && r.recommended_model && !r.recommended_model_ready;
+      modRow.style.display = show ? 'flex' : 'none';
+      const t = $('#provModelTxt', root); if (t && show) t.textContent = `Önerilen: ${r.recommended_model} (${r.hw_level || ''} donanım)`;
+    }
   }
 
 

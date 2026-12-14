@@ -636,8 +636,66 @@ def provider_status(ui, d):
                 oll_models = ollama_tools.installed_models()
     except Exception:
         pass
+    rec_model, rec_level = "", ""
+    try:
+        from desktop_control import hw_profile
+
+        r = hw_profile.recommend()
+        rec_level = r.get("seviye") or ""
+        rec_model = r.get("kod") or r.get("bilgi") or ""
+    except Exception:
+        pass
+    already = bool(rec_model and (rec_model in oll_models or any(m.split(":")[0] == rec_model.split(":")[0] for m in oll_models)))
     return {"ok": True, "mode": settings.get("ai_provider_mode"), "gemini_key": gemini_key,
-            "ollama_installed": oll_installed, "ollama_running": oll_running, "ollama_models": oll_models}
+            "ollama_installed": oll_installed, "ollama_running": oll_running, "ollama_models": oll_models,
+            "recommended_model": rec_model, "hw_level": rec_level, "recommended_model_ready": already}
+
+
+def ollama_install_bg(ui, d):
+    """Ollama kurulumunu ARKA PLANDA baslatir (winget kurulumu dakikalar surebilir; HTTP istegini bloklamaz).
+    Onay (safety.confirm) zaten install() icinde gercek bir pencere olarak acilir."""
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import ollama_tools
+
+    c = _controller(ui)
+    if not c:
+        return _err("SARI henüz hazır değil.")
+    if ollama_tools.installed():
+        return {"ok": True, "message": "Ollama zaten kurulu."}
+
+    def run():
+        try:
+            msg = ollama_tools.install(SimpleNamespace(task_id=None))
+        except Exception as e:  # noqa: BLE001
+            msg = f"Kurulum başarısız: {type(e).__name__}: {e}"
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-ollama-install").start()
+    return {"ok": True, "message": "Ollama kurulumu başlatıldı; bittiğinde sohbette haber verilecek (onay penceresi açılabilir)."}
+
+
+def ollama_model_bg(ui, d):
+    """Donanima uygun onerilen modeli ARKA PLANDA indirir (bir kac GB, dakikalar surebilir)."""
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import ollama_tools
+
+    c = _controller(ui)
+    if not c:
+        return _err("SARI henüz hazır değil.")
+    if not ollama_tools.installed():
+        return _err("Önce Ollama kurulmalı.")
+
+    def run():
+        try:
+            msg = ollama_tools.ensure_model(SimpleNamespace(task_id=None), "kod")
+        except Exception as e:  # noqa: BLE001
+            msg = f"Model indirilemedi: {type(e).__name__}: {e}"
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-ollama-model").start()
+    return {"ok": True, "message": "Model indirme başlatıldı; bittiğinde sohbette haber verilecek."}
 
 
 def ui_error(ui, d):
@@ -1250,7 +1308,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "history", "tasks", "windows_list", "audit", "clear_history", "clear_chat", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
-    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status",
+    "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 

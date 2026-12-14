@@ -1740,3 +1740,84 @@ def test_onboard_js_update_button_has_single_confirmation_path():
     body = src[i:i + 400]
     assert "if (!confirm(" not in body
     assert "update_apply" in body
+
+
+def test_ai_status_classifies_gemini_errors_honestly():
+    from desktop_control import ai_status
+
+    assert ai_status._classify_error("429 RESOURCE_EXHAUSTED: quota exceeded") == "KOTA/HIZ SINIRI"
+    assert ai_status._classify_error("401 UNAUTHORIZED: API key not valid") == "YETKILENDIRME (API anahtari)"
+    assert ai_status._classify_error("Connection timed out") == "BAGLANTI"
+    assert ai_status._classify_error("404 model not found") == "MODEL"
+    assert ai_status._classify_error("garip bir sey") == "BILINMEYEN"
+
+
+def test_provider_status_includes_hardware_based_model_recommendation():
+    from sari_ui import api
+
+    class UI:
+        pass
+    r = api.provider_status(UI(), {})
+    assert r["ok"] is True
+    assert "recommended_model" in r and "hw_level" in r and "recommended_model_ready" in r
+
+
+def test_ollama_install_bg_registered_and_honest_when_already_installed(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ollama_tools
+
+    assert "ollama_install_bg" in api.HANDLERS
+    assert "ollama_model_bg" in api.HANDLERS
+    monkeypatch.setattr(ollama_tools, "installed", lambda: True)
+
+    class UI:
+        def write_log(self, t): pass
+    class C:
+        pass
+
+    monkeypatch.setattr(api, "_controller", lambda ui: C())
+    r = api.ollama_install_bg(UI(), {})
+    assert r["ok"] is True
+    assert "zaten kurulu" in r["message"].lower()
+
+
+def test_ollama_model_bg_requires_ollama_installed_first(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ollama_tools
+
+    monkeypatch.setattr(ollama_tools, "installed", lambda: False)
+
+    class UI:
+        def write_log(self, t): pass
+    class C:
+        pass
+
+    monkeypatch.setattr(api, "_controller", lambda ui: C())
+    r = api.ollama_model_bg(UI(), {})
+    assert r["ok"] is False
+    assert "once" in r["error"].lower() or "önce" in r["error"].lower()
+
+
+def test_ollama_install_bg_runs_in_background_and_logs_result(monkeypatch):
+    from sari_ui import api
+    from desktop_control import ollama_tools
+    import time
+
+    monkeypatch.setattr(ollama_tools, "installed", lambda: False)
+    monkeypatch.setattr(ollama_tools, "install", lambda ctx: "Ollama kuruldu (sahte test).")
+    logged = []
+
+    class UI:
+        def write_log(self, t): logged.append(t)
+    class C:
+        pass
+
+    monkeypatch.setattr(api, "_controller", lambda ui: C())
+    r = api.ollama_install_bg(UI(), {})
+    assert r["ok"] is True
+    assert "baslatildi" in r["message"].lower() or "başlatıldı" in r["message"].lower()
+    for _ in range(50):
+        if logged:
+            break
+        time.sleep(0.05)
+    assert any("kuruldu" in t.lower() for t in logged)
