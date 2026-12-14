@@ -439,6 +439,12 @@ def audit(ui, d):
     return {"ok": True, "items": [{"ts": r["ts"], "tool": r["tool"], "risk": r["risk"], "result": r["result"] or ""} for r in rows]}
 
 
+def clear_chat(ui, d):
+    if hasattr(ui, "clear_chat"):
+        ui.clear_chat()
+    return {"ok": True, "message": "Sohbet temizlendi."}
+
+
 def clear_history(ui, d):
     from desktop_control import store
 
@@ -1241,7 +1247,7 @@ def set_refresh(ui, d):
 
 HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswith("_") and n in {
     "text", "stop", "stop_audio", "pause", "setting", "apikey", "voice", "voice_rename", "permissions", "permission_request", "about", "elevate", "win", "task", "status",
-    "history", "tasks", "windows_list", "audit", "clear_history", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
+    "history", "tasks", "windows_list", "audit", "clear_history", "clear_chat", "scenarios", "apps", "apps_forget", "open_app", "dev_check",
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status",

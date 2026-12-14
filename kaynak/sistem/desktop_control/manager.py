@@ -46,7 +46,13 @@ class DesktopController:
         self._hidden = False
         self._adapter = GeminiAdapter(self._api_key)
         try:
-            store.mark_stale_running_as_interrupted()
+            n = store.mark_stale_running_as_interrupted()
+            if n:
+                threading.Timer(3.0, lambda: self._log(
+                    f"SARI kapanirken {n} gorev yarim kalmisti; otomatik olarak GUVENLE devam "
+                    "ettirilemez (islem gercekten sonlanmisti), bu yuzden 'yarim kaldi' olarak "
+                    "isaretlendi — Komut Gecmisi'nde gorebilirsin, istersen ayni gorevi tekrar ver."
+                )).start()
         except Exception:
             pass
         self._seed_identity()

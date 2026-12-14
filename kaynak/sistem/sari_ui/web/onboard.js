@@ -151,8 +151,11 @@
     const u = document.getElementById('updBtn'); if (u) u.style.display = LIC.update ? '' : 'none';
   }
   async function doUpdate(){
-    if (!confirm('SARI yeni sürüme güncellenecek ve yeniden başlayacak. Devam edilsin mi?')) return;
-    toast('Güncelleniyor, birkaç saniye…', false);
+    /* NOT: ayrica tarayici confirm() penceresi ACMIYORUZ — update_apply zaten sunucu
+       tarafindan GERCEK bir onay penceresi gosterir (safety.confirm → ui.ask_confirm,
+       180 sn bekler). Iki ayri onay istemek kullaniciyi yanlissliga dusurup butonun
+       "hicbir sey yapmiyormus" gibi takili kalmasina yol aciyordu; tek, gercek onay yeterli. */
+    toast('Güncelleme onayı isteniyor…', false);
     const r = await api('update_apply', {}); toast(r.message || r.error, !r.ok);
   }
   async function refreshLic(){ try { const r = await api('license_status', {}); if (r && r.ok){ LIC = r; paintHeader(); lockSettings(); drawLicCard(); } } catch (e) {} }

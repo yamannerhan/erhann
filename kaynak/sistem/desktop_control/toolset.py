@@ -168,6 +168,12 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
     _decl("set_ui_option", "Arayuz ayari: weather_city (hava durumu sehri, bos=otomatik) veya accent (renk: altin, mavi, yesil, kirmizi, mor, turuncu, pembe, turkuaz, beyaz veya #rrggbb).",
           {"option": (S, "weather_city | accent | theme | hide | show | badge (fare simgesi: deger ac/kapat) | phone (telefon baglantisi: ac/kapat; QR ve adres verir) | perf (performans modu: ac/kapat)"), "value": (S, "deger")}, ["option", "value"]),
     _decl("list_learned_apps", "Daha once acilan/ogrenilen uygulamalari listele."),
+    _decl("guncelleme", "GERCEK guncelleme kontrolu/kurulumu. kind=kontrol_et: yeni surum var mi bakar (indirmez). "
+                        "kind=kur: varsa indirir, SHA256 dogrular, kurar ve SARI'yi yeniden baslatir — bu ADIM "
+                        "kullanicidan ONAY ISTER (safety.confirm ile gercek bir onay penceresi acilir, SEN "
+                        "onaylayamazsin). Kullanici 'guncelle', 'guncelleme var mi', 'surumu kontrol et' derse bu "
+                        "araci kullan; sahte/varsayimsal bir cevap verme.",
+          {"kind": (S, "kontrol_et | kur")}),
     _decl("surum_bilgisi", "SARI'nin KENDI guncel surumunu ve GERCEK degisiklik gecmisini (OKU_BENI.txt) doner. "
                            "'Son guncellemede ne degisti', 'hangi ozelliklerin var', 'yeni neler yapabiliyorsun' gibi sorularda "
                            "CEVAP VERMEDEN ONCE bu araci cagir; asla ezberden veya tahminle cevap verme, "
@@ -484,7 +490,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -832,6 +838,28 @@ def _call(ctx: ToolContext, name: str, a: dict):
         from . import version_info
 
         return version_info.run(str(a.get("kind", "ozet")))
+    if name == "guncelleme":
+        from . import settings, updater
+
+        kind = str(a.get("kind", "kontrol_et")).strip().lower()
+        repo = str(settings.get("update_repo") or "").strip()
+        if not repo:
+            return "Hata: henuz bir guncelleme kaynagi (GitHub deposu) ayarlanmamis. Ayarlar'dan ekle."
+        r = updater.check(repo)
+        if not r.get("ok"):
+            return f"Guncelleme kontrol edilemedi: {r.get('error', 'bilinmeyen hata')}"
+        if not r.get("newer"):
+            return f"SARI zaten guncel (surum {updater.current_build()})."
+        if kind != "kur":
+            return f"Yeni surum var: {r['build']}. Kurmak icin 'guncelle' de."
+        safety.gate(ctx.task_id, "guncelleme", {"build": r["build"]},
+                    safety.Risk(safety.CONFIRM, "SARI guncellenecek ve yeniden baslayacak"),
+                    f"SARI {r['build']} surumune guncellenecek ve yeniden baslayacak. Ayarlarin/verilerin korunur.")
+        ok, msg = updater.apply(r, log=ctx.log)
+        if not ok:
+            return f"Guncelleme basarisiz: {msg}"
+        updater.restart()
+        return f"{msg} SARI yeniden baslatiliyor..."
 
     # Internet
     if name == "web_search":

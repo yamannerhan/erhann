@@ -134,13 +134,31 @@ function addMsg(who, text, ts, img, file){
   const body = renderText(text) + (genMatch ? '<div class="genbar"><i></i></div>' : '') + (img ? `<img class="mimg" src="${img}" alt="görsel">` : '') + fileCard(file);
   const copyBtn = String(text || '').trim() ? `<button class="mcopy" title="Bu mesajı kopyala" onclick="copyText(this.closest('.msg').dataset.raw)">${icon('clip')}</button>` : '';
   el.innerHTML = `${av}<div class="bub"><div class="mh"><b>${name}</b><span class="mh-r">${ts || nowHM()}${copyBtn}</span></div>${body}</div>`;
-  const mi = el.querySelector('.mimg'); if (mi){ mi.onclick = () => { const o = document.createElement('div'); o.className = 'lightbox'; o.innerHTML = `<img src="${img}">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; mi.onload = () => { msgsEl.scrollTop = msgsEl.scrollHeight; }; }
+  const bindMedia = (node, target) => { const mi = node.querySelector('.mimg'); if (mi){ mi.onclick = () => { const o = document.createElement('div'); o.className = 'lightbox'; o.innerHTML = `<img src="${img}">`; o.onclick = () => o.remove(); document.body.appendChild(o); }; mi.onload = () => { target.scrollTop = target.scrollHeight; }; } };
+  bindMedia(el, msgsEl);
   const stick = msgsEl.scrollTop + msgsEl.clientHeight >= msgsEl.scrollHeight - 30;
   msgsEl.appendChild(el);
   while (msgsEl.children.length > 300) msgsEl.firstChild.remove();
   if (stick || who === 'u') msgsEl.scrollTop = msgsEl.scrollHeight;
+  /* Sade Mod AYNI sohbeti gösterir: tek kaynaktan (bu fonksiyon) iki yere de yazılır. */
+  const sm = $('#simpleMsgs');
+  if (sm){
+    const el2 = el.cloneNode(true); bindMedia(el2, sm);
+    const stick2 = sm.scrollTop + sm.clientHeight >= sm.scrollHeight - 30;
+    sm.appendChild(el2);
+    while (sm.children.length > 300) sm.firstChild.remove();
+    if (stick2 || who === 'u') sm.scrollTop = sm.scrollHeight;
+  }
 }
 window.addMsg = addMsg;
+function clearChatView(){ if (msgsEl) msgsEl.innerHTML = ''; const sm = $('#simpleMsgs'); if (sm) sm.innerHTML = ''; }
+window.clearChatView = clearChatView;
+async function clearChat(){
+  const r = await api('clear_chat', {});
+  if (r && r.ok !== false){ clearChatView(); toast('Sohbet temizlendi.'); }
+  else toast((r && r.error) || 'Sohbet temizlenemedi.', true);
+}
+window.clearChat = clearChat;
 
 async function sendText(text){
   text = (text || '').trim(); if (!text) return;
@@ -310,6 +328,8 @@ $('#simpleMax').onclick = () => api('win', {action:'max'});
 $('#simpleClose').onclick = async () => { if (!await window.confirmBox('SARI kapatılsın mı?', 'Program tamamen kapanacak; tekrar başlatmak için kısayoldan açman gerekir.')) return; toast('SARI kapatılıyor…', false); await api('win', {action:'close'}); };
 $('#simpleGear').onclick = async () => { const r = await api('setting', {key:'ui_simple_mode', value:false}); applySettings(r.settings); setView('settings'); };
 $('#simpleFull').onclick = () => api('win', {action:'max'});
+$('#simpleClearChat').onclick = clearChat;
+const btnClearChat = $('#btnClearChat'); if (btnClearChat) btnClearChat.onclick = clearChat;
 $('#simpleMic').onclick = toggleMic;
 $('#simpleKbd').onclick = () => $('#btnKbd').click();
 $('#simpleImg').onclick = () => $('#fileIn').click();
@@ -441,7 +461,7 @@ function handle(t, d){
   lastEvt = Date.now();
   if (t === 'hello'){
     S.settings = d.settings || {}; applyPerf(S.settings.perf_mode); applyLook(S.settings.theme || '', S.settings.accent || ''); applyHidden(S.settings.hidden_ui); S.muted = !!d.muted; S.paused = !!d.paused; S.state = d.state || 'LISTENING'; S.apiOk = d.api_ok; S.taskRunning = !!d.task_running;
-    msgsEl.innerHTML = ''; (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file)); onWeather(d.weather); if (d.stats) onStats(d.stats);
+    clearChatView(); (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file)); onWeather(d.weather); if (d.stats) onStats(d.stats);
     if (d.need_key) apiKeyDialog(); paintState();
     if (!S.settings.onboarded && !d.need_key && !DEMO) setTimeout(() => { if (!S.settings.onboarded && window.startOnboarding) window.startOnboarding(); }, 1500);
     else if (!S.settings.perms_asked && !d.need_key && !DEMO) setTimeout(async () => {
@@ -465,6 +485,7 @@ function handle(t, d){
   else if (t === 'ask') answerDialog(d, 'ask');
   else if (t === 'apikey') apiKeyDialog();
   else if (t === 'reload') setTimeout(() => location.reload(), 150);
+  else if (t === 'chat_cleared') clearChatView();
 }
 async function answerDialog(d, kind){
   let v;

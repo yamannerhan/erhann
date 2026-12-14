@@ -583,6 +583,11 @@ class SariUI:
         self._chat.append(entry)
         self.bus.publish("log", entry)
 
+    def clear_chat(self):
+        """Sohbet gecmisini temizler (hem Normal hem Sade Mod ayni anda, ayni kaynaktan beslendigi icin)."""
+        self._chat.clear()
+        self.bus.publish("chat_cleared", {})
+
     def write_debug(self, text: str, level: str = "INFO"):
         print(f"[SARI:{level}] {text}")
 

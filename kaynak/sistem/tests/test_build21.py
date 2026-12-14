@@ -1635,3 +1635,108 @@ def test_updater_apply_rolls_back_on_failure(tmp_path, monkeypatch):
     assert "GERI ALINDI" in msg
     # geri alinan dosyalar ESKI icerigiyle kalmis olmali (bozulmamali)
     assert (sistem / "degismeyecek.py").read_text(encoding="utf-8") == "degismeyecek eski icerik"
+
+
+def test_clear_chat_api_and_server_clears_and_publishes():
+    from sari_ui import api
+
+    assert "clear_chat" in api.HANDLERS
+
+    class Bus:
+        def __init__(self): self.events = []
+        def publish(self, t, d): self.events.append((t, d))
+
+    class UI:
+        def __init__(self):
+            import collections
+            self._chat = collections.deque(maxlen=300)
+            self._chat.append({"who": "u", "text": "merhaba", "ts": "10:00"})
+            self.bus = Bus()
+        def clear_chat(self):
+            self._chat.clear()
+            self.bus.publish("chat_cleared", {})
+
+    ui = UI()
+    assert len(ui._chat) == 1
+    r = api.clear_chat(ui, {})
+    assert r["ok"] is True
+    assert len(ui._chat) == 0
+    assert any(t == "chat_cleared" for t, _ in ui.bus.events)
+
+
+def test_guncelleme_tool_registered_agent_and_live():
+    from desktop_control import toolset
+
+    assert "guncelleme" in toolset.AGENT_TOOL_NAMES
+    assert "guncelleme" in toolset.LIVE_TOOL_NAMES
+
+
+def test_guncelleme_honest_when_no_update_repo_configured(ctx, monkeypatch):
+    from desktop_control import toolset, settings
+
+    monkeypatch.setattr(settings, "get", lambda k, d=None: "" if k == "update_repo" else d)
+    out = toolset.dispatch(ctx, "guncelleme", {"kind": "kontrol_et"})
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "guncelleme kaynagi" in text.lower() or "ayarlanmamis" in text.lower()
+
+
+def test_guncelleme_kontrol_et_reports_newer_without_installing(ctx, monkeypatch):
+    from desktop_control import toolset, settings, updater
+
+    monkeypatch.setattr(settings, "get", lambda k, d=None: "yamannerhan/erhann" if k == "update_repo" else d)
+    monkeypatch.setattr(updater, "check", lambda repo: {"ok": True, "newer": True, "build": "2026.1.1-999"})
+    applied = []
+    monkeypatch.setattr(updater, "apply", lambda *a, **k: applied.append(1))
+    out = toolset.dispatch(ctx, "guncelleme", {"kind": "kontrol_et"})
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "2026.1.1-999" in text
+    assert applied == []   # sadece kontrol etti, KURMADI
+
+
+def test_guncelleme_kur_requires_confirmation_and_applies(ctx, monkeypatch):
+    from desktop_control import toolset, settings, updater
+
+    settings.set_value("full_control", True)   # CONFIRM gate'i otomatik onaylasin (testte)
+    monkeypatch.setattr(settings, "get", lambda k, d=None: "yamannerhan/erhann" if k == "update_repo" else (True if k == "full_control" else d))
+    monkeypatch.setattr(updater, "check", lambda repo: {"ok": True, "newer": True, "build": "2026.1.1-999"})
+    monkeypatch.setattr(updater, "apply", lambda info, log=None: (True, "5 dosya guncellendi."))
+    restarted = []
+    monkeypatch.setattr(updater, "restart", lambda: restarted.append(1))
+    out = toolset.dispatch(ctx, "guncelleme", {"kind": "kur"})
+    text = out if isinstance(out, str) else getattr(out, "text", str(out))
+    assert "guncellendi" in text.lower()
+    assert restarted == [1]
+
+
+def test_store_mark_stale_running_as_interrupted_returns_count(ctx):
+    from desktop_control import store
+    import time
+
+    with store._conn() as c:
+        c.execute("INSERT INTO tasks (goal, status, started) VALUES (?, 'running', ?)", ("test gorev", time.time()))
+    n = store.mark_stale_running_as_interrupted()
+    assert n >= 1
+    rows = store.recent_tasks(5)
+    assert any(r["status"] == "interrupted" for r in rows)
+
+
+def test_manager_source_notifies_about_interrupted_tasks_on_startup():
+    """Build -47: yarim kalan gorevler artik SADECE veritabaninda isaretlenmiyor, kullaniciya da
+    acilista SOYLENIYOR (onceden sessizce isaretleniyordu, kullanici fark etmiyordu)."""
+    src = open("desktop_control/manager.py", encoding="utf-8").read()
+    i = src.find("mark_stale_running_as_interrupted()")
+    assert i != -1
+    body = src[i:i + 300]
+    assert "_log(" in body
+
+
+def test_onboard_js_update_button_has_single_confirmation_path():
+    """Build -47 ONCESI: tarayici confirm() + sunucu safety.confirm() CIFT onay istiyordu, bu da
+    'Guncelle' dugmesinin hicbir sey yapmiyormus gibi takili kalmasina (sessizce reddedilmesine)
+    yol aciyordu. Artik SADECE sunucunun gercek onay penceresi var."""
+    src = open("sari_ui/web/onboard.js", encoding="utf-8").read()
+    i = src.find("async function doUpdate()")
+    assert i != -1
+    body = src[i:i + 400]
+    assert "if (!confirm(" not in body
+    assert "update_apply" in body
