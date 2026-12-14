@@ -246,6 +246,18 @@ def is_installed(app_id: str) -> bool:
     return False
 
 
+def _step(ctx, title: str, state: str = "calisiyor") -> None:
+    """Build -55: GOREV KARTI. ctx gercek bir ToolContext (step alani var) OLABILIR ya da
+    sari_ui/api.py'nin kullandigi hafif SimpleNamespace(task_id=None) (step YOK) OLABILIR;
+    ikisinde de GUVENLE calisir, cagirmak ZORUNLU degildir."""
+    fn = getattr(ctx, "step", None)
+    if callable(fn):
+        try:
+            fn(title, state)
+        except Exception:
+            pass
+
+
 def install(ctx, app_id: str, name: str = "") -> str:
     if not IS_WIN:
         return "Yazilim Magazasi yalnizca Windows'ta calisir."
@@ -254,17 +266,21 @@ def install(ctx, app_id: str, name: str = "") -> str:
         return "Hata: program ID'si bos."
     tid = getattr(ctx, "task_id", None)
     label = name or app_id
+    _step(ctx, f"'{label}' icin onay isteniyor...")
     try:
         safety.gate(tid, "software_center", {"kind": "install", "id": app_id}, safety.Risk(safety.CONFIRM, "program kurulumu (winget)"),
                     f"'{label}' resmi kaynaktan (winget) indirilip kurulacak.")
     except safety.Denied as e:
         msg = f"Kurulum onaylanmadi: {label}."
+        _step(ctx, msg, "hata")
         _append_history({"ts": time.time(), "action": "install", "id": app_id, "name": label, "ok": False, "detail": str(e)})
         return msg
+    _step(ctx, f"'{label}' winget ile indiriliyor/kuruluyor (birkac dakika surebilir)...")
     code, out = _run_winget(["install", "--id", app_id, "-e", "--silent",
                               "--accept-package-agreements", "--accept-source-agreements"], timeout=600)
     ok = code == 0 or "already installed" in out.lower() or "zaten kurulu" in out.lower()
     msg = (f"'{label}' kuruldu." if ok else f"'{label}' kurulumu basarisiz (kod {code}): {out[-300:]}")
+    _step(ctx, msg, "tamam" if ok else "hata")
     _append_history({"ts": time.time(), "action": "install", "id": app_id, "name": label, "ok": ok, "detail": out[-500:]})
     return msg
 
@@ -277,15 +293,19 @@ def uninstall(ctx, app_id: str, name: str = "") -> str:
         return "Hata: program ID'si bos."
     tid = getattr(ctx, "task_id", None)
     label = name or app_id
+    _step(ctx, f"'{label}' icin onay isteniyor...")
     try:
         safety.gate(tid, "software_center", {"kind": "uninstall", "id": app_id}, safety.Risk(safety.CONFIRM, "program kaldirma (winget)"),
                     f"'{label}' bilgisayardan KALDIRILACAK.")
     except safety.Denied as e:
+        _step(ctx, f"Kaldirma onaylanmadi: {label}.", "hata")
         _append_history({"ts": time.time(), "action": "uninstall", "id": app_id, "name": label, "ok": False, "detail": str(e)})
         return f"Kaldirma onaylanmadi: {label}."
+    _step(ctx, f"'{label}' winget ile kaldiriliyor...")
     code, out = _run_winget(["uninstall", "--id", app_id, "-e", "--silent"], timeout=300)
     ok = code == 0
     msg = (f"'{label}' kaldirildi." if ok else f"'{label}' kaldirilamadi (kod {code}): {out[-300:]}")
+    _step(ctx, msg, "tamam" if ok else "hata")
     _append_history({"ts": time.time(), "action": "uninstall", "id": app_id, "name": label, "ok": ok, "detail": out[-500:]})
     return msg
 
@@ -296,25 +316,32 @@ def upgrade(ctx, app_id: str = "") -> str:
     tid = getattr(ctx, "task_id", None)
     app_id = (app_id or "").strip()
     if app_id:
+        _step(ctx, f"'{app_id}' icin onay isteniyor...")
         try:
             safety.gate(tid, "software_center", {"kind": "upgrade", "id": app_id}, safety.Risk(safety.CONFIRM, "program guncelleme (winget)"),
                         f"'{app_id}' guncellenecek.")
         except safety.Denied as e:
+            _step(ctx, f"Guncelleme onaylanmadi: {app_id}.", "hata")
             _append_history({"ts": time.time(), "action": "upgrade", "id": app_id, "ok": False, "detail": str(e)})
             return f"Guncelleme onaylanmadi: {app_id}."
+        _step(ctx, f"'{app_id}' winget ile guncelleniyor...")
         code, out = _run_winget(["upgrade", "--id", app_id, "-e", "--silent",
                                   "--accept-package-agreements", "--accept-source-agreements"], timeout=600)
     else:
+        _step(ctx, "Tum programlar icin onay isteniyor...")
         try:
             safety.gate(tid, "software_center", {"kind": "upgrade_all"}, safety.Risk(safety.CONFIRM, "tum programlari guncelleme (winget)"),
                         "Guncellemesi olan TUM programlar guncellenecek.")
         except safety.Denied as e:
+            _step(ctx, "Toplu guncelleme onaylanmadi.", "hata")
             _append_history({"ts": time.time(), "action": "upgrade_all", "ok": False, "detail": str(e)})
             return "Toplu guncelleme onaylanmadi."
+        _step(ctx, "Tum programlar winget ile guncelleniyor (uzun surebilir)...")
         code, out = _run_winget(["upgrade", "--all", "--silent",
                                   "--accept-package-agreements", "--accept-source-agreements"], timeout=1800)
     ok = code == 0
     msg = (f"Guncelleme tamamlandi ({app_id or 'tum programlar'})." if ok else f"Guncelleme basarisiz (kod {code}): {out[-300:]}")
+    _step(ctx, msg, "tamam" if ok else "hata")
     _append_history({"ts": time.time(), "action": "upgrade", "id": app_id or "(tumu)", "ok": ok, "detail": out[-500:]})
     return msg
 

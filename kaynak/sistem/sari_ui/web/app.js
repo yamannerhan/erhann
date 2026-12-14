@@ -123,8 +123,21 @@ function fileCard(f){
   const ic = f.kind === 'audio' ? 'SES' : f.kind === 'image' ? 'IMG' : (/\.pdf$/i.test(nm) ? 'PDF' : 'DOC');
   return `<div class="fcard"><span class="fic">${ic}</span><span class="fnm"><b>${nm}</b><small>${kb}</small></span>${f.kind === 'audio' ? `<audio controls preload="none" src="${f.url}"></audio>` : ''}<a class="btn gold fdl" href="${f.url}?dl=1" download="${nm}">İndir</a></div>`;
 }
-function addMsg(who, text, ts, img, file){
+function addMsg(who, text, ts, img, file, state){
   if (!String(text || '').trim() && !img && !file) return;
+  if (who === 'adim'){
+    // Build -55: GOREV KARTI — duz sohbet balonu DEGIL, kucuk bir ilerleme cipi.
+    const st = (state === 'tamam' || state === 'hata') ? state : 'calisiyor';
+    const row = document.createElement('div'); row.className = 'adim-row';
+    row.innerHTML = `<div class="adim-chip ${st}"><span class="dot2"></span><span>${String(text || '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span></div>`;
+    const stick = msgsEl.scrollTop + msgsEl.clientHeight >= msgsEl.scrollHeight - 30;
+    msgsEl.appendChild(row);
+    while (msgsEl.children.length > 300) msgsEl.firstChild.remove();
+    if (stick) msgsEl.scrollTop = msgsEl.scrollHeight;
+    const sm = $('#simpleMsgs');
+    if (sm){ const row2 = row.cloneNode(true); const stick2 = sm.scrollTop + sm.clientHeight >= sm.scrollHeight - 30; sm.appendChild(row2); while (sm.children.length > 300) sm.firstChild.remove(); if (stick2) sm.scrollTop = sm.scrollHeight; }
+    return;
+  }
   const kind = who === 'u' ? 'u' : who === 'err' ? 'err s' : who === 'sys' ? 'sys s' : 's';
   const name = who === 'u' ? 'Sen' : (who === 'sys' ? 'SARI · sistem' : 'SARI');
   const av = who === 'u' ? `<div class="av u">${icon('user')}</div>` : `<div class="av s"><img src="assets/logo.svg" alt=""></div>`;
@@ -469,7 +482,7 @@ function handle(t, d){
   lastEvt = Date.now();
   if (t === 'hello'){
     S.settings = d.settings || {}; applyPerf(S.settings.perf_mode); applyLook(S.settings.theme || '', S.settings.accent || ''); applyHidden(S.settings.hidden_ui); S.muted = !!d.muted; S.paused = !!d.paused; S.state = d.state || 'LISTENING'; S.apiOk = d.api_ok; S.taskRunning = !!d.task_running;
-    clearChatView(); (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file)); onWeather(d.weather); if (d.stats) onStats(d.stats);
+    clearChatView(); (d.chat || []).forEach(m => addMsg(m.who, m.text, m.ts, m.img, m.file, m.state)); onWeather(d.weather); if (d.stats) onStats(d.stats);
     if (d.need_key) apiKeyDialog(); paintState();
     if (!S.settings.onboarded && !d.need_key && !DEMO) setTimeout(() => { if (!S.settings.onboarded && window.startOnboarding) window.startOnboarding(); }, 1500);
     else if (!S.settings.perms_asked && !d.need_key && !DEMO) setTimeout(async () => {
@@ -478,7 +491,7 @@ function handle(t, d){
       await api('setting', {key:'perms_asked', value:true});
       if (ok){ const x = await api('permission_request', {kind:'location'}); toast(x.message || x.error, !x.ok); }
     }, 2500);
-  } else if (t === 'log') addMsg(d.who, d.text, d.ts, d.img, d.file);
+  } else if (t === 'log') addMsg(d.who, d.text, d.ts, d.img, d.file, d.state);
   else if (t === 'state'){ S.state = d.state; S.paused = !!d.paused; paintState(); }
   else if (t === 'audio'){ S.mic = d.mic || 0; S.out = d.out || 0; }
   else if (t === 'stats') onStats(d);

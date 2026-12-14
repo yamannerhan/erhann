@@ -29,6 +29,11 @@ class ToolContext:
     say: Callable[[str], None] = lambda text: None       # sesli/yazili bilgilendirme
     before_gui: Callable[[], None] = lambda: None        # ilk ekran islemi oncesi (arayuzu gizle)
     log: Callable[[str], None] = lambda text: None
+    # Build -55: GOREV KARTI. Cok adimli bir arac (orn. Yazilim Magazasi kurulumu) her gercek
+    # adimini bununla bildirir; duz log satiri DEGIL, sohbette kucuk ayri bir ilerleme kartidir.
+    # state: "calisiyor" | "tamam" | "hata". Varsayilan no-op (ui yoksa veya eski bir ctx'te
+    # sessizce yoksayilir) — hicbir arac bunu cagirmak ZORUNDA degil.
+    step: Callable[[str, str], None] = lambda title, state="calisiyor": None
     started_pids: list[int] = field(default_factory=list)
     # Gorsel analiz: (prompt, [jpeg bytes]) -> JSON/metin; manager Gemini baglayicisini buraya takar
     vision_ask: Callable[[str, list], str] | None = None

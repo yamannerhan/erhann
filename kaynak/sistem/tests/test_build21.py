@@ -2949,3 +2949,173 @@ def test_server_quit_signals_ig_worker_stop():
     assert i != -1
     body = src[i:i + 500]
     assert "ig_tasks.signal_worker_stop_nowait()" in body
+
+
+# ---------------------------------------------------------------------------
+# Build -55: AI Saglayici Yonlendirme (Intelligent Task Router) + Gorev Kartlari
+# ---------------------------------------------------------------------------
+
+def test_ai_router_classify_intent_image():
+    from desktop_control import ai_router
+
+    r = ai_router.classify_intent("bana bir araba görseli oluştur")
+    assert r["intent"] == "gorsel"
+    assert r["note"] and "HENUZ YOK" in r["note"]
+
+
+def test_ai_router_classify_intent_code_run():
+    from desktop_control import ai_router
+
+    r = ai_router.classify_intent("kodu çalıştır ve test et")
+    assert r["intent"] == "kod_calistir"
+    assert r["note"] and "HENUZ YOK" in r["note"]
+
+
+def test_ai_router_classify_intent_chat_default():
+    from desktop_control import ai_router
+
+    r = ai_router.classify_intent("bugün hava nasıl olacak")
+    assert r["intent"] == "sohbet"
+    assert r["note"] is None
+
+
+def test_ai_router_decide_fallback_chain_order_and_availability(monkeypatch):
+    from desktop_control import ai_router
+
+    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
+    monkeypatch.setattr(ai_router, "_ollama_available", lambda: False)
+    chain = ai_router.decide_fallback_chain()
+    assert chain[0] == ("chatgpt", True)
+    assert chain[1] == ("ollama", False)
+
+
+def test_ai_router_route_text_prefers_live_when_connected(monkeypatch):
+    from desktop_control import ai_router
+
+    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
+    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
+    d = ai_router.route_text("selam", live_connected=True)
+    assert d["provider"] == "gemini_live"
+
+
+def test_ai_router_route_text_falls_back_to_chatgpt(monkeypatch):
+    from desktop_control import ai_router
+
+    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
+    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
+    d = ai_router.route_text("selam", live_connected=False)
+    assert d["provider"] == "chatgpt"
+    assert "ChatGPT" in d["reason"]
+
+
+def test_ai_router_route_text_falls_back_to_ollama_when_no_chatgpt(monkeypatch):
+    from desktop_control import ai_router
+
+    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: False)
+    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
+    d = ai_router.route_text("selam", live_connected=False)
+    assert d["provider"] == "ollama"
+
+
+def test_ai_router_route_text_none_when_nothing_available(monkeypatch):
+    from desktop_control import ai_router
+
+    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: False)
+    monkeypatch.setattr(ai_router, "_ollama_available", lambda: False)
+    d = ai_router.route_text("selam", live_connected=False)
+    assert d["provider"] is None
+    assert "kullanilamiyor" in d["reason"] or "degil" in d["reason"]
+
+
+def test_toolcontext_step_default_is_safe_noop():
+    from desktop_control.context import ToolContext
+
+    ctx = ToolContext()
+    ctx.step("deneme")           # cagrilabilir olmali, hicbir sey patlamamali
+    ctx.step("deneme2", "tamam")
+
+
+def test_sari_ui_write_log_parses_adim_progress_card():
+    import sari_ui.server as srv
+    from types import SimpleNamespace
+
+    ui = srv.SariUI.__new__(srv.SariUI)
+    ui._chat = []
+    published = []
+    ui.bus = SimpleNamespace(publish=lambda topic, data: published.append((topic, data)))
+    ui.write_log("ADIM[calisiyor]: VLC indiriliyor...")
+    assert ui._chat[-1]["who"] == "adim"
+    assert ui._chat[-1]["state"] == "calisiyor"
+    assert ui._chat[-1]["text"] == "VLC indiriliyor..."
+    assert published[-1][0] == "log"
+
+
+def test_sari_ui_write_log_adim_unknown_state_defaults_to_calisiyor():
+    import sari_ui.server as srv
+    from types import SimpleNamespace
+
+    ui = srv.SariUI.__new__(srv.SariUI)
+    ui._chat = []
+    ui.bus = SimpleNamespace(publish=lambda *a, **k: None)
+    ui.write_log("ADIM[garip]: bir sey oluyor")
+    assert ui._chat[-1]["state"] == "calisiyor"
+
+
+def test_sari_ui_write_log_adim_tamam_and_hata_states():
+    import sari_ui.server as srv
+    from types import SimpleNamespace
+
+    ui = srv.SariUI.__new__(srv.SariUI)
+    ui._chat = []
+    ui.bus = SimpleNamespace(publish=lambda *a, **k: None)
+    ui.write_log("ADIM[tamam]: 'VLC' kuruldu.")
+    assert ui._chat[-1]["state"] == "tamam"
+    ui.write_log("ADIM[hata]: kurulum basarisiz")
+    assert ui._chat[-1]["state"] == "hata"
+
+
+def test_software_center_install_emits_step_cards(ctx, monkeypatch):
+    import dataclasses
+    from desktop_control import software_center as sc, safety
+
+    monkeypatch.setattr(sc, "IS_WIN", True)
+    monkeypatch.setattr(sc, "_run_winget", lambda args, timeout=120: (0, "Basariyla kuruldu"))
+    safety.set_confirm_handler(lambda title, msg: True)
+    steps = []
+    c2 = dataclasses.replace(ctx, step=lambda t, s="calisiyor": steps.append((t, s)))
+    msg = sc.install(c2, "VideoLAN.VLC", "VLC")
+    assert "kuruldu" in msg.lower()
+    assert steps, "en az bir ADIM kartı üretilmeliydi"
+    assert steps[-1][1] == "tamam"
+    assert any(s == "calisiyor" for _, s in steps)
+
+
+def test_software_center_install_denied_emits_hata_step(ctx, monkeypatch):
+    import dataclasses
+    from desktop_control import software_center as sc, safety, settings
+
+    monkeypatch.setattr(sc, "IS_WIN", True)
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda title, msg: False)
+    steps = []
+    c2 = dataclasses.replace(ctx, step=lambda t, s="calisiyor": steps.append((t, s)))
+    sc.install(c2, "VideoLAN.VLC", "VLC")
+    assert steps[-1][1] == "hata"
+
+
+def test_software_center_step_tolerates_plain_namespace_without_step():
+    from types import SimpleNamespace
+    from desktop_control import software_center as sc
+
+    # sari_ui/api.py'nin bazi eski cagrilari step'siz bir SimpleNamespace kullanabilir;
+    # _step bunu GUVENLE yoksaymali (patlamamali).
+    sc._step(SimpleNamespace(task_id=None), "deneme")
+
+
+def test_main_py_otomatik_fallback_uses_ai_router():
+    src = open("main.py", encoding="utf-8").read()
+    i = src.find("def _on_text_command")
+    assert i != -1
+    body = src[i:i + 3200]
+    assert "ai_router" in body
+    assert "route_text" in body

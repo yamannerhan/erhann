@@ -753,7 +753,8 @@ def software_install_bg(ui, d):
         return _err("Program ID'si boş.")
 
     def run():
-        msg = software_center.install(SimpleNamespace(task_id=None), app_id, name)
+        ctx = SimpleNamespace(task_id=None, step=lambda t, s="calisiyor": ui.write_log(f"ADIM[{s}]: {t}"))
+        msg = software_center.install(ctx, app_id, name)
         ui.write_log("SYS: " + msg)
 
     threading.Thread(target=run, daemon=True, name="sari-sw-install").start()
@@ -774,7 +775,8 @@ def software_uninstall_bg(ui, d):
         return _err("Program ID'si boş.")
 
     def run():
-        msg = software_center.uninstall(SimpleNamespace(task_id=None), app_id, name)
+        ctx = SimpleNamespace(task_id=None, step=lambda t, s="calisiyor": ui.write_log(f"ADIM[{s}]: {t}"))
+        msg = software_center.uninstall(ctx, app_id, name)
         ui.write_log("SYS: " + msg)
 
     threading.Thread(target=run, daemon=True, name="sari-sw-uninstall").start()
@@ -792,7 +794,8 @@ def software_upgrade_bg(ui, d):
     app_id = str(d.get("id", "") or "").strip()
 
     def run():
-        msg = software_center.upgrade(SimpleNamespace(task_id=None), app_id)
+        ctx = SimpleNamespace(task_id=None, step=lambda t, s="calisiyor": ui.write_log(f"ADIM[{s}]: {t}"))
+        msg = software_center.upgrade(ctx, app_id)
         ui.write_log("SYS: " + msg)
 
     threading.Thread(target=run, daemon=True, name="sari-sw-upgrade").start()

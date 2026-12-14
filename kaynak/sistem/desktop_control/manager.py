@@ -175,13 +175,13 @@ class DesktopController:
             from .context import ToolContext
 
             ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
-                              vision_ask=self._vision_ask, ui=self.ui)
+                              vision_ask=self._vision_ask, ui=self.ui, step=self._step)
             return toolset.dispatch(ctx, name, args).text
         if name.startswith("web_"):
             from .context import ToolContext
 
             ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
-                              vision_ask=self._vision_ask, ui=self.ui)
+                              vision_ask=self._vision_ask, ui=self.ui, step=self._step)
             try:
                 self.ui.pulse_badge(4.0)
             except Exception:
@@ -196,7 +196,7 @@ class DesktopController:
             from .context import ToolContext
 
             ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
-                              vision_ask=self._vision_ask, ui=self.ui)
+                              vision_ask=self._vision_ask, ui=self.ui, step=self._step)
             return toolset.dispatch(ctx, name, args).text
         if name == "set_ui_option":
             from sari_ui import customize
@@ -280,7 +280,7 @@ class DesktopController:
         except Exception:
             pass
         ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
-                          vision_ask=self._vision_ask, ui=self.ui)
+                          vision_ask=self._vision_ask, ui=self.ui, step=self._step)
         if not self.running:
             safety.clear_stop()
         self._before_gui()                       # SARI penceresi odagi birakir → onceki pencere aktif olur
@@ -413,7 +413,7 @@ class DesktopController:
 
         task_id = store.start_task(goal)
         ctx = ToolContext(task_id=task_id, workspace=default_workspace(), say=lambda m: None, before_gui=lambda: None,
-                          log=self._log, vision_ask=self._vision_ask, ui=self.ui)
+                          log=self._log, vision_ask=self._vision_ask, ui=self.ui, step=self._step)
         try:
             if fast["tool"] == "ui_window":
                 act = {"maximize": "maximize", "min": "min"}.get(fast["args"].get("action"), "max")
@@ -486,6 +486,16 @@ class DesktopController:
             except Exception:
                 pass
 
+    def _step(self, title: str, state: str = "calisiyor") -> None:
+        """Build -55: GOREV KARTI. _log gibi ses/gorev gecmisine KARISMAZ (ayri bir ToolContext.step
+        alanindan gelir) — sadece sohbette kucuk bir ilerleme kartina yazilir."""
+        st = state if state in ("calisiyor", "tamam", "hata") else "calisiyor"
+        if self.ui:
+            try:
+                self.ui.write_log(f"ADIM[{st}]: {title}")
+            except Exception:
+                pass
+
     def _say(self, text: str, force: bool = False) -> None:
         now = time.time()
         if not force and now - self._last_say < SAY_MIN_INTERVAL:
@@ -527,7 +537,7 @@ class DesktopController:
         getattr(self.ui, "set_task_running", lambda *_: None)(True)
         ctx = ToolContext(task_id=task_id, workspace=default_workspace(),
                           say=lambda m: self._say(m), before_gui=self._before_gui,
-                          log=lambda t: self._log(t, key), vision_ask=self._vision_ask, ui=self.ui)
+                          log=lambda t: self._log(t, key), vision_ask=self._vision_ask, ui=self.ui, step=self._step)
         if self.ui:
             try:
                 self.ui.set_state("THINKING")

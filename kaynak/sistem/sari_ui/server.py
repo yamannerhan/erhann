@@ -547,6 +547,20 @@ class SariUI:
     def write_log(self, text: str):
         t = str(text or "")
         low = t.lower()
+        # "ADIM[durum]: metin" bicimi -> GOREV KARTI (Build -55). Gercek, cok adimli bir aracin
+        # (orn. Yazilim Magazasi kurulumu) her ADIMINI ayri bir kucuk kart olarak gosterir; duz
+        # metin degil, durumu (calisiyor/tamam/hata) renkle belli eden bir UI parcasidir.
+        if low.startswith("adim["):
+            try:
+                state = t[5:t.index("]")].strip().lower()
+                body = t[t.index(":", t.index("]")) + 1:].strip()
+            except ValueError:
+                state, body = "calisiyor", t
+            entry = {"who": "adim", "state": state if state in ("calisiyor", "tamam", "hata") else "calisiyor",
+                      "text": body, "ts": time.strftime("%H:%M")}
+            self._chat.append(entry)
+            self.bus.publish("log", entry)
+            return
         who, body = "sys", t
         for pre, w in (("siz:", "u"), ("you:", "u"), ("sari:", "s"), ("jarvis:", "s"), ("ai:", "s"), ("sys:", "sys"), ("err:", "err")):
             if low.startswith(pre):
