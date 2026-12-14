@@ -2093,7 +2093,20 @@ def test_chatgpt_pkce_and_host_id(monkeypatch):
     assert v and c and v != c
     h1 = cg._host_id()
     h2 = cg._host_id()
-    assert h1 == h2 and h1.startswith("sari_")
+    assert h1 == h2 and h1.startswith("urn:uuid:")
+
+
+def test_chatgpt_host_id_migrates_old_invalid_format(monkeypatch):
+    """Eski (bicim-disi) 'sari_...' host_id degerleri, OpenAI'nin gercek yetkilendirme
+    ucunun 'invalid_authorize_request' (param=ext_agent_host_id) ile reddettigi
+    deger olduklari icin otomatik olarak gecerli 'urn:uuid:' bicimine gecirilmelidir."""
+    from desktop_control import chatgpt_oauth as cg
+    from desktop_control import secrets_store
+
+    secrets_store.put("chatgpt_host_id", "sari_deadbeefdeadbeef")
+    hid = cg._host_id()
+    assert hid.startswith("urn:uuid:")
+    assert hid == cg._host_id()
 
 
 def test_chatgpt_status_reports_none_when_nothing_stored():
@@ -2151,6 +2164,111 @@ def test_chatgpt_connect_timeout_offers_manual_url(monkeypatch):
     msg = cg.connect(timeout=0.1)
     assert "zaman asimina" in msg.lower()
     assert "http" in msg  # manuel adres verildi
+
+
+def test_chatgpt_authorize_url_params_match_openai_spec(monkeypatch):
+    """Gercek OpenAI kullanicisi 'Invalid authorize request' (param=ext_agent_host_id)
+    hatasi aldi; neden, eski host_id'nin OpenAI'nin bekledigi 'urn:uuid:' bicimine
+    uymamasiydi. Bu test, uretilen yetkilendirme (authorize) URL'sinin OpenAI'nin
+    resmi parametre setiyle (developers.openai.com/siwc) eslestigini kilitler."""
+    from urllib.parse import urlparse, parse_qs
+    from desktop_control import chatgpt_oauth as cg
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            pass
+        def server_close(self):
+            pass
+
+    captured = {}
+
+    def fake_open(url):
+        captured["url"] = url
+        return True
+
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", fake_open)
+    cg.connect(timeout=0.1)
+
+    assert "url" in captured
+    q = parse_qs(urlparse(captured["url"]).query)
+    assert q["ext_agent_host_id"][0].startswith("urn:uuid:")
+    assert q["resource"][0] == cg.API_BASE
+    assert q["response_type"][0] == "code"
+    assert q["code_challenge_method"][0] == "S256"
+    # ilk kayitta (varsayilan client_id) agent_name_hint gonderilmeli
+    assert q["client_id"][0] == cg.DEFAULT_CLIENT_ID
+    assert q.get("agent_name_hint", [""])[0] == "SARI"
+
+
+def test_chatgpt_authorize_url_omits_agent_name_hint_on_reauth(monkeypatch):
+    """OpenAI'nin resmi dokumantasyonu: agent_name_hint yalnizca ILK kayitta gonderilir;
+    bir client_id zaten verilmisse (yeniden yetkilendirme) gonderilmemelidir."""
+    from urllib.parse import urlparse, parse_qs
+    from desktop_control import chatgpt_oauth as cg
+    from desktop_control import secrets_store
+
+    secrets_store.put("chatgpt_client_id", "issued-client-xyz")
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            pass
+        def server_close(self):
+            pass
+
+    captured = {}
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: captured.update(url=url) or True)
+    cg.connect(timeout=0.1)
+
+    q = parse_qs(urlparse(captured["url"]).query)
+    assert q["client_id"][0] == "issued-client-xyz"
+    assert "agent_name_hint" not in q
+
+
+def test_chatgpt_token_exchange_includes_resource_param(monkeypatch):
+    """Token ucuna (authorization_code grant) 'resource' parametresi de gonderilmeli
+    (OpenAI resmi dokumantasyonu); eksikse token degisimi basarisiz olabilir."""
+    from desktop_control import chatgpt_oauth as cg
+
+    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
+
+    class FakeSrv:
+        def __init__(self, *a, **k):
+            self.result = None
+            self.server_address = ("127.0.0.1", 12345)
+        def handle_request(self):
+            self.result = {"state": "fixed-state", "code": "abc"}
+        def server_close(self):
+            pass
+
+    captured = {}
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+        def json(self):
+            return {"access_token": "tok123", "expires_in": 3600}
+
+    def fake_post(url, data=None, timeout=None):
+        if url == cg.TOKEN_URL:
+            captured["data"] = data
+        return FakeResp()
+
+    import requests as real_requests
+    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
+    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(real_requests, "post", fake_post)
+
+    msg = cg.connect(timeout=2.0)
+    assert captured.get("data", {}).get("resource") == cg.API_BASE
+    assert "baglandi" in msg.lower()
 
 
 def test_chatgpt_ensure_access_token_none_when_disconnected():

@@ -74,14 +74,19 @@ def _pkce() -> tuple[str, str]:
 
 
 def _host_id() -> str:
+    """ext_agent_host_id icin OpenAI'nin resmi bicimine (developers.openai.com/siwc)
+    uygun, kalici bir deger uretir: 'urn:uuid:<uuidv4>'. Onceki surumlerde 'sari_...'
+    gibi bicim-disi bir deger uretiliyordu; bu, OpenAI'nin yetkilendirme ucundan
+    'invalid_authorize_request' / param=ext_agent_host_id hatasina yol aciyordu.
+    Eski (gecersiz bicimli) bir deger bulunursa otomatik olarak yenisiyle degistirilir."""
     from . import secrets_store
 
     hid = secrets_store.get("chatgpt_host_id")
-    if hid:
+    if hid and hid.startswith(("urn:uuid:", "urn:ietf:params:oauth:jwk-thumbprint:", "did:key:")):
         return hid
     import uuid
 
-    hid = "sari_" + uuid.uuid4().hex[:16]
+    hid = "urn:uuid:" + str(uuid.uuid4())
     secrets_store.put("chatgpt_host_id", hid)
     return hid
 
@@ -146,8 +151,12 @@ def connect(timeout: float = 180.0) -> str:
         "response_type": "code", "client_id": client_id, "redirect_uri": redirect_uri,
         "scope": PLAN_SCOPE, "state": state, "nonce": nonce,
         "code_challenge": challenge, "code_challenge_method": "S256",
-        "resource": API_BASE, "agent_name_hint": "SARI", "ext_agent_host_id": host_id,
+        "resource": API_BASE, "ext_agent_host_id": host_id,
     }
+    if client_id == DEFAULT_CLIENT_ID:
+        # agent_name_hint yalnizca ILK kayitta gonderilir (OpenAI resmi dokumantasyonu);
+        # bir client_id zaten verilmisse (yeniden yetkilendirme) GONDERILMEZ.
+        params["agent_name_hint"] = "SARI"
     url = AUTHORIZE_URL + "?" + urlencode(params)
     opened = False
     try:
@@ -177,7 +186,7 @@ def connect(timeout: float = 180.0) -> str:
     try:
         tok = requests.post(TOKEN_URL, data={
             "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
-            "client_id": client_id, "code_verifier": verifier,
+            "client_id": client_id, "code_verifier": verifier, "resource": API_BASE,
         }, timeout=20)
     except Exception as e:  # noqa: BLE001
         return f"Token alinamadi (ag hatasi): {type(e).__name__}: {e}"
@@ -277,7 +286,7 @@ def _ensure_access_token() -> tuple[str, str, bool]:
             import requests
 
             r = requests.post(TOKEN_URL, data={"grant_type": "refresh_token", "refresh_token": refresh,
-                                                 "client_id": client_id}, timeout=20)
+                                                 "client_id": client_id, "resource": API_BASE}, timeout=20)
         except Exception as e:  # noqa: BLE001
             return "", f"Token yenilenemedi (ag hatasi): {type(e).__name__}: {e}", True
         if r.status_code != 200:

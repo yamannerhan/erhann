@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-53",
-  "notes": "Build -53: Instagram arka plan izleme (ayri surecte, SARI kendi tarayicisiyla, yeni mesaj gelince sesli+masaustu bildirim)"
+  "build": "2026.12.14-54",
+  "notes": "Build -54: ChatGPT 'Sign in with ChatGPT' (Gmail ile plan kullanimi) baglanti hatasi duzeltildi — ext_agent_host_id parametresi artik OpenAI'nin resmi bicimine uygun (urn:uuid:...), agent_name_hint sadece ilk kayitta gonderiliyor, token istegine resource parametresi eklendi. API-anahtari yolundaki 'kredi yok' hatasi OpenAI hesap/fatura sorunu, SARI tarafindan duzeltilemez."
 }
