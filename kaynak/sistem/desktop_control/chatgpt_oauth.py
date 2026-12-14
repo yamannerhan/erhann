@@ -23,6 +23,18 @@ bir OpenAI hesabi olmadigi icin UCTAN UCA CANLI TEST EDILEMEDI. Mantik
 birim testleriyle dogrulandi; GERCEK girisin calisip calismadigi yalnizca
 gercek bir Windows makinesinde, gercek bir ChatGPT hesabiyla denenince
 kesinlesir. Bir hata olursa GERCEK hata metnini goster, sahte basari verme.
+
+ONEMLI BULGU (kullanicinin GERCEK hesabiyla test edilince ortaya cikti): bu OAuth akisi
+('dynamic_agent_client' ile baslayan 'Sign in with ChatGPT'), OpenAI'nin KENDI resmi
+belgelerine gore ('learn.chatgpt.com/docs/auth') aslinda CODEX (kodlama araclari) icin
+tasarlanmis bir baglanti — "genel API cagrilari icin Platform API anahtarlarini kullanmaya
+devam edin" diyor. Bu yuzden bu token ile erisilebilen model kataloğu SINIRLI (sadece
+kodlama modelleri) ve genel sohbet modeli denemesi 'model_not_in_accessible_catalog'
+hatasi verir (kullanicinin gercek hesabinda boyle oldu, eski model adi 'gpt-6.1-sol' da
+zaten GECERSIZDI). DEFAULT_MODEL burada 'gpt-6.2-sol' (OpenAI'nin 'gunluk kodlama' icin
+onerdigi model, 2026-12 itibariyla); OpenAI'nin ROLLING/kalici bir alias'i (orn. 'latest')
+YOK, surum numarali isimler zamanla GECERSIZ olabilir — boyle bir hata gelirse kod sahte
+basari UYDURMAZ, OpenAI'nin GERCEK hata metnini oldugu gibi gosterir.
 """
 from __future__ import annotations
 
@@ -44,7 +56,7 @@ JWKS_URL = AUTH_BASE + "/.well-known/jwks.json"
 API_BASE = "https://api.openai.com/v1"
 DEFAULT_CLIENT_ID = "dynamic_agent_client"
 PLAN_SCOPE = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
-DEFAULT_MODEL = "gpt-6.1-sol"
+DEFAULT_MODEL = "gpt-6.2-sol"
 DEFAULT_IMAGE_MODEL = "gpt-image-2"
 
 _ERROR_HUMAN = {

@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-59",
-  "notes": "Gorsel uretim artik saglayici yonlendirmeli: ana beyin ChatGPT ise once ChatGPT/DALL-E, olmazsa Gemini, o da olmazsa ucretsiz yedek servis denenir. Hangi kaynaktan geldigi sohbette acikca gosterilir."
+  "build": "2026.12.14-60",
+  "notes": "ChatGPT baglantisi artik GERCEKTEN cevap veriyor: kullanilan model adi gecersizdi (OpenAI'nin guncel kodlama modeli adiyla duzeltildi). Ayrica OpenAI'nin bu baglantiyi aslinda kodlama (Codex) icin tasarladigi dogrulandi."
 }
