@@ -7,7 +7,7 @@ Kod her degistiginde BUILD guncellenir.
 """
 
 VERSION = "3.0 PRO"
-BUILD = "2026.12.14-63"
+BUILD = "2026.12.14-64"
 
 # Arayuzde/telefonda gosterilen tek satirlik damga
 STAMP = f"v{VERSION} build {BUILD}"

@@ -4127,3 +4127,160 @@ def test_sohbet_yeniden_adlandir_api_rejects_blank_title():
 
     r = api.sohbet_yeniden_adlandir(FakeUI(), {"id": 1, "title": "   "})
     assert r["ok"] is False
+
+
+# ---------------------------------------------------------------------------
+# Build -64: ChatGPT/Ollama "ana beyin" cevaplarinin SOHBET BALONU icinde
+# gorunmesi (write_log parantezli etiket duzeltmesi) + ChatGPT plan/OAuth
+# modunda GERCEK hesaba acik model secimi ('model_not_in_accessible_catalog'
+# hatasinin kok nedeni duzeltmesi).
+# ---------------------------------------------------------------------------
+
+def test_write_log_recognizes_label_with_parenthetical_note_as_real_bubble():
+    """DUZELTME: 'SARI (ChatGPT modu — ...): cevap' eskiden 'sari:' ile TAM eslesmiyordu
+    (parantez araya giriyordu) ve sistem notu ('sys') balonu olarak gosteriliyordu."""
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("SARI (ChatGPT modu — bilgisayar kontrolü ve ses YOK): merhaba, nasil yardimci olabilirim?")
+    assert u._chat[-1]["who"] == "s"
+    assert u._chat[-1]["text"] == "merhaba, nasil yardimci olabilirim?"
+
+    u.write_log("SARI (yerel/Ollama modu — bilgisayar kontrolü ve ses YOK): selam")
+    assert u._chat[-1]["who"] == "s"
+    assert u._chat[-1]["text"] == "selam"
+
+
+def test_write_log_still_parses_plain_labels_unchanged():
+    """Eski, parantezsiz bicimler (regresyon korumasi) hala ayni sekilde calismali."""
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("Siz: merhaba")
+    u.write_log("SARI: selam")
+    u.write_log("ERR: patladi")
+    u.write_log("SYS: bilgi")
+    assert [m["who"] for m in u._chat] == ["u", "s", "err", "sys"]
+
+
+def test_write_log_unrelated_colon_text_stays_sys():
+    """'Konu: Faturalar' gibi, etiket haritasinda OLMAYAN bir basliktan sonra ':' gelirse
+    hala 'sys' balonu olarak kalmali (yanlislikla 's'/'u' sayilmamali)."""
+    from sari_ui.server import SariUI
+
+    u = SariUI.__new__(SariUI)
+    u._chat = []
+    u._media = {}
+    u.bus = type("B", (), {"publish": lambda self, *a, **k: None})()
+    u._persist_chat_entry = lambda entry: None
+    u.set_state = lambda *a, **k: None
+
+    u.write_log("Konu: Faturalar bu ay odendi")
+    assert u._chat[-1]["who"] == "sys"
+
+
+def test_pick_model_prefers_codex_tagged_model_from_live_catalog(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    cg._MODEL_CACHE.clear()
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"data": [
+                {"id": "gpt-6.2-sol", "visibility": "list"},
+                {"id": "gpt-5.3-codex-spark", "visibility": "list"},
+                {"id": "gizli-model", "visibility": "hidden"},
+            ]}
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
+    chosen, err = cg._pick_model("tok-abc")
+    assert err == ""
+    assert chosen == "gpt-5.3-codex-spark"
+    assert "gizli-model" not in chosen
+
+
+def test_pick_model_caches_result_and_does_not_refetch(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    cg._MODEL_CACHE.clear()
+    calls = {"n": 0}
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            calls["n"] += 1
+            return {"data": [{"id": "gpt-5-codex", "visibility": "list"}]}
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
+    chosen1, _ = cg._pick_model("tok-xyz")
+    chosen2, _ = cg._pick_model("tok-xyz")
+    assert chosen1 == chosen2 == "gpt-5-codex"
+    assert calls["n"] == 1   # ikinci cagri onbellekten geldi
+
+
+def test_pick_model_falls_back_to_default_when_listing_fails(monkeypatch):
+    from desktop_control import chatgpt_oauth as cg
+
+    cg._MODEL_CACHE.clear()
+
+    class Resp:
+        status_code = 500
+        text = "sunucu hatasi"
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
+    chosen, err = cg._pick_model("tok-fail")
+    assert chosen == cg.DEFAULT_MODEL
+    assert err != ""
+
+
+def test_text_chat_plan_mode_sends_live_picked_model(monkeypatch):
+    """Kok neden duzeltmesi: artik sabit DEFAULT_MODEL yerine /v1/models'tan GERCEKTEN
+    gelen (hesaba acik) bir model gonderilmeli — eskiden hep sabit 'gpt-6.2-sol' gonderilip
+    kullanicinin GERCEK hesabinda 'model_not_in_accessible_catalog' hatasi aliniyordu."""
+    from desktop_control import chatgpt_oauth as cg, secrets_store
+    import time as _time
+
+    cg._MODEL_CACHE.clear()
+    secrets_store.put("chatgpt_access_token", "tok")
+    secrets_store.put("chatgpt_expiry", str(_time.time() + 3600))
+
+    class GetResp:
+        status_code = 200
+        def json(self):
+            return {"data": [{"id": "gpt-5-codex", "visibility": "list"}]}
+
+    captured = {}
+
+    class PostResp:
+        status_code = 200
+        def iter_lines(self, decode_unicode=True):
+            return iter(['data: {"type": "response.output_text.delta", "delta": "tamam"}',
+                          'data: {"type": "response.completed"}'])
+
+    def fake_post(url, headers=None, json=None, timeout=None, stream=None):
+        captured["model"] = json.get("model") if json else None
+        return PostResp()
+
+    import requests as real_requests
+    monkeypatch.setattr(real_requests, "get", lambda *a, **k: GetResp())
+    monkeypatch.setattr(real_requests, "post", fake_post)
+    reply = cg.text_chat("selam")
+    assert reply == "tamam"
+    assert captured["model"] == "gpt-5-codex"
+    assert captured["model"] != cg.DEFAULT_MODEL

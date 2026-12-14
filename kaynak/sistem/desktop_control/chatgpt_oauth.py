@@ -35,6 +35,12 @@ zaten GECERSIZDI). DEFAULT_MODEL burada 'gpt-6.2-sol' (OpenAI'nin 'gunluk kodlam
 onerdigi model, 2026-12 itibariyla); OpenAI'nin ROLLING/kalici bir alias'i (orn. 'latest')
 YOK, surum numarali isimler zamanla GECERSIZ olabilir — boyle bir hata gelirse kod sahte
 basari UYDURMAZ, OpenAI'nin GERCEK hata metnini oldugu gibi gosterir.
+
+BUILD -64 DUZELTME (kullanicinin GERCEK hesabinda dogrulandi): 'gpt-6.2-sol' sabit adi da
+GECERSIZ hale geldi ("...is not supported when using Codex with a ChatGPT account"). Artik
+sabit bir model adina GUVENILMIYOR: plan/OAuth baglantisinda her istekten once GET /v1/models
+ile hesaba GERCEKTEN acik olan modeller okunur ve oradan secilir (bkz. _pick_model).
+DEFAULT_MODEL yalnizca bu liste de basarisiz olursa SON CARE olarak kalir.
 """
 from __future__ import annotations
 
@@ -371,6 +377,63 @@ def _ensure_access_token() -> tuple[str, str, bool]:
     return "", "ChatGPT baglantisi yok (ne hesap bagli ne de API anahtari girilmis).", False
 
 
+_MODEL_CACHE: dict[str, tuple[str, float]] = {}
+_MODEL_CACHE_TTL = 600.0
+
+
+def _list_accessible_models(token: str) -> tuple[list[str], str]:
+    """GET /v1/models ile hesaba GERCEKTEN acik olan model kimliklerini doner (OpenAI'nin
+    resmi SIWC dokumantasyonunun -- developers.openai.com/siwc/token-sharing-open-source/
+    models-and-inference -- onerdigi yontem: 'visibility' alani 'list' olanlari al, slug'i
+    kullan). Donus: (model_id listesi, hata_metni)."""
+    import requests
+
+    try:
+        r = requests.get(f"{API_BASE}/models", headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    except Exception as e:  # noqa: BLE001
+        return [], f"Model listesi alinamadi (ag hatasi): {type(e).__name__}: {e}"
+    if r.status_code != 200:
+        return [], f"Model listesi alinamadi (kod {r.status_code}): {r.text[:200]}"
+    try:
+        d = r.json()
+    except Exception:
+        return [], "Model listesi okunamadi (gecersiz JSON)."
+    ids: list[str] = []
+    for m in d.get("data", []) or []:
+        if m.get("visibility", "list") != "list":
+            continue
+        mid = m.get("id") or m.get("slug")
+        if mid:
+            ids.append(str(mid))
+    if not ids:
+        return [], "Hesaba acik hicbir model bulunamadi (katalog bos dondu)."
+    return ids, ""
+
+
+def _pick_model(token: str) -> tuple[str, str]:
+    """Build -64 DUZELTME (kullanicinin GERCEK hesabinda dogrulandi): plan paylasimi
+    ('Sign in with ChatGPT') tokeni ile sabit kodlanmis bir model adi (eski DEFAULT_MODEL)
+    kullanmak, bu token SADECE Codex'e acik belirli modellerle calistigi ve OpenAI surum
+    numarali model adlarini SIK degistirdigi icin 'model_not_in_accessible_catalog' / "model
+    is not supported when using Codex with a ChatGPT account" hatasina yol aciyordu (gercek
+    hata: "The 'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account").
+    OpenAI'nin resmi onerisi hesaba GERCEKTEN acik modelleri /v1/models'tan okuyup oradan
+    secmek -- sabit bir isim UYDURULMAZ. Secilen model 10 dakika onbelleklenir (her istekte
+    ayrica bir /v1/models cagrisi yapmamak icin); listeleme basarisiz olursa eski sabit
+    DEFAULT_MODEL'e GERI DUSULUR (asil istekte zaten gercek hata gorulecektir, sessizce
+    basarili gibi davranilmaz)."""
+    cached = _MODEL_CACHE.get(token)
+    if cached and time.time() - cached[1] < _MODEL_CACHE_TTL:
+        return cached[0], ""
+    ids, err = _list_accessible_models(token)
+    if err:
+        return DEFAULT_MODEL, err
+    codex_ids = [m for m in ids if "codex" in m.lower()]
+    chosen = codex_ids[0] if codex_ids else ids[0]
+    _MODEL_CACHE[token] = (chosen, time.time())
+    return chosen, ""
+
+
 def _extract_text(d: dict) -> str:
     try:
         for item in d.get("output", []):
@@ -395,6 +458,13 @@ def text_chat(text: str, model: str = DEFAULT_MODEL) -> str:
     if err:
         return f"ChatGPT'den cevap alinamadi: {err}"
     import requests
+
+    if is_plan:
+        picked, perr = _pick_model(token)
+        if not perr:
+            model = picked
+        # perr doluysa (liste alinamadi) eski sabit 'model' ile devam edilir; asil istek
+        # basarisiz olursa hatasi zaten asagida kullaniciya AYNEN iletilir.
 
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     body = {"model": model, "input": text, "store": False}
@@ -458,7 +528,10 @@ def make_image(prompt: str) -> tuple[bytes | None, str]:
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     try:
         if is_plan:
-            body = {"model": DEFAULT_MODEL, "input": prompt,
+            chat_model, perr = _pick_model(token)
+            if perr:
+                chat_model = DEFAULT_MODEL
+            body = {"model": chat_model, "input": prompt,
                      "tools": [{"type": "image_generation", "model": DEFAULT_IMAGE_MODEL}]}
             r = requests.post(f"{API_BASE}/responses", headers=headers, json=body, timeout=90)
             if r.status_code != 200:

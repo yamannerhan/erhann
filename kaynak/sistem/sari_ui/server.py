@@ -573,7 +573,19 @@ class SariUI:
                 who, body = w, t[len(pre):].strip()
                 break
         else:
-            if "error" in low:
+            # DUZELTME (kullanici bildirimi: ChatGPT/Ollama 'ana beyin' modunda cevaplar
+            # sohbet BALONU icinde degil, soluk bir sistem notu gibi gorunuyordu): etiketten
+            # sonra "SARI (ChatGPT modu — ...): cevap" gibi parantezli bir not gelince ":"
+            # hemen "sari" ardindan gelmedigi icin yukaridaki TAM eslesme calismiyordu. Burada
+            # ilk ":" oncesindeki basligi al, parantez kismini at, geriye kalan tek kelimeyi
+            # ayni etiket haritasina bak — eslesirse GERCEK SARI/kullanici balonu olarak goster.
+            if ":" in t:
+                head, _, rest = t.partition(":")
+                base = head.strip().split("(")[0].strip().lower()
+                label_map = {"siz": "u", "you": "u", "sari": "s", "jarvis": "s", "ai": "s", "sys": "sys", "err": "err"}
+                if base in label_map and len(head) <= 80:
+                    who, body = label_map[base], rest.strip()
+            if who == "sys" and body == t and "error" in low:
                 who = "err"
         if who == "u":
             self.set_state("THINKING")
