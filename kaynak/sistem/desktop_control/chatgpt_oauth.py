@@ -55,8 +55,20 @@ _ERROR_HUMAN = {
 
 
 class _CallbackHandler(http.server.BaseHTTPRequestHandler):
+    """DUZELTME (kullanici bildirimi): tarayici bazen ASIL callback'ten ONCE/SONRA ikincil bir
+    istek atar (orn. /favicon.ico) — eski kod BU istegi 'sonuc' sanip bos bir sozluk kaydediyor,
+    connect() de 'kod alinamadi' diyerek basarisiz oluyordu; GERCEKTE kullanici girisi tamamlamis
+    oluyordu ama SARI bunu GORMEDEN vazgeciyordu. Artik sadece /callback yoluna (redirect_uri) gelen
+    ve en az bir sorgu parametresi (code/error/state) tasiyan istek GERCEK sonuc sayilir; digerleri
+    (favicon vb.) sessizce 404 donup sunucuyu bir sonraki GERCEK istegi beklemeye birakir."""
+
     def do_GET(self):  # noqa: N802
+        path = urlparse(self.path).path
         q = parse_qs(urlparse(self.path).query)
+        if not path.startswith("/callback") or not q:
+            self.send_response(404)
+            self.end_headers()
+            return
         self.server.result = {k: v[0] for k, v in q.items()}  # type: ignore[attr-defined]
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -144,7 +156,20 @@ def connect(timeout: float = 180.0) -> str:
     port = srv.server_address[1]
     redirect_uri = f"http://127.0.0.1:{port}/callback"
 
-    th = threading.Thread(target=srv.handle_request, daemon=True, name="sari-chatgpt-oauth-callback")
+    def _serve_until_real_callback():
+        """DUZELTME: tek bir handle_request() cagrisi, GERCEK callback'ten ONCE gelen ikincil
+        bir istegi (orn. /favicon.ico) 'sonuc' sanip vazgecebiliyordu. Artik GERCEK bir sonuc
+        (srv.result dolana kadar — _CallbackHandler artik yalnizca /callback + parametreli
+        istekleri kabul ediyor) gelene veya sure dolana kadar istekleri kabul etmeye devam eder."""
+        srv.timeout = 1.0
+        deadline = time.time() + timeout
+        while time.time() < deadline and getattr(srv, "result", None) is None:
+            try:
+                srv.handle_request()
+            except Exception:
+                break
+
+    th = threading.Thread(target=_serve_until_real_callback, daemon=True, name="sari-chatgpt-oauth-callback")
     th.start()
 
     params = {

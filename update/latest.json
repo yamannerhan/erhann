@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-55",
-  "notes": "Build -55: AI Saglayici Yonlendirme (otomatik modda Gemini Live baglanmamisken ChatGPT/Ollama'ya GERCEK yonlendirme, saglayici her zaman seffaf) + Gorev Kartlari (sohbette kucuk ilerleme cipleri; ilk ornek: Yazilim Magazasi kurulum/kaldirma/guncelleme). Buyuk spesifikasyonun ilk parcasi; GitHub Connector/Gorsel Uretim/Surucu Yoneticisi/yeni sosyal platformlar sonraki build'lerde geliyor."
+  "build": "2026.12.14-56",
+  "notes": "ChatGPT OAuth baglanti KALICILIK hatasi duzeltildi: giris tarayicida basarili olsa bile ayarlar tekrar acildiginda 'baglan' demeye devam etme sorunu cozuldu (yerel geri-cagri sunucusu artik yalniz gercek giris cevabini kabul ediyor, araya giren istekleri yok sayiyor). API anahtari ile 'insufficient_quota' hatasi SARI'nin hatasi degil, OpenAI hesabinda kredi kalmamasidir."
 }

@@ -3119,3 +3119,51 @@ def test_main_py_otomatik_fallback_uses_ai_router():
     body = src[i:i + 3200]
     assert "ai_router" in body
     assert "route_text" in body
+
+
+def test_chatgpt_connect_ignores_stray_request_before_real_callback(monkeypatch):
+    """GERCEK hata (kullanici bildirimi): tarayici/uzanti bazen /favicon.ico gibi ikincil bir
+    istek atiyor, eski kod bunu 'sonuc' saniyor ve 'kod alinamadi' diyerek BASARILI bir girisi
+    bile basarisiz gosteriyordu. Bu test GERCEK bir HTTPServer'a once alakasiz bir istek, sonra
+    gercek callback'i gonderip connect()'in yine de basariyla tamamlandigini kilitler."""
+    import threading
+    import time as _time
+    import requests as real_requests
+    from desktop_control import chatgpt_oauth as cg
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+        def json(self):
+            return {"access_token": "tok123", "expires_in": 3600}
+
+    captured_state = {}
+
+    def fake_open(url):
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(url).query)
+        captured_state["state"] = q["state"][0]
+        port = urlparse(q["redirect_uri"][0]).netloc.split(":")[1]
+
+        def hit():
+            try:
+                # 1) alakasiz/erken bir istek (eski kodu kandiran senaryo)
+                real_requests.get(f"http://127.0.0.1:{port}/favicon.ico", timeout=5)
+            except Exception:
+                pass
+            _time.sleep(0.2)
+            try:
+                # 2) GERCEK callback
+                real_requests.get(f"http://127.0.0.1:{port}/callback",
+                                   params={"state": captured_state["state"], "code": "abc123"}, timeout=5)
+            except Exception:
+                pass
+
+        threading.Thread(target=hit, daemon=True).start()
+        return True
+
+    monkeypatch.setattr(cg.webbrowser, "open", fake_open)
+    monkeypatch.setattr(real_requests, "post", lambda *a, **k: FakeResp())
+    msg = cg.connect(timeout=5.0)
+    assert "baglandi" in msg.lower(), msg
+    assert cg.status()["connected"] is True
