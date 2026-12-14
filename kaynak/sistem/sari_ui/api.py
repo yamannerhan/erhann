@@ -698,6 +698,108 @@ def ollama_model_bg(ui, d):
     return {"ok": True, "message": "Model indirme başlatıldı; bittiğinde sohbette haber verilecek."}
 
 
+def software_categories(ui, d):
+    from desktop_control import software_center
+    return {"ok": True, "items": software_center.categories()}
+
+
+def software_category_apps(ui, d):
+    from desktop_control import software_center
+    key = str(d.get("key", "") or "")
+    items = software_center.category_apps(key)
+    installed = {r.get("id", "").lower() for r in software_center.installed()}
+    for it in items:
+        it["installed"] = it["id"].lower() in installed
+    return {"ok": True, "items": items}
+
+
+def software_search(ui, d):
+    from desktop_control import software_center
+    q = str(d.get("q", "") or "").strip()
+    if not q:
+        return {"ok": True, "items": []}
+    if not software_center.IS_WIN:
+        return _err("Yazılım Mağazası yalnızca Windows'ta çalışır.")
+    items = software_center.search(q)
+    installed = {r.get("id", "").lower() for r in software_center.installed()}
+    for it in items:
+        it["installed"] = it.get("id", "").lower() in installed
+    return {"ok": True, "items": items}
+
+
+def software_upgrades(ui, d):
+    from desktop_control import software_center
+    return {"ok": True, "items": software_center.list_upgrades()}
+
+
+def software_history(ui, d):
+    from desktop_control import software_center
+    return {"ok": True, "items": software_center.history(int(d.get("limit") or 30))}
+
+
+def software_install_bg(ui, d):
+    """Program kurulumunu ARKA PLANDA baslatir (winget indirme/kurulum dakikalar surebilir).
+    Onay (safety.confirm) install() icinde GERCEK bir pencere olarak acilir."""
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import software_center
+
+    c = _controller(ui)
+    if not c:
+        return _err("SARI henüz hazır değil.")
+    app_id = str(d.get("id", "") or "").strip()
+    name = str(d.get("name", "") or "")
+    if not app_id:
+        return _err("Program ID'si boş.")
+
+    def run():
+        msg = software_center.install(SimpleNamespace(task_id=None), app_id, name)
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-sw-install").start()
+    return {"ok": True, "message": f"'{name or app_id}' kurulumu başlatıldı; bittiğinde sohbette haber verilecek (onay penceresi açılabilir)."}
+
+
+def software_uninstall_bg(ui, d):
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import software_center
+
+    c = _controller(ui)
+    if not c:
+        return _err("SARI henüz hazır değil.")
+    app_id = str(d.get("id", "") or "").strip()
+    name = str(d.get("name", "") or "")
+    if not app_id:
+        return _err("Program ID'si boş.")
+
+    def run():
+        msg = software_center.uninstall(SimpleNamespace(task_id=None), app_id, name)
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-sw-uninstall").start()
+    return {"ok": True, "message": f"'{name or app_id}' kaldırma işlemi başlatıldı; bittiğinde sohbette haber verilecek (onay penceresi açılabilir)."}
+
+
+def software_upgrade_bg(ui, d):
+    import threading
+    from types import SimpleNamespace
+    from desktop_control import software_center
+
+    c = _controller(ui)
+    if not c:
+        return _err("SARI henüz hazır değil.")
+    app_id = str(d.get("id", "") or "").strip()
+
+    def run():
+        msg = software_center.upgrade(SimpleNamespace(task_id=None), app_id)
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-sw-upgrade").start()
+    label = app_id or "tüm programlar"
+    return {"ok": True, "message": f"Güncelleme başlatıldı ({label}); bittiğinde sohbette haber verilecek (onay penceresi açılabilir)."}
+
+
 def ui_error(ui, d):
     """Arayuz JS hatasi bildirdi: yeni bir ozel degisiklikten hemen sonraysa otomatik geri al."""
     from . import customize
@@ -1309,6 +1411,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "files_list", "files_open", "find", "cmd", "record", "screenshot", "monitor", "procs", "procs_kill", "net",
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
+    "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 
 

@@ -264,6 +264,16 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "onceki saglayici degismeden kalir ve nedeni soylenir — SESSIZCE basarili gibi davranma. SES her zaman Gemini Live uzerinden gider (Ollama'nin "
           "ses karsiligi yok), bu sadece YAZILI sohbeti yonlendirir — kullaniciya bunu acikca belirt.",
           {"kind": (S, "durum|gec (varsayilan durum)"), "mode": (S, "gec icin: gemini|ollama|otomatik")}, []),
+    _decl("software_center", "YAZILIM MAGAZASI: SARI'nin resmi winget katalogu uzerinden program arama/kurma/kaldirma/guncelleme vitrini. "
+          "kind=kategoriler (varsayilan kategorileri listeler: office, browsers, ai, coding, video, photo, media, archive, system, gaming, security, internet), "
+          "kind=kategori (app_id=kategori anahtari ile o kategorideki onerilen programlari listeler), "
+          "kind=ara (app_id=serbest arama metni — CANLI winget katalogundan arar), "
+          "kind=kur (app_id=winget ID, name=gorunen ad — ONAY ister, resmi kaynaktan sessiz kurulum yapar), "
+          "kind=kaldir (app_id=winget ID — ONAY ister), kind=guncelle (app_id bos ise TUM programlari, doluysa tek programi gunceller — ONAY ister), "
+          "kind=guncellemeler (guncellemesi olan programlari listeler), kind=gecmis (son kurulum/kaldirma/guncelleme islemlerini gosterir). "
+          "Yalnizca Windows'ta calisir, bunu acikca soyle. Basarisiz bir kurulumu ASLA basariliymis gibi anlatma, gercek hata mesajini ilet.",
+          {"kind": (S, "kategoriler|kategori|ara|kur|kaldir|guncelle|guncellemeler|gecmis"),
+           "app_id": (S, "winget ID veya arama/kategori metni"), "name": (S, "goruntulenen program adi (istege bagli)")}, []),
     _decl("code_ai", "YEREL, UCRETSIZ, SINIRSIZ KODLAMA (Ollama): Gemini kota/hiz hatasi verirse veya agir/uzun kod uretimi gerekirse kullan. "
           "kind=durum (kurulu mu, hangi model oneriliyor), kind=kur (Ollama'yi winget ile RESMI kaynaktan kurar, ONAY ister), "
           "kind=hazirla (donanima uygun kod modelini indirir, ilk seferinde birkac GB/birkac dk surebilir), "
@@ -490,7 +500,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme", "software_center")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -860,6 +870,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
             return f"Guncelleme basarisiz: {msg}"
         updater.restart()
         return f"{msg} SARI yeniden baslatiliyor..."
+
+    if name == "software_center":
+        from . import software_center
+
+        kind = str(a.get("kind", "kategoriler")).strip().lower()
+        return software_center.run(ctx, kind, str(a.get("app_id", "") or ""), str(a.get("name", "") or ""))
 
     # Internet
     if name == "web_search":

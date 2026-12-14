@@ -1821,3 +1821,130 @@ def test_ollama_install_bg_runs_in_background_and_logs_result(monkeypatch):
             break
         time.sleep(0.05)
     assert any("kuruldu" in t.lower() for t in logged)
+
+
+def test_software_center_categories_and_category_apps():
+    from desktop_control import software_center as sc
+
+    cats = sc.categories()
+    assert any(c["key"] == "coding" for c in cats)
+    apps = sc.category_apps("coding")
+    assert any(a["id"] == "Microsoft.VisualStudioCode" for a in apps)
+    assert sc.category_apps("bilinmeyen-kategori") == []
+
+
+def test_software_center_parse_table_handles_variable_padding():
+    from desktop_control import software_center as sc
+
+    sample = (
+        "Name                 Id                          Version\n"
+        "-----------------------------------------------------------\n"
+        "Visual Studio Code   Microsoft.VisualStudioCode   1.95.0\n"
+        "Git                  Git.Git                      2.47.0\n"
+    )
+    rows = sc._parse_table(sample)
+    assert {"id": "Microsoft.VisualStudioCode", "name": "Visual Studio Code", "version": "1.95.0", "source": ""} in rows
+    assert any(r["id"] == "Git.Git" and r["version"] == "2.47.0" for r in rows)
+
+
+def test_software_center_honest_off_windows(monkeypatch):
+    from desktop_control import software_center as sc
+
+    monkeypatch.setattr(sc, "IS_WIN", False)
+    assert sc.search("vlc") == []
+    assert sc.installed() == []
+    assert "yalnizca Windows" in sc.install(None, "VideoLAN.VLC")
+
+
+def test_software_center_install_requires_confirmation_and_records_history(ctx, monkeypatch):
+    from desktop_control import software_center as sc, safety
+
+    monkeypatch.setattr(sc, "IS_WIN", True)
+    monkeypatch.setattr(sc, "_run_winget", lambda args, timeout=120: (0, "Basariyla kuruldu"))
+    safety.set_confirm_handler(lambda title, msg: True)
+    msg = sc.install(ctx, "VideoLAN.VLC", "VLC")
+    assert "kuruldu" in msg.lower()
+    hist = sc.history(5)
+    assert hist and hist[0]["id"] == "VideoLAN.VLC" and hist[0]["ok"] is True
+
+
+def test_software_center_install_denied_when_not_confirmed(ctx, monkeypatch):
+    from desktop_control import software_center as sc, safety, settings
+
+    monkeypatch.setattr(sc, "IS_WIN", True)
+    monkeypatch.setattr(sc, "_run_winget", lambda args, timeout=120: (0, "kuruldu"))
+    settings.set_value("full_control", False)
+    safety.set_confirm_handler(lambda title, msg: False)
+    msg = sc.install(ctx, "VideoLAN.VLC", "VLC")
+    assert "onaylanmadi" in msg.lower()
+    hist = sc.history(5)
+    assert hist and hist[0]["ok"] is False
+
+
+def test_software_center_upgrade_all_vs_single(ctx, monkeypatch):
+    from desktop_control import software_center as sc, safety
+
+    monkeypatch.setattr(sc, "IS_WIN", True)
+    calls = []
+
+    def fake_run(args, timeout=120):
+        calls.append(args)
+        return 0, "ok"
+
+    monkeypatch.setattr(sc, "_run_winget", fake_run)
+    safety.set_confirm_handler(lambda title, msg: True)
+    sc.upgrade(ctx, "")
+    assert "--all" in calls[-1]
+    sc.upgrade(ctx, "Git.Git")
+    assert "--id" in calls[-1] and "Git.Git" in calls[-1]
+
+
+def test_software_center_dispatch_registered_agent_and_live():
+    from desktop_control import toolset
+
+    assert "software_center" in toolset.AGENT_TOOL_NAMES
+    assert "software_center" in toolset.LIVE_TOOL_NAMES
+
+
+def test_software_center_run_dispatches_kinds(ctx, monkeypatch):
+    from desktop_control import software_center as sc
+
+    assert "coding" in sc.run(ctx, "kategoriler")
+    assert "Microsoft.VisualStudioCode" in sc.run(ctx, "kategori", "coding")
+    assert sc.run(ctx, "gecersiz-tur").startswith("Gecersiz tur")
+
+
+def test_software_api_handlers_registered_and_work(monkeypatch):
+    from sari_ui import api
+    from desktop_control import software_center as sc
+
+    for n in ("software_categories", "software_category_apps", "software_search", "software_upgrades",
+              "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg"):
+        assert n in api.HANDLERS
+
+    class UI:
+        def write_log(self, t): pass
+
+    r = api.software_categories(UI(), {})
+    assert r["ok"] is True and any(c["key"] == "coding" for c in r["items"])
+
+    monkeypatch.setattr(sc, "IS_WIN", False)
+    r = api.software_search(UI(), {"q": "vlc"})
+    assert r["ok"] is False
+
+
+def test_software_install_bg_requires_id_and_controller(monkeypatch):
+    from sari_ui import api
+
+    class UI:
+        def write_log(self, t): pass
+    class C:
+        pass
+
+    monkeypatch.setattr(api, "_controller", lambda ui: None)
+    r = api.software_install_bg(UI(), {"id": "VideoLAN.VLC"})
+    assert r["ok"] is False
+
+    monkeypatch.setattr(api, "_controller", lambda ui: C())
+    r = api.software_install_bg(UI(), {"id": ""})
+    assert r["ok"] is False

@@ -107,6 +107,15 @@ const Pages = (() => {
   /* ─── Uygulamalar ─── */
   const apps = {
     html: () => head('Uygulamalar', 'SARI açtığın programları öğrenir ve hatırlar', `<button class="btn" id="btnDev"><i data-i="term"></i>Geliştirici araçları</button><button class="btn gold" id="btnOpenNew"><i data-i="plus"></i>Program aç</button>`) + `
+      ${card('Yazılım Mağazası', 'grid', `<div class="note" style="margin-bottom:8px">Resmi winget kataloğu üzerinden program ara, kur, kaldır ve güncelle. Kurulumlar her zaman onay ister ve gerçek, resmi kaynaktan sessizce yapılır — sahte "başarılı" mesajı verilmez.</div>
+      <div class="flex wrap" style="margin-bottom:9px"><select id="swCat" class="inp" style="width:220px"><option value="">— Kategori seç —</option></select>
+      <input id="swQ" class="inp" style="flex:1;min-width:180px" placeholder="veya program ara (ör. 'vlc')"><button class="btn sm" id="swSearchBtn"><i data-i="search"></i>Ara</button>
+      <button class="btn sm" id="swUpdAllBtn"><i data-i="refresh"></i>Tümünü güncelle</button></div>
+      <div id="swResultsWrap" class="tw" style="max-height:260px"><table class="tbl"><thead><tr><th>Program</th><th>Sürüm</th><th></th></tr></thead><tbody id="swBody"><tr><td colspan="3" class="empty">Bir kategori seç veya ara.</td></tr></tbody></table></div>
+      <div class="ptl" style="margin:12px 0 3px">Güncellemesi olanlar</div>
+      <div class="tw" style="max-height:160px"><table class="tbl"><thead><tr><th>Program</th><th>Sürüm</th><th></th></tr></thead><tbody id="swUpdBody"><tr><td colspan="3" class="empty">—</td></tr></tbody></table></div>
+      <div class="ptl" style="margin:12px 0 3px">Kurulum geçmişi</div>
+      <div class="tw" style="max-height:160px"><table class="tbl"><thead><tr><th>Zaman</th><th>İşlem</th><th>Sonuç</th></tr></thead><tbody id="swHistBody"><tr><td colspan="3" class="empty">—</td></tr></tbody></table></div>`)}
       ${card('GitHub Eklenti Mağazası', 'puzzle', `<div class="note" style="margin-bottom:8px">SARI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste, ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister; her eklenti yalnız kendi klasörüne kurulur.</div>
       <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm" id="extCheckBtn"><i data-i="refresh"></i>Güncellemeleri kontrol et</button></div>
       <div id="extSearchOut" style="display:none;margin-bottom:10px"><div class="tw" style="max-height:220px"><table class="tbl"><thead><tr><th>Depo</th><th>Açıklama</th><th></th></tr></thead><tbody id="extSearchBody"></tbody></table></div></div>
@@ -173,6 +182,46 @@ const Pages = (() => {
         $$('[data-upd]', b).forEach(x => x.onclick = async () => { const rr = await api('ext_update', {name:x.dataset.upd}); toast(rr.message || rr.error, !rr.ok); loadExt(); });
         $$('[data-rm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Eklenti kaldırılsın mı?', x.dataset.rm + ' kaldırılacak (önce yedeklenir, sonra geri yüklenebilir).', 'Kaldır', true)){ const rr = await api('ext_remove', {name:x.dataset.rm}); toast(rr.message || rr.error, !rr.ok); loadExt(); } });
       };
+      const swRow = (r) => `<tr><td><b>${esc(r.name)}</b><div class="note" style="font-size:10px">${esc(r.id)}</div></td><td>${esc(r.version || '')}</td><td style="text-align:right;white-space:nowrap">${
+        r.installed ? '<span class="tag ok">KURULU</span> ' : ''}<button class="btn sm gold" data-swkur="${esc(r.id)}" data-swname="${esc(r.name)}"><i data-i="down"></i>Kur</button> <button class="btn sm danger" data-swkaldir="${esc(r.id)}" data-swname2="${esc(r.name)}"><i data-i="trash"></i></button></td></tr>`;
+      const wireSwRows = (b) => {
+        fillIcons(b);
+        $$('[data-swkur]', b).forEach(x => x.onclick = async () => { const rr = await api('software_install_bg', {id:x.dataset.swkur, name:x.dataset.swname}); toast(rr.message || rr.error, !rr.ok); });
+        $$('[data-swkaldir]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Program kaldırılsın mı?', (x.dataset.swname2 || x.dataset.swkaldir) + ' kaldırılacak.', 'Kaldır', true)){ const rr = await api('software_uninstall_bg', {id:x.dataset.swkaldir, name:x.dataset.swname2}); toast(rr.message || rr.error, !rr.ok); } });
+      };
+      const loadSwCats = async () => {
+        const r = await api('software_categories', {}); const sel = $('#swCat', root); if (!sel) return;
+        sel.innerHTML = '<option value="">— Kategori seç —</option>' + (r.items || []).map(c => `<option value="${esc(c.key)}">${esc(c.label)} (${c.count})</option>`).join('');
+        sel.onchange = async () => {
+          if (!sel.value) return;
+          const rr = await api('software_category_apps', {key: sel.value}); const b = $('#swBody', root);
+          b.innerHTML = (rr.items || []).length ? rr.items.map(swRow).join('') : '<tr><td colspan="3" class="empty">Bu kategoride program yok.</td></tr>';
+          wireSwRows(b);
+        };
+      };
+      const loadSwUpdates = async () => {
+        const r = await api('software_upgrades', {}); const b = $('#swUpdBody', root); if (!b) return;
+        b.innerHTML = (r.items || []).length ? r.items.map(swRow).join('') : '<tr><td colspan="3" class="empty">Güncellemesi olan program yok (veya Windows değil).</td></tr>';
+        wireSwRows(b);
+      };
+      const loadSwHistory = async () => {
+        const r = await api('software_history', {limit:20}); const b = $('#swHistBody', root); if (!b) return;
+        b.innerHTML = (r.items || []).length ? r.items.map(h => `<tr><td>${fmtTime(h.ts)}</td><td>${esc(h.action)} — ${esc(h.name || h.id || '')}</td><td>${h.ok ? '<span class="tag ok">OK</span>' : '<span class="tag no">HATA</span>'}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Henüz işlem yok.</td></tr>';
+      };
+      await loadSwCats(); await loadSwUpdates(); await loadSwHistory();
+      bind('swSearchBtn', async () => {
+        const q = $('#swQ', root).value.trim(); if (!q) return;
+        const b = $('#swBody', root); b.innerHTML = '<tr><td colspan="3" class="empty">Aranıyor…</td></tr>';
+        const r = await api('software_search', {q});
+        if (!r.ok){ b.innerHTML = `<tr><td colspan="3" class="empty">${esc(r.error || 'Sonuç yok.')}</td></tr>`; return; }
+        b.innerHTML = (r.items || []).length ? r.items.map(swRow).join('') : '<tr><td colspan="3" class="empty">Sonuç bulunamadı.</td></tr>';
+        wireSwRows(b);
+      });
+      bind('swUpdAllBtn', async () => {
+        if (!await confirmBox('Tüm programlar güncellensin mi?', 'Güncellemesi olan tüm programlar winget ile güncellenecek.', 'Güncelle', true)) return;
+        const rr = await api('software_upgrade_bg', {id:''});
+        toast(rr.message || rr.error, !rr.ok);
+      });
       await load(); await loadExt(); await loadInd();
       bind('indAddBtn', async () => {
         const ad = $('#indAd', root).value.trim(); if (!ad) return;

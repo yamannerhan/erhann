@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.14-49",
-  "notes": "Build -49: Ollama kur/model-indir dugmeleri (Ayarlar), Gemini hata kategorilendirme"
+  "build": "2026.12.14-50",
+  "notes": "Build -50: Yazilim Magazasi (winget tabanli program arama/kurma/guncelleme)"
 }
