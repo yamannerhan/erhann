@@ -4984,3 +4984,140 @@ def test_api_chatgpt_web_close_calls_close_browser(monkeypatch):
     assert "chatgpt_web_close" in api.HANDLERS
     r = api.chatgpt_web_close(None, {})
     assert r["ok"] is True and closed
+
+
+# ── Build -66b: kilitli ChatGPT tarayici profili duzeltmesi ──
+
+def test_chatgpt_browser_kill_stale_profile_processes_targets_only_matching_cmdline(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeProc:
+        def __init__(self, pid, name, cmdline):
+            self.info = {"pid": pid, "name": name, "cmdline": cmdline}
+            self.terminated = False
+
+        def terminate(self):
+            self.terminated = True
+
+    prof = str(chatgpt_browser._profile_dir())
+    procs = [
+        FakeProc(1, "chrome.exe", ["chrome.exe", f"--user-data-dir={prof}", "--remote-debugging-pipe"]),
+        FakeProc(2, "chrome.exe", ["chrome.exe", "--user-data-dir=C:\\Users\\x\\ChromeProfile", "--foo"]),  # kullanicinin KENDI Chrome'u -- DOKUNULMAMALI
+        FakeProc(3, "notepad.exe", ["notepad.exe"]),
+    ]
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_stale_profile_processes()
+    assert n == 1
+    assert procs[0].terminated is True
+    assert procs[1].terminated is False  # kullanicinin GUNLUK Chrome'u ASLA ETKILENMEMELI
+    assert procs[2].terminated is False
+
+
+def test_chatgpt_browser_kill_stale_profile_processes_honest_zero_without_psutil(monkeypatch):
+    from desktop_control import chatgpt_browser
+    import sys
+
+    monkeypatch.setitem(sys.modules, "psutil", None)  # psutil "yok" gibi simule et
+    real_import = __import__("builtins").__import__
+
+    def fake_import(name, *a, **k):
+        if name == "psutil":
+            raise ImportError("psutil yok (test)")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr("builtins.__import__", fake_import)
+    bm = chatgpt_browser.BrowserManager()
+    assert bm._kill_stale_profile_processes() == 0
+
+
+def test_chatgpt_browser_launch_retries_once_after_killing_stale_process_on_locked_profile(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    monkeypatch.setattr(bm, "initialize", lambda: (True, "ok"))
+    monkeypatch.setattr(bm, "create_persistent_profile", lambda: chatgpt_browser._profile_dir())
+    killed = {"n": 0}
+    monkeypatch.setattr(bm, "_kill_stale_profile_processes", lambda: (killed.__setitem__("n", killed["n"] + 1) or 1))
+
+    calls = {"n": 0}
+
+    class FakeTargetClosedError(Exception):
+        pass
+
+    class FakeCtx:
+        pages = []
+
+        def new_page(self):
+            return object()
+
+    class FakeChromium:
+        def launch_persistent_context(self, *a, **k):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise FakeTargetClosedError("Target page, context or browser has been closed")
+            return FakeCtx()
+
+    class FakePW:
+        chromium = FakeChromium()
+
+        def stop(self):
+            pass
+
+    class FakeSyncPW:
+        def start(self):
+            return FakePW()
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: FakeSyncPW())
+    monkeypatch.setattr(chatgpt_browser.time, "sleep", lambda s: None)
+    ok, msg = bm.launch_browser(headless=True)
+    assert ok is True
+    assert calls["n"] == 2          # ilk deneme basarisiz, temizlik sonrasi IKINCI deneme basarili
+    assert killed["n"] == 1         # SADECE bir kez temizlik yapildi (sonsuz donguye GIRMEDI)
+
+
+def test_chatgpt_browser_launch_gives_honest_actionable_error_when_cleanup_does_not_help(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    monkeypatch.setattr(bm, "initialize", lambda: (True, "ok"))
+    monkeypatch.setattr(bm, "create_persistent_profile", lambda: chatgpt_browser._profile_dir())
+    monkeypatch.setattr(bm, "_kill_stale_profile_processes", lambda: 0)  # temizlenecek bir sey bulunamadi
+
+    class FakeTargetClosedError(Exception):
+        pass
+
+    class FakeChromium:
+        def launch_persistent_context(self, *a, **k):
+            raise FakeTargetClosedError("Target page, context or browser has been closed")
+
+    class FakePW:
+        chromium = FakeChromium()
+
+        def stop(self):
+            pass
+
+    class FakeSyncPW:
+        def start(self):
+            return FakePW()
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: FakeSyncPW())
+    ok, msg = bm.launch_browser(headless=True)
+    assert ok is False
+    assert "baska bir pencerede" in msg and "kilitli" in msg
+
+
+def test_chatgpt_browser_close_browser_also_sweeps_stale_processes(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    called = []
+    monkeypatch.setattr(bm, "_kill_stale_profile_processes", lambda: called.append(True) or 0)
+    bm.close_browser()
+    assert called == [True]

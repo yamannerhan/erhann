@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-66",
-  "notes": "Build -66: ChatGPT icin YENI, tarayici-tabanli bir baglanti motoru eklendi (1. asama) -- kendi hesabinizla GORUNUR giris yapiyorsunuz, SARI parolanizi gormez/yazmaz; sohbette yeni bir 'ChatGPT' dugmesi var. Eski ChatGPT motoru bu build'de HENUZ kaldirilmadi (plana gore sonraki build'de)."
+  "build": "2026.12.15-67",
+  "notes": "Build -67: ChatGPT tarayicisinda SARI yeniden baslatilinca eski/takili kalmis pencereden kaynaklanan 'kilitli profil' hatasi duzeltildi (guvenli otomatik temizlik + tek seferlik yeniden deneme)."
 }

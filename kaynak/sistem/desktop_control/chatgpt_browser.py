@@ -73,7 +73,37 @@ class BrowserManager:
         d.mkdir(parents=True, exist_ok=True)
         return d
 
-    def launch_browser(self, headless: bool | None = None) -> tuple[bool, str]:
+    def _kill_stale_profile_processes(self) -> int:
+        """BUILD -66b DUZELTME: SARI yeniden baslatildiginda (ornegin bir guncelleme sonrasi)
+        'chatgpt_profile' klasorunu kullanan ONCEKI bir chrome.exe penceresi ACIK KALABILIR --
+        Playwright'in Python tarafindaki nesnesi (bu BrowserManager) yeni bir surec oldugu icin
+        o ESKI pencereyi ARTIK TAKIP ETMEZ/BILMEZ, ama Chrome AYNI profil klasorune IKINCI bir
+        surec acilmasina IZIN VERMEZ -- yeni baslatma girisimi bu yuzden ANINDA basarisiz olur
+        (TargetClosedError). Bu, SADECE komut satirinda TAM OLARAK bu profil klasorunun yolunu
+        iceren surecleri GUVENLI sekilde kapatir -- kullanicinin GUNLUK/kisisel Chrome'u FARKLI
+        bir --user-data-dir kullandigi icin ASLA ETKILENMEZ. psutil kurulu degilse (olmamasi
+        beklenmez, ama) sessizce 0 doner, hata UYDURMAZ."""
+        try:
+            import psutil
+        except Exception:
+            return 0
+        prof = str(_profile_dir())
+        n = 0
+        for p in psutil.process_iter(["pid", "name", "cmdline"]):
+            try:
+                name = (p.info.get("name") or "").lower()
+                if "chrome" not in name and "msedge" not in name:
+                    continue
+                cmdline = " ".join(p.info.get("cmdline") or [])
+                if prof not in cmdline:
+                    continue
+                p.terminate()
+                n += 1
+            except Exception:
+                continue
+        return n
+
+    def launch_browser(self, headless: bool | None = None, _retry: bool = True) -> tuple[bool, str]:
         ok, msg = self.initialize()
         if not ok:
             return False, msg
@@ -91,9 +121,31 @@ class BrowserManager:
                 args=["--disable-blink-features=AutomationControlled"])
             self._page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
         except Exception as e:  # noqa: BLE001
+            try:
+                if self._pw is not None:
+                    self._pw.stop()
+            except Exception:
+                pass
             self._pw = None
             self._ctx = None
-            self.error = f"Tarayici acilamadi: {type(e).__name__}: {e}"
+            # BUILD -66b: bu HATA DESENI (TargetClosedError / "has been closed") GENELLIKLE
+            # ESKI, ARTIK TAKIP EDILMEYEN bir chrome.exe'nin ayni profili KILITLEMESINDEN
+            # kaynaklanir (bkz. _kill_stale_profile_processes docstring). Once GUVENLI sekilde
+            # o surecleri temizleyip, sadece BIR KEZ tekrar denenir -- sonsuz donguye GIRMEZ.
+            looks_locked = "targetclosederror" in type(e).__name__.lower() or "has been closed" in str(e).lower()
+            if looks_locked and _retry:
+                killed = self._kill_stale_profile_processes()
+                if killed:
+                    time.sleep(1.0)
+                    return self.launch_browser(headless=headless, _retry=False)
+            if looks_locked:
+                self.error = ("Tarayici acilamadi: ChatGPT tarayici profili baska bir pencerede "
+                               "acik/kilitli olabilir (ornegin onceki bir 'Giris Yap' denemesinden "
+                               "kalmis olabilir). Acik olan ChatGPT tarayici penceresini kapatip "
+                               "tekrar deneyin; SARI de otomatik temizlemeyi denedi ama basarili "
+                               f"olamadi. (Teknik detay: {type(e).__name__}: {e})")
+            else:
+                self.error = f"Tarayici acilamadi: {type(e).__name__}: {e}"
             return False, self.error
         return True, f"Tarayici acildi ({'gorunmez' if self.headless else 'GORUNUR'} mod), profil: {prof}"
 
@@ -170,6 +222,10 @@ class BrowserManager:
         self._ctx = None
         self._page = None
         self._pw = None
+        # BUILD -66b: kullanici ACIKCA "Kapat" dedigi icin (onay zaten verildi), bu profili
+        # kullanan BASKA/ARTAN surecler de (ornegin onceki bir SARI surecinden kalmis) ayni
+        # anda temizlenir -- boylece bir sonraki "Giris Yap" KILITLI profil hatasi ALMAZ.
+        self._kill_stale_profile_processes()
 
     def send_message(self, text: str, timeout: float = 90.0) -> tuple[bool, str]:
         """Sohbet kutusuna GERCEK bir mesaj yazar, gonderir, ChatGPT'nin GERCEK cevabini
