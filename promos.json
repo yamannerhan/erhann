@@ -9,6 +9,16 @@
       "label": "Tüm karakterler · 1 saat",
       "status": "active",
       "created": "2026-12-15"
+    },
+    {
+      "h": "a60bd751df0783e16e16bc608f442e12a16584d7974edd93496e8327be0e563d",
+      "salt": "db0a36793555d9a7",
+      "data": "SEzIxk+d21AQB3cxAKJpkJWN2iudB6mh\/3EbN\/vzAOVTntA9VW1BccJICDCcvCVhucjI6I66YAIM3Tx0gP4ISF\/pIcuvoQy7SXp1YghNZPVDXVCLv0PLoOSW5I1XOkGpgBdba3230+ng9SYU7F+h36EyzzJUhev0DHMKxbErArQ4Z521Pafe0pdsnGkHaKsKvUAbp1et1LzTfPfmZXj9EM\/spr0kSZUJSGKvqktgU0h4wljjG58OV3yF",
+      "expires": "2027-01-14",
+      "note": "",
+      "label": "DELİ · 1 gün",
+      "status": "active",
+      "created": "2026-12-15"
     }
   ]
 }
