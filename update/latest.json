@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-69",
-  "notes": "Build -69: KRITIK DUZELTME -- 'Kendi Chrome'um' modu, SARI'nin kendi arayuz penceresini de (o da bir chrome.exe surecidir) kapatiyordu; artik SARI'nin kendi penceresi, Instagram ve ChatGPT'nin izole profilleri korunuyor, sadece kullanicinin gunluk Chrome'u kapatilip yeniden baglaniyor."
+  "build": "2026.12.15-70",
+  "notes": "Build -70: 'Kendi Chrome'um' modunda 2 gercek kullanici hatasi duzeltildi -- (1) SARI'nin baglandigi sekme artik kullaniciya on plana getiriliyor (bring_to_front), (2) eski Chrome surecleri GERCEKTEN olene kadar beklenip gerekirse zorla kapatiliyor, boylece 'hata ayiklama portu acilmadi (zaman asimi)' hatasi onleniyor."
 }

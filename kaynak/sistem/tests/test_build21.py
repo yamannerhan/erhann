@@ -5369,3 +5369,144 @@ def test_chatgpt_browser_protected_profile_dirs_includes_ui_and_platform_profile
     assert any("ui_profile" in d for d in dirs)
     assert any("chatgpt_profile" in d for d in dirs)
     assert any("ig_profile" in d for d in dirs)
+
+
+# ---------------------------------------------------------------------------
+# BUILD -70: "kendi_chrome" modunda GERCEK kullanici testinde bulunan 2 hata:
+#  1) _kill_all_chrome_processes terminate() sinyali gonderip surecin GERCEKTEN
+#     oldugunu beklemiyordu -> Chrome'un SingletonLock dosyasi hala tutulu
+#     oldugundan yeniden baslatma "hata ayiklama portu acilmadi (zaman asimi)"
+#     ile basarisiz oluyordu. Simdi psutil.wait_procs ile GERCEKTEN beklenir,
+#     gerekirse kill() ile zorlanir.
+#  2) SARI'nin baglandigi sekme, kullanicinin GORDUGU/aktif sekme olmayabiliyordu
+#     (kullanici "google sayfasi acik, chatgpt'ye girmiyor" bildirdi) -> artik
+#     hem _launch_own_chrome hem open_chatgpt sonunda bring_to_front() cagrilir.
+# ---------------------------------------------------------------------------
+
+
+def test_chatgpt_browser_kill_all_chrome_processes_waits_for_real_exit(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeProc:
+        def __init__(self, pid, name):
+            self.info = {"pid": pid, "name": name}
+            self.terminated = False
+            self.killed = False
+
+        def terminate(self):
+            self.terminated = True
+
+    procs = [FakeProc(1, "chrome.exe"), FakeProc(2, "chrome.exe")]
+    waited = []
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+
+        @staticmethod
+        def wait_procs(plist, timeout=None):
+            waited.append((list(plist), timeout))
+            # ilk cagri: hicbiri henuz olmedi (alive donsun) -> ikinci cagriya girsin
+            if len(waited) == 1:
+                return [], list(plist)
+            return list(plist), []
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_all_chrome_processes()
+    assert n == 2
+    # ilk wait_procs'ta hala "alive" donenler kill() ile zorlanmali
+    assert all(p.terminated for p in procs)
+    assert len(waited) == 2, "olmeyen surecler icin IKINCI bir wait_procs cagrisi yapilmali (kill sonrasi)"
+
+
+def test_chatgpt_browser_launch_own_chrome_brings_page_to_front(monkeypatch):
+    from desktop_control import chatgpt_browser, safety, sari_browser
+
+    safety.set_confirm_handler(None)
+    monkeypatch.setattr(sari_browser, "_port_open", lambda port: True)  # zaten acik -> onay gerekmez
+
+    front_calls = []
+
+    class FakePage:
+        def is_closed(self):
+            return False
+
+        def bring_to_front(self):
+            front_calls.append(True)
+
+    class FakeCtx:
+        pages = [FakePage()]
+
+    class FakeBrowser:
+        contexts = [FakeCtx()]
+
+    class FakeChromium:
+        def connect_over_cdp(self, url):
+            return FakeBrowser()
+
+    class FakePW:
+        chromium = FakeChromium()
+
+        def stop(self):
+            pass
+
+    class FakeSyncPW:
+        def start(self):
+            return FakePW()
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: FakeSyncPW())
+    bm = chatgpt_browser.BrowserManager()
+    ok, msg = bm._launch_own_chrome()
+    assert ok is True, msg
+    assert front_calls == [True], "baglanilan sekme kullaniciya GORUNUR kilinmali (bring_to_front)"
+    safety.set_confirm_handler(None)
+
+
+def test_chatgpt_browser_open_chatgpt_brings_page_to_front(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    front_calls = []
+
+    class FakePage:
+        url = chatgpt_browser.CHATGPT_URL
+
+        def goto(self, url, wait_until=None, timeout=None):
+            pass
+
+        def bring_to_front(self):
+            front_calls.append(True)
+
+    bm._ctx = object()
+    bm._page = FakePage()
+    ok, msg = bm.open_chatgpt()
+    assert ok is True, msg
+    assert front_calls == [True]
+
+
+def test_chatgpt_browser_kill_all_chrome_processes_tolerates_missing_wait_procs(monkeypatch):
+    """psutil surumu/sahte nesnesi wait_procs sunmazsa bile sessizce devam etmeli,
+    terminate() edilen surec sayisini dogru dondurmeli (eski davranis regresyon korumasi)."""
+    from desktop_control import chatgpt_browser
+
+    class FakeProc:
+        def __init__(self, pid, name):
+            self.info = {"pid": pid, "name": name}
+
+        def terminate(self):
+            pass
+
+    procs = [FakeProc(1, "chrome.exe")]
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+        # wait_procs KASITLI OLARAK yok
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_all_chrome_processes()
+    assert n == 1

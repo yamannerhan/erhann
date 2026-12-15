@@ -165,7 +165,7 @@ class BrowserManager:
         except Exception:
             return 0
         protected = self._protected_profile_dirs()
-        n = 0
+        procs = []
         for p in psutil.process_iter(["pid", "name", "cmdline"]):
             try:
                 name = (p.info.get("name") or "").lower()
@@ -175,10 +175,31 @@ class BrowserManager:
                 if any(prot in cmdline for prot in protected):
                     continue
                 p.terminate()
-                n += 1
+                procs.append(p)
             except Exception:
                 continue
-        return n
+        # BUILD -70 DUZELTME: terminate() sadece sinyal GONDERIR, surecin GERCEKTEN
+        # oldugunu BEKLEMEZ. Chrome onlarca yardimci surec (GPU, crashpad, renderer)
+        # baslatir ve bunlar hemen olmeyebilir; bu surede profilin "SingletonLock"
+        # dosyasi hala TUTULUR. Eger yeni bir chrome.exe bu kilit hala varken
+        # baslatilirsa, Chrome YENI bir pencere ACMAZ -- sadece ESKI (olmekte olan)
+        # surece sinyal gonderip KENDISI ANINDA KAPANIR; bu da "hata ayiklama portu
+        # acilmadi (zaman asimi)" hatasina yol acar (GERCEK kullanici bildirimiyle
+        # BULUNDU). Bu yuzden surecler GERCEKTEN olene kadar beklenir; 5 sn icinde
+        # olmeyenler zorla (kill) kapatilir ve tekrar beklenir.
+        if procs:
+            try:
+                gone, alive = psutil.wait_procs(procs, timeout=5)
+                for p in alive:
+                    try:
+                        p.kill()
+                    except Exception:
+                        pass
+                if alive:
+                    psutil.wait_procs(alive, timeout=3)
+            except Exception:
+                pass
+        return len(procs)
 
     def _launch_own_chrome(self) -> tuple[bool, str]:
         """BUILD -68: kullanicinin GUNLUK Chrome'una CDP ile baglanir -- zaten o tarayicida
@@ -234,6 +255,17 @@ class BrowserManager:
             return False, self.error
         self._own_chrome = True
         self.headless = False
+        # BUILD -70 DUZELTME: Chrome zorla kapatilip yeniden acildiginda, baglandigimiz
+        # sekme pencerede GORUNEN/AKTIF sekme OLMAYABILIR (ozellikle Chrome'un "Sayfalar
+        # geri yuklensin mi?" uyarisiyla farkli bir sekme govdesi olusturmasi durumunda).
+        # SARI mesaj yazip cevap okuyacagi sekmeyi kullaniciya da GORUNUR kilmak icin
+        # one getirir -- aksi halde kullanici "google sayfasi acik, chatgpt'ye girmiyor"
+        # sanir, oysa SARI AYRI, gorunmeyen bir sekmede calisiyor olabilir (GERCEK
+        # kullanici bildirimiyle BULUNDU).
+        try:
+            self._page.bring_to_front()
+        except Exception:
+            pass
         return True, "Kendi Chrome'unuza baglanildi."
 
     def launch_browser(self, headless: bool | None = None, _retry: bool = True) -> tuple[bool, str]:
@@ -294,6 +326,10 @@ class BrowserManager:
         except Exception as e:  # noqa: BLE001
             self.error = f"Sayfa acilamadi: {type(e).__name__}: {e}"
             return False, self.error
+        try:
+            self._page.bring_to_front()  # BUILD -70: kullanici dogru sekmeyi GORSUN
+        except Exception:
+            pass
         return True, f"ChatGPT acildi: {self._page.url}"
 
     def check_session(self) -> dict:
