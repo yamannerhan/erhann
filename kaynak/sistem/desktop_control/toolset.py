@@ -282,6 +282,15 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
           "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
           {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
+    _decl("chatgpt_web", "CHATGPT'YI GERCEK TARAYICI OTURUMUYLA (API/OAuth DEGIL) kullanir — kullanicinin 'ChatGPT ile normal kullanici gibi "
+          "baglan, kodlamalari oradan yap' istegi icin (Build -66). kind=baglan — tarayici GORUNUR acilir, kullanici KENDI chatgpt.com "
+          "hesabiyla GIRIS yapar (SARI parola/2FA KODU YAZMAZ); SONUCU AYNEN ilet. kind=durum — tarayici acik mi, oturum gecerli mi GERCEKTEN "
+          "kontrol eder. kind=dogrula — oturumun hala gecerli olup olmadigini sayfaya bakarak dogrular. kind=gonder (text) — sohbet kutusuna "
+          "YAZAR, GERCEK cevabi bekler ve okur, AYNEN ilet (uydurma/kisaltma YAPMA); oturum yoksa once kind=baglan onerilir. Kod icerirse "
+          "SOHBETTE goster ve dosyaya kaydedip CALISTIRMADAN ONCE kullaniciya SOR (bu arac kendisi dosya yazmaz/calistirmaz — write_file/"
+          "run_command ayrica ve her zamanki onay kurallarina tabi cagrilir). kind=kapat — tarayiciyi kapatir.",
+          {"kind": (S, "baglan|durum|dogrula|gonder|kapat"), "text": (S, "gonder icin ChatGPT'ye yazilacak mesaj"),
+           "timeout": (I, "gonder icin en fazla bekleme saniyesi (varsayilan 90)")}, []),
     _decl("github_connector", "GITHUB BAGLANTISI (kullanicinin KENDI depolari): desktop_control/gh_extensions.py'den (ucuncu parti "
           "eklenti kurma) AYRI/FARKLI bir araç — bu, kullanicinin GitHub hesabindaki depolari yonetir. KIMLIK DOGRULAMA: resmi "
           "GitHub CLI'nin (`gh`) kendi 'device code' OAuth akisi kullanilir; SARI sifre/token SORMAZ/UYDURMAZ, GERCEK bir giris "
@@ -953,6 +962,12 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "durum")).strip().lower()
         return chatgpt_oauth.run(ctx, kind, a)
+
+    if name == "chatgpt_web":
+        from . import chatgpt_browser
+
+        kind = str(a.get("kind", "durum")).strip().lower()
+        return chatgpt_browser.run(ctx, kind, a)
 
     if name == "instagram_watch":
         from . import ig_tasks

@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-65",
-  "notes": "Build -65: surucu/calisma zamani kurulumu ve dosya indirme artik canli adim+yuzde ilerlemesi gosteriyor (sessizce beklemiyor)."
+  "build": "2026.12.15-66",
+  "notes": "Build -66: ChatGPT icin YENI, tarayici-tabanli bir baglanti motoru eklendi (1. asama) -- kendi hesabinizla GORUNUR giris yapiyorsunuz, SARI parolanizi gormez/yazmaz; sohbette yeni bir 'ChatGPT' dugmesi var. Eski ChatGPT motoru bu build'de HENUZ kaldirilmadi (plana gore sonraki build'de)."
 }

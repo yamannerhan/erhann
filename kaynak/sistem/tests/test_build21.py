@@ -4532,3 +4532,455 @@ def test_web_tools_download_file_no_content_length_still_steps(tmp_path, monkeyp
     assert "Indirildi" in out
     assert steps[0][2] is None     # boyut bilinmiyor -- sahte yuzde UYDURULMADI
     assert steps[-1][1] == "tamam" and steps[-1][2] == 100
+
+
+# ── Build -66: ChatGPT tarayici motoru (Asama 1) ──
+
+def test_chatgpt_browser_manager_initialize_honest_when_browser_missing(monkeypatch):
+    from desktop_control import chatgpt_browser, sari_browser
+
+    monkeypatch.setattr(sari_browser, "find_browser", lambda *a, **k: None)
+    bm = chatgpt_browser.BrowserManager()
+    ok, msg = bm.initialize()
+    assert ok is False and msg
+
+
+def test_chatgpt_browser_manager_create_persistent_profile_is_separate_dir():
+    from desktop_control import chatgpt_browser, ig_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    p = bm.create_persistent_profile()
+    assert "chatgpt_profile" in str(p)
+    assert p.exists()
+    # Instagram'in profili ile AYNI yer DEGIL (ayri, bagimsiz profil).
+    igbm = ig_browser.BrowserManager("instagram")
+    assert str(p) != str(igbm.create_persistent_profile())
+
+
+def test_chatgpt_browser_manager_status_shape_when_closed():
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    st = bm.get_browser_status()
+    assert st["open"] is False and st["platform"] == "chatgpt"
+    bm.close_browser()  # acik degilken cagirmak HATA vermemeli
+
+
+def test_chatgpt_browser_check_session_without_page_tries_to_open_and_fails_honestly(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    monkeypatch.setattr(bm, "open_chatgpt", lambda: (False, "tarayici acilamadi (test)"))
+    sess = bm.check_session()
+    assert sess["logged_in"] is False and "test" in sess["error"]
+
+
+def test_chatgpt_browser_check_session_detects_login_url():
+    from desktop_control import chatgpt_browser
+
+    class FakePage:
+        url = "https://auth.openai.com/login"
+
+        def wait_for_load_state(self, *a, **k):
+            pass
+
+    bm = chatgpt_browser.BrowserManager()
+    bm._page = FakePage()
+    bm._ctx = object()
+    sess = bm.check_session()
+    assert sess["logged_in"] is False and "giris" in sess["error"]
+
+
+def test_chatgpt_browser_check_session_true_when_composer_present():
+    from desktop_control import chatgpt_browser
+
+    class FakeLocator:
+        def count(self):
+            return 1
+
+    class FakePage:
+        url = "https://chatgpt.com/"
+
+        def wait_for_load_state(self, *a, **k):
+            pass
+
+        def locator(self, sel):
+            return FakeLocator()
+
+    bm = chatgpt_browser.BrowserManager()
+    bm._page = FakePage()
+    bm._ctx = object()
+    sess = bm.check_session()
+    assert sess["logged_in"] is True and sess["error"] == ""
+
+
+def test_chatgpt_browser_send_message_without_browser_is_honest_error():
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    ok, out = bm.send_message("merhaba")
+    assert ok is False and "acik degil" in out
+
+
+def test_chatgpt_browser_send_message_reads_real_reply_from_fake_page():
+    from desktop_control import chatgpt_browser
+
+    class FakeComposer:
+        def click(self, timeout=10000):
+            pass
+
+        def fill(self, text):
+            self.sent = text
+
+        def press(self, key):
+            pass
+
+    class FakeLocatorFirst:
+        def __init__(self, inner):
+            self.first = inner
+
+    class FakeStopBtn:
+        def count(self):
+            return 0  # cevap cok hizli gelmis, "Durdur" gorunmedi
+
+        @property
+        def first(self):
+            class _F:
+                def wait_for(self, state="visible", timeout=5000):
+                    raise Exception("hic gorunmedi (normal)")
+
+            return _F()
+
+    class FakeMsg:
+        def inner_text(self):
+            return "  Gercek ChatGPT cevabi burada.  "
+
+    class FakeMsgs:
+        def count(self):
+            return 2
+
+        def nth(self, i):
+            assert i == 1
+            return FakeMsg()
+
+    class FakePage:
+        def locator(self, sel):
+            if sel == chatgpt_browser._COMPOSER_SELECTOR:
+                return FakeLocatorFirst(FakeComposer())
+            if sel == chatgpt_browser._STOP_BUTTON_SELECTOR:
+                return FakeStopBtn()
+            if sel == chatgpt_browser._ASSISTANT_MSG_SELECTOR:
+                return FakeMsgs()
+            raise AssertionError(sel)
+
+    bm = chatgpt_browser.BrowserManager()
+    bm._page = FakePage()
+    bm._ctx = object()
+    ok, out = bm.send_message("merhaba", timeout=5)
+    assert ok is True and out == "Gercek ChatGPT cevabi burada."
+
+
+def test_chatgpt_browser_send_message_honest_when_no_reply_found():
+    from desktop_control import chatgpt_browser
+
+    class FakeComposer:
+        def click(self, timeout=10000):
+            pass
+
+        def fill(self, text):
+            pass
+
+        def press(self, key):
+            pass
+
+    class FakeLocatorFirst:
+        def __init__(self, inner):
+            self.first = inner
+
+    class FakeStopBtn:
+        def count(self):
+            return 0
+
+        @property
+        def first(self):
+            class _F:
+                def wait_for(self, state="visible", timeout=5000):
+                    raise Exception("hic gorunmedi")
+
+            return _F()
+
+    class FakeMsgsEmpty:
+        def count(self):
+            return 0
+
+    class FakePage:
+        def locator(self, sel):
+            if sel == chatgpt_browser._COMPOSER_SELECTOR:
+                return FakeLocatorFirst(FakeComposer())
+            if sel == chatgpt_browser._STOP_BUTTON_SELECTOR:
+                return FakeStopBtn()
+            if sel == chatgpt_browser._ASSISTANT_MSG_SELECTOR:
+                return FakeMsgsEmpty()
+            raise AssertionError(sel)
+
+    bm = chatgpt_browser.BrowserManager()
+    bm._page = FakePage()
+    bm._ctx = object()
+    ok, out = bm.send_message("merhaba", timeout=5)
+    assert ok is False and "bulunamadi" in out
+
+
+def test_chatgpt_browser_get_manager_is_singleton():
+    from desktop_control import chatgpt_browser
+
+    chatgpt_browser._shared = None
+    a = chatgpt_browser.get_manager()
+    b = chatgpt_browser.get_manager()
+    assert a is b
+    chatgpt_browser._shared = None
+
+
+def test_chatgpt_browser_run_durum_reports_closed_when_never_opened(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    chatgpt_browser._shared = None
+    out = chatgpt_browser.run(None, "durum", {})
+    assert "kapali" in out
+    chatgpt_browser._shared = None
+
+
+def test_chatgpt_browser_run_gonder_requires_text():
+    from desktop_control import chatgpt_browser
+
+    chatgpt_browser._shared = None
+    out = chatgpt_browser.run(None, "gonder", {})
+    assert "Hata" in out and "text" in out
+    chatgpt_browser._shared = None
+
+
+def test_chatgpt_browser_run_gonder_without_session_asks_to_connect_first(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": False, "error": "giris ekraninda"}
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBM())
+    out = chatgpt_browser.run(None, "gonder", {"text": "merhaba"})
+    assert "baglan" in out and "giris ekraninda" in out
+
+
+def test_chatgpt_browser_run_gonder_relays_real_reply(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": True, "error": ""}
+
+        def send_message(self, text, timeout=90):
+            assert text == "merhaba"
+            return True, "gercek cevap"
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBM())
+    out = chatgpt_browser.run(None, "gonder", {"text": "merhaba"})
+    assert out == "gercek cevap"
+
+
+def test_chatgpt_browser_run_gonder_relays_honest_failure(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": True, "error": ""}
+
+        def send_message(self, text, timeout=90):
+            return False, "Cevap bulunamadi (sayfa yapisi degismis olabilir)."
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBM())
+    out = chatgpt_browser.run(None, "gonder", {"text": "merhaba"})
+    assert out.startswith("ChatGPT'den cevap alinamadi:") and "sayfa yapisi" in out
+
+
+def test_chatgpt_browser_run_baglan_calls_recover_session(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeBM:
+        def recover_session(self):
+            return True, "Giris icin tarayici GORUNUR modda acildi."
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBM())
+    out = chatgpt_browser.run(None, "baglan", {})
+    assert "GORUNUR" in out
+
+
+def test_chatgpt_browser_run_dogrula_reports_valid_and_invalid(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeBMOk:
+        def check_session(self):
+            return {"logged_in": True, "error": ""}
+
+    class FakeBMBad:
+        def check_session(self):
+            return {"logged_in": False, "error": "oturum yok"}
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBMOk())
+    assert "GECERLI" in chatgpt_browser.run(None, "dogrula", {})
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBMBad())
+    assert "GECERSIZ" in chatgpt_browser.run(None, "dogrula", {}) and "oturum yok" in chatgpt_browser.run(None, "dogrula", {})
+
+
+def test_chatgpt_browser_run_kapat_calls_close_browser(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    closed = []
+
+    class FakeBM:
+        def close_browser(self):
+            closed.append(True)
+
+    monkeypatch.setattr(chatgpt_browser, "get_manager", lambda: FakeBM())
+    out = chatgpt_browser.run(None, "kapat", {})
+    assert closed and "kapatildi" in out
+
+
+def test_chatgpt_browser_run_unknown_kind_gives_usage_hint():
+    from desktop_control import chatgpt_browser
+
+    out = chatgpt_browser.run(None, "bilinmeyen", {})
+    assert "Gecersiz" in out and "durum" in out
+
+
+def test_toolset_chatgpt_web_is_agent_only_not_live_tool():
+    from desktop_control import toolset
+
+    agent_names = {d["name"] for d in toolset.AGENT_TOOL_DECLARATIONS}
+    live_names = {d["name"] for d in toolset.LIVE_TOOL_DECLARATIONS}
+    assert "chatgpt_web" in agent_names
+    assert "chatgpt_web" not in live_names
+
+
+def test_toolset_dispatch_routes_chatgpt_web_to_run(monkeypatch):
+    from desktop_control import toolset, chatgpt_browser
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(chatgpt_browser, "run", lambda ctx, kind, a: f"cagrildi:{kind}")
+    fake_ctx = SimpleNamespace(task_id="t1")
+    r = toolset.dispatch(fake_ctx, "chatgpt_web", {"kind": "durum"})
+    assert "cagrildi:durum" in r.text
+
+
+def test_api_chatgpt_web_status_returns_ok_and_shape(monkeypatch):
+    from sari_ui import api
+    from desktop_control import chatgpt_browser
+
+    chatgpt_browser._shared = None
+    assert "chatgpt_web_status" in api.HANDLERS
+    r = api.chatgpt_web_status(None, {})
+    assert r["ok"] is True and r["open"] is False and r["platform"] == "chatgpt"
+    chatgpt_browser._shared = None
+
+
+def test_api_chatgpt_web_connect_bg_starts_background_and_logs_result(monkeypatch):
+    from sari_ui import api
+    import threading
+    import time
+
+    done = threading.Event()
+    logged = []
+
+    class FakeUI:
+        def write_log(self, text):
+            logged.append(text)
+            done.set()
+
+    class FakeBM:
+        def recover_session(self):
+            return True, "Giris icin tarayici GORUNUR modda acildi."
+
+    monkeypatch.setattr("desktop_control.chatgpt_browser.get_manager", lambda: FakeBM())
+    assert "chatgpt_web_connect_bg" in api.HANDLERS
+    r = api.chatgpt_web_connect_bg(FakeUI(), {})
+    assert r["ok"] is True
+    assert done.wait(timeout=5)
+    assert logged and "SYS:" in logged[0] and "GORUNUR" in logged[0]
+
+
+def test_api_chatgpt_web_send_bg_rejects_empty_message():
+    from sari_ui import api
+
+    class FakeUI:
+        def write_log(self, text):
+            raise AssertionError("bos mesajda write_log COGRULMAMALI")
+
+    r = api.chatgpt_web_send_bg(FakeUI(), {"text": "   "})
+    assert r["ok"] is False and r["error"]
+
+
+def test_api_chatgpt_web_send_bg_logs_user_then_real_reply_as_normal_bubbles(monkeypatch):
+    from sari_ui import api
+    import threading
+
+    done = threading.Event()
+    logged = []
+
+    class FakeUI:
+        def write_log(self, text):
+            logged.append(text)
+            if text.startswith("SARI (ChatGPT"):
+                done.set()
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": True, "error": ""}
+
+        def send_message(self, text, timeout=90):
+            assert text == "merhaba dunya"
+            return True, "gercek chatgpt cevabi"
+
+    monkeypatch.setattr("desktop_control.chatgpt_browser.get_manager", lambda: FakeBM())
+    r = api.chatgpt_web_send_bg(FakeUI(), {"text": "merhaba dunya"})
+    assert r["ok"] is True
+    # Siz mesaji HEMEN (senkron) yazilir.
+    assert logged and logged[0] == "Siz (ChatGPT - tarayıcı): merhaba dunya"
+    assert done.wait(timeout=5)
+    assert any("SARI (ChatGPT - tarayıcı): gercek chatgpt cevabi" == t for t in logged)
+
+
+def test_api_chatgpt_web_send_bg_logs_honest_error_when_not_logged_in(monkeypatch):
+    from sari_ui import api
+    import threading
+
+    done = threading.Event()
+    logged = []
+
+    class FakeUI:
+        def write_log(self, text):
+            logged.append(text)
+            if text.startswith("Err:"):
+                done.set()
+
+    class FakeBM:
+        def check_session(self):
+            return {"logged_in": False, "error": "oturum yok"}
+
+    monkeypatch.setattr("desktop_control.chatgpt_browser.get_manager", lambda: FakeBM())
+    r = api.chatgpt_web_send_bg(FakeUI(), {"text": "merhaba"})
+    assert r["ok"] is True  # istek kabul edildi (arka plan hata VERECEK, bu normal)
+    assert done.wait(timeout=5)
+    assert any("oturum yok" in t and "önce bağlan" in t for t in logged)
+
+
+def test_api_chatgpt_web_close_calls_close_browser(monkeypatch):
+    from sari_ui import api
+
+    closed = []
+
+    class FakeBM:
+        def close_browser(self):
+            closed.append(True)
+
+    monkeypatch.setattr("desktop_control.chatgpt_browser.get_manager", lambda: FakeBM())
+    assert "chatgpt_web_close" in api.HANDLERS
+    r = api.chatgpt_web_close(None, {})
+    assert r["ok"] is True and closed

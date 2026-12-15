@@ -911,6 +911,64 @@ def chatgpt_clear_api_key(ui, d):
     return {"ok": True, "message": chatgpt_oauth.clear_api_key()}
 
 
+# ── ChatGPT TARAYICI (Build -66) — API/OAuth motorundan AYRI, GERCEK bir web oturumu ──────────
+
+def chatgpt_web_status(ui, d):
+    from desktop_control import chatgpt_browser
+    bm = chatgpt_browser.get_manager()
+    st = bm.get_browser_status()
+    st["ok"] = True
+    return st
+
+
+def chatgpt_web_connect_bg(ui, d):
+    """Tarayiciyi GORUNUR acip chatgpt.com'a goturur (ARKA PLANDA; kullanici kendi hesabiyla
+    giris yapana kadar dakikalar surebilir). SARI parola/2FA kodu YAZMAZ."""
+    import threading
+    from desktop_control import chatgpt_browser
+
+    def run():
+        bm = chatgpt_browser.get_manager()
+        ok, msg = bm.recover_session()
+        ui.write_log("SYS: " + msg)
+
+    threading.Thread(target=run, daemon=True, name="sari-chatgpt-web-connect").start()
+    return {"ok": True, "message": "ChatGPT için tarayıcı GÖRÜNÜR açılıyor; bittiğinde sohbette haber verilecek."}
+
+
+def chatgpt_web_send_bg(ui, d):
+    """Mesaji ARKA PLANDA gonderir (cevap 90 saniyeye kadar surebilir); hem gonderilen mesaj hem
+    GERCEK cevap normal sohbet balonlarinda ('ChatGPT - tarayıcı' etiketiyle) gorunur."""
+    import threading
+    from desktop_control import chatgpt_browser
+
+    text = str(d.get("text", "") or "").strip()
+    if not text:
+        return _err("Mesaj boş.")
+
+    def run():
+        bm = chatgpt_browser.get_manager()
+        sess = bm.check_session()
+        if not sess.get("logged_in"):
+            ui.write_log("Err: ChatGPT (tarayıcı): " + (sess.get("error") or "oturum yok") + " — önce bağlan.")
+            return
+        ok, out = bm.send_message(text)
+        if ok:
+            ui.write_log("SARI (ChatGPT - tarayıcı): " + out)
+        else:
+            ui.write_log("Err: ChatGPT (tarayıcı): " + out)
+
+    ui.write_log("Siz (ChatGPT - tarayıcı): " + text)
+    threading.Thread(target=run, daemon=True, name="sari-chatgpt-web-send").start()
+    return {"ok": True, "message": "Gönderildi; cevap geldiğinde sohbette görünecek."}
+
+
+def chatgpt_web_close(ui, d):
+    from desktop_control import chatgpt_browser
+    chatgpt_browser.get_manager().close_browser()
+    return {"ok": True, "message": "ChatGPT tarayıcısı kapatıldı."}
+
+
 def set_main_brain(ui, d):
     """Ana beyin secimini (Ayarlar'dan) GERCEKTEN dogrulayarak degistirir; yeniden baslatma AYRI bir
     api cagrisiyla (app_restart) yapilir, boylece kullanici onayi arada alinabilir."""
@@ -1636,7 +1694,8 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
     "follow_list", "chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
-    "chatgpt_set_api_key", "chatgpt_clear_api_key", "set_main_brain", "app_restart",
+    "chatgpt_set_api_key", "chatgpt_clear_api_key", "chatgpt_web_status", "chatgpt_web_connect_bg",
+    "chatgpt_web_send_bg", "chatgpt_web_close", "set_main_brain", "app_restart",
     "ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 

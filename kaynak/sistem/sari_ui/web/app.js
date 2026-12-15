@@ -230,6 +230,59 @@ async function openChatsModal(){
 }
 window.openChatsModal = openChatsModal;
 
+/* ── ChatGPT (tarayıcı) — Build 66, Aşama 1 ──
+   Eski API/OAuth tabanlı "ana beyin" ChatGPT'den AYRI, yeni bir tarayıcı motoru.
+   Mesajlar burada ayrı bir liste olarak GÖSTERİLMEZ: chatgpt_web_send_bg zaten
+   write_log üzerinden normal sohbet balonlarına yazıyor (Build -64 düzeltmesi
+   sayesinde "Siz (ChatGPT - tarayıcı): ..." ve "SARI (ChatGPT - tarayıcı): ..."
+   etiketleri normal balon olarak görünüyor) — bu modal sadece bağlantı durumu,
+   "Giriş Yap" düğmesi ve bir gönderme kutusu sunar. */
+async function openChatGptWebModal(){
+  const r = await api('chatgpt_web_status', {});
+  const open = !!(r && r.open);
+  const statusHtml = r && r.ok !== false
+    ? `<div class="note" style="margin-bottom:10px">Tarayıcı durumu: <b style="color:${open ? '#46c878' : '#ff9a4d'}">${open ? 'açık' : 'kapalı'}</b>${r.error ? `<br><span style="color:#ff6b6b">Hata: ${esc(r.error)}</span>` : ''}</div>`
+    : `<div class="note" style="margin-bottom:10px;color:#ff6b6b">Durum alınamadı: ${esc((r && r.error) || '')}</div>`;
+  await modal({
+    title: 'ChatGPT (tarayıcı)', icon: 'chat',
+    html: `
+      ${statusHtml}
+      <div class="note" style="margin-bottom:10px">Giriş yaparken tarayıcı GÖRÜNÜR açılır; kendi ChatGPT hesabınızla SİZ giriş yaparsınız — SARI parolanızı veya doğrulama kodunuzu asla görmez ya da yazmaz. Giriş bir kere yapılır, sonraki seferlerde oturum hatırlanır.</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn" id="cgwConnect" style="flex:1">Giriş Yap / Yeniden Bağlan</button>
+        <button class="btn" id="cgwClose">Kapat</button>
+      </div>
+      <div class="note" style="margin-bottom:6px">Mesaj gönder (cevap, gönderilince normal sohbette görünecek):</div>
+      <div style="display:flex;gap:8px">
+        <input class="inp" id="cgwMsg" type="text" placeholder="ChatGPT'ye mesaj yaz..." spellcheck="false" style="flex:1">
+        <button class="btn gold" id="cgwSend">Gönder</button>
+      </div>`,
+    buttons: [{label:'Tamam', value:null}],
+    onOpen(root, done){
+      fillIcons(root);
+      $('#cgwConnect', root).onclick = async () => {
+        const cr = await api('chatgpt_web_connect_bg', {});
+        toast((cr && cr.message) || (cr && cr.error) || 'İstek gönderildi.', !(cr && cr.ok !== false));
+      };
+      $('#cgwClose', root).onclick = async () => {
+        const cr = await api('chatgpt_web_close', {});
+        toast((cr && cr.message) || (cr && cr.error) || 'Kapatıldı.', !(cr && cr.ok !== false));
+        done(null); openChatGptWebModal();
+      };
+      const send = async () => {
+        const i = $('#cgwMsg', root); const v = i.value.trim(); if (!v) return;
+        i.value = '';
+        const sr = await api('chatgpt_web_send_bg', {text: v});
+        if (sr && sr.ok === false) toast(sr.error || 'Gönderilemedi.', true);
+        else { toast(sr.message || 'Gönderildi.'); done(null); }
+      };
+      $('#cgwSend', root).onclick = send;
+      $('#cgwMsg', root).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); send(); } });
+    }
+  });
+}
+window.openChatGptWebModal = openChatGptWebModal;
+
 async function sendText(text){
   text = (text || '').trim(); if (!text) return;
   if (S.webMode && !/^(internette|google|web)/i.test(text)) text = 'İnternette ara ve özetle: ' + text;
@@ -409,6 +462,7 @@ $('#simpleFull').onclick = () => api('win', {action:'max'});
 $('#simpleClearChat').onclick = clearChat;
 const btnClearChat = $('#btnClearChat'); if (btnClearChat) btnClearChat.onclick = clearChat;
 const btnChats = $('#btnChats'); if (btnChats) btnChats.onclick = openChatsModal;
+const btnChatGptWeb = $('#btnChatGptWeb'); if (btnChatGptWeb) btnChatGptWeb.onclick = openChatGptWebModal;
 $('#simpleMic').onclick = toggleMic;
 $('#simpleKbd').onclick = () => $('#btnKbd').click();
 $('#simpleImg').onclick = () => $('#fileIn').click();
