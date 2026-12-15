@@ -1,3 +1,17 @@
 {
-  "characters": []
+  "characters": [
+    {
+      "id": "uzman",
+      "name": "BOSS",
+      "title": "Tüm Alanlar",
+      "subtitle": "Tüm Alanlar",
+      "voice": "Rasalgethi",
+      "color": 4286274815,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": true,
+      "status": "active"
+    }
+  ]
 }
