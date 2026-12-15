@@ -5292,3 +5292,80 @@ def test_api_chatgpt_web_set_mode_validates_and_persists(monkeypatch):
     r = api.chatgpt_web_set_mode(None, {"mode": "kendi_chrome"})
     assert r["ok"] is True and r["mode"] == "kendi_chrome"
     assert settings.get("chatgpt_browser_mode") == "kendi_chrome"
+
+
+# ── Build -69: kendi_chrome modu SARI'nin KENDI penceresini kapatiyordu (GERCEK kullanici bildirimi) ──
+
+def test_chatgpt_browser_kill_all_chrome_processes_never_kills_sari_own_ui_window(monkeypatch):
+    from desktop_control import chatgpt_browser
+    from app_paths import data_path
+
+    ui_profile = str(data_path("ui_profile", ".keep").parent)
+
+    class FakeProc:
+        def __init__(self, pid, name, cmdline):
+            self.info = {"pid": pid, "name": name, "cmdline": cmdline}
+            self.terminated = False
+
+        def terminate(self):
+            self.terminated = True
+
+    procs = [
+        FakeProc(1, "chrome.exe", ["chrome.exe", f"--app=http://127.0.0.1:1234", f"--user-data-dir={ui_profile}"]),  # SARI'nin KENDI penceresi
+        FakeProc(2, "chrome.exe", ["chrome.exe", "--user-data-dir=C:\\Users\\x\\Default", "--foo"]),  # kullanicinin GUNLUK Chrome'u -- KAPATILMALI
+        FakeProc(3, "notepad.exe", ["notepad.exe"]),
+    ]
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_all_chrome_processes()
+    assert n == 1
+    assert procs[0].terminated is False, "SARI'nin KENDI arayuz penceresi ASLA kapatilmamali"
+    assert procs[1].terminated is True
+    assert procs[2].terminated is False
+
+
+def test_chatgpt_browser_kill_all_chrome_processes_protects_instagram_and_chatgpt_isolated_profiles(monkeypatch):
+    from desktop_control import chatgpt_browser, ig_browser
+
+    ig_prof = str(ig_browser._profile_dir("instagram"))
+    cg_prof = str(chatgpt_browser._profile_dir())
+
+    class FakeProc:
+        def __init__(self, pid, name, cmdline):
+            self.info = {"pid": pid, "name": name, "cmdline": cmdline}
+            self.terminated = False
+
+        def terminate(self):
+            self.terminated = True
+
+    procs = [
+        FakeProc(1, "chrome.exe", ["chrome.exe", f"--user-data-dir={ig_prof}"]),
+        FakeProc(2, "chrome.exe", ["chrome.exe", f"--user-data-dir={cg_prof}"]),
+    ]
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_all_chrome_processes()
+    assert n == 0
+    assert all(p.terminated is False for p in procs)
+
+
+def test_chatgpt_browser_protected_profile_dirs_includes_ui_and_platform_profiles():
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    dirs = bm._protected_profile_dirs()
+    assert any("ui_profile" in d for d in dirs)
+    assert any("chatgpt_profile" in d for d in dirs)
+    assert any("ig_profile" in d for d in dirs)

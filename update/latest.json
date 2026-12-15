@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-68",
-  "notes": "Build -68: ChatGPT tarayicisina 'Kendi Chrome'um' baglanti secenegi eklendi -- Google'in robot dogrulamasina takilanlar icin, gunluk Chrome'unuza baglanma secenegi (bedeli acikca gosterilir, her seferinde onay istenir)."
+  "build": "2026.12.15-69",
+  "notes": "Build -69: KRITIK DUZELTME -- 'Kendi Chrome'um' modu, SARI'nin kendi arayuz penceresini de (o da bir chrome.exe surecidir) kapatiyordu; artik SARI'nin kendi penceresi, Instagram ve ChatGPT'nin izole profilleri korunuyor, sadece kullanicinin gunluk Chrome'u kapatilip yeniden baglaniyor."
 }

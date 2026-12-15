@@ -128,23 +128,54 @@ class BrowserManager:
                 continue
         return n
 
+    def _protected_profile_dirs(self) -> list[str]:
+        """BUILD -69 DUZELTME: SARI'nin KENDI arayuz penceresi de bir chrome.exe/msedge.exe
+        surecidir (sari_ui/server.py, '--app=... --user-data-dir=<ui_profile>' ile acar) --
+        _kill_all_chrome_processes BUNU da kapatirsa SARI'nin TUM penceresi/uygulamasi kullaniciya
+        '''kendiliginden kapaniyor''' gibi gorunur (GERCEK bir kullanici bildirimiyle BULUNDU).
+        Bu yuzden, komut satirinda bu profil yollarindan HERHANGI BIRINI iceren surecler ASLA
+        kapatilmaz: SARI'nin kendi arayuz penceresi, Instagram'in izole tarayici profili, ve
+        ChatGPT'nin KENDI izole profili (ikisi de ayri, SARI-yonetimli otomasyon pencereleridir,
+        'kendi_chrome' modunun hedefi olan kullanicinin GUNLUK/varsayilan Chrome'u DEGILDIR)."""
+        dirs: list[str] = [str(_profile_dir())]
+        try:
+            from app_paths import data_path
+
+            dirs.append(str(data_path("ui_profile", ".keep").parent))
+        except Exception:
+            pass
+        try:
+            from . import ig_browser
+
+            dirs.append(str(ig_browser._profile_dir("instagram")))
+        except Exception:
+            pass
+        return [d for d in dirs if d]
+
     def _kill_all_chrome_processes(self) -> int:
         """BUILD -68: 'kendi_chrome' modu icin -- kullanicinin GUNLUK Chrome'unun VARSAYILAN
-        profilini serbest birakmak uzere TUM chrome.exe/msedge.exe surecleri kapatilir.
+        profilini serbest birakmak uzere chrome.exe/msedge.exe surecleri kapatilir.
         _kill_stale_profile_processes'den FARKLI olarak KASITLI OLARAK genis kapsamlidir --
         SADECE kullanici bunu ACIKCA onayladiktan SONRA (_launch_own_chrome icindeki safety.confirm)
-        cagrilir, hicbir zaman sessizce/kendiliginden degil."""
+        cagrilir, hicbir zaman sessizce/kendiliginden degil. BUILD -69: artik SARI'nin KENDI
+        yonetimli profillerini (arayuz penceresi, Instagram, ChatGPT'nin izole profili) komut
+        satirindan tanıyıp ASLA kapatmaz (bkz. _protected_profile_dirs)."""
         try:
             import psutil
         except Exception:
             return 0
+        protected = self._protected_profile_dirs()
         n = 0
-        for p in psutil.process_iter(["pid", "name"]):
+        for p in psutil.process_iter(["pid", "name", "cmdline"]):
             try:
                 name = (p.info.get("name") or "").lower()
-                if name in ("chrome.exe", "msedge.exe", "chrome", "msedge"):
-                    p.terminate()
-                    n += 1
+                if name not in ("chrome.exe", "msedge.exe", "chrome", "msedge"):
+                    continue
+                cmdline = " ".join(p.info.get("cmdline") or [])
+                if any(prot in cmdline for prot in protected):
+                    continue
+                p.terminate()
+                n += 1
             except Exception:
                 continue
         return n
