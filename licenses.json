@@ -31,6 +31,17 @@
       "chip": "*",
       "unit": 1,
       "amount": 1
+    },
+    {
+      "id": "676eb807f4f9",
+      "plan": "1gun",
+      "note": "promo DELI",
+      "status": "active",
+      "created": "2026-12-15",
+      "type": "kart",
+      "chip": "deli",
+      "unit": 2,
+      "amount": 1
     }
   ]
 }
