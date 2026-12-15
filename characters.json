@@ -1,17 +1,3 @@
 {
-  "characters": [
-    {
-      "id": "y_boss",
-      "name": "BOSS",
-      "title": "HERŞEY",
-      "subtitle": "HERŞEY",
-      "voice": "Gacrux",
-      "color": 4294288931,
-      "persona": "GAYET SAKİN VE NEŞELİ KONUŞUYOR DURUMA GORE DEĞİŞİYOR",
-      "expertise": "HERŞEY",
-      "premium": true,
-      "exclusive": false,
-      "status": "active"
-    }
-  ]
+  "characters": []
 }
