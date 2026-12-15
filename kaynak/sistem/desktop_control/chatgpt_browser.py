@@ -70,7 +70,7 @@ class BrowserManager:
             from . import settings
 
             m = (settings.get("chatgpt_browser_mode") or "izole").strip().lower()
-            return m if m in ("izole", "kendi_chrome") else "izole"
+            return m if m in ("izole", "kendi_chrome", "masaustu") else "izole"
         except Exception:
             return "izole"
 
@@ -335,6 +335,10 @@ class BrowserManager:
     def check_session(self) -> dict:
         """GERCEKTEN sayfaya bakarak oturumun gecerli olup olmadigini soyler (tahmin ETMEZ)."""
         self.last_status_check = time.time()
+        if self._get_mode() == "masaustu":
+            from . import chatgpt_desktop
+
+            return chatgpt_desktop.check_session()
         if self._page is None:
             ok, msg = self.open_chatgpt()
             if not ok:
@@ -360,6 +364,10 @@ class BrowserManager:
     def recover_session(self) -> tuple[bool, str]:
         """Oturum gecersizse GORUNUR modda yeniden acar ki kullanici kontrollu bicimde tekrar
         giris yapabilsin. SARI parola/2FA kodu YAZMAZ."""
+        if self._get_mode() == "masaustu":
+            from . import chatgpt_desktop
+
+            return chatgpt_desktop.connect()
         self.close_browser()
         ok, msg = self.launch_browser(headless=False)
         if not ok:
@@ -371,17 +379,36 @@ class BrowserManager:
                        "yapmali (SARI parola/dogrulama kodu girmez).")
 
     def get_browser_status(self) -> dict:
+        mode = self._get_mode()
+        if mode == "masaustu":
+            from . import chatgpt_desktop
+
+            st = chatgpt_desktop.get_status()
+            return {
+                "platform": "chatgpt",
+                "open": st.get("open", False),
+                "headless": False,
+                "last_status_check": self.last_status_check,
+                "error": self.error,
+                "mode": mode,
+                "own_chrome": False,
+            }
         return {
             "platform": "chatgpt",
             "open": self._ctx is not None,
             "headless": self.headless,
             "last_status_check": self.last_status_check,
             "error": self.error,
-            "mode": self._get_mode(),
+            "mode": mode,
             "own_chrome": self._own_chrome,
         }
 
     def close_browser(self) -> None:
+        if self._get_mode() == "masaustu":
+            # BUILD -71: ChatGPT masaustu uygulamasi KULLANICININ KENDI programidir --
+            # SARI onu ASLA kapatmaz (tipki WhatsApp Desktop'ta oldugu gibi); sadece
+            # SARI tarafindaki baglanti/izleme durumu sifirlanir (zaten tutulan bir sey yok).
+            return
         if self._own_chrome:
             # BUILD -68: kullanicinin GERCEK, gunluk Chrome'una baglaniliyordu -- sadece
             # BAGLANTI KESILIR, kullanicinin Chrome penceresi/sekmeleri ASLA KAPATILMAZ
@@ -419,6 +446,10 @@ class BrowserManager:
         """Sohbet kutusuna GERCEK bir mesaj yazar, gonderir, ChatGPT'nin GERCEK cevabini
         (sayfadan okuyarak -- UYDURMADAN) dondurur. Cevap "yaziliyor" (streaming) bitene kadar
         bekler ('Durdur' dugmesinin kaybolmasiyla anlasilir); bu sure timeout ile sinirlidir."""
+        if self._get_mode() == "masaustu":
+            from . import chatgpt_desktop
+
+            return chatgpt_desktop.send_message(text, timeout=timeout)
         if self._page is None or self._ctx is None:
             return False, "Tarayici acik degil (once baglanti/giris gerekir)."
         try:

@@ -252,8 +252,9 @@ async function openChatGptWebModal(){
       <select class="inp" id="cgwMode" style="margin-bottom:6px">
         <option value="izole" ${mode === 'izole' ? 'selected' : ''}>İzole profil (varsayılan) — ayrı, SARI'ye özel tarayıcı</option>
         <option value="kendi_chrome" ${mode === 'kendi_chrome' ? 'selected' : ''}>Kendi Chrome'um — günlük tarayıcımı kullan</option>
+        <option value="masaustu" ${mode === 'masaustu' ? 'selected' : ''}>ChatGPT masaüstü uygulaması — tarayıcı kullanmaz</option>
       </select>
-      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">İzole profilde Google'ın "robot" doğrulaması bazen takılabilir. "Kendi Chrome'um" seçilirse ve zaten o tarayıcıda ChatGPT'ye giriş yapılmışsa bu sorun genelde yaşanmaz — ama SARI bağlıyken o Chrome penceresini (sadece ChatGPT sekmesini değil) teknik olarak kontrol edebilir hale gelir ve açık pencereler kapatılıp yeniden açılır (her seferinde ayrıca onay istenir).</div>
+      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">İzole profilde ya da "Kendi Chrome'um"da Google/OpenAI'ın "robot" doğrulaması takılabiliyorsa, "ChatGPT masaüstü uygulaması" modu bunu baştan önler: SARI hiç tarayıcı otomasyonu kullanmaz, bilgisayarınızda kurulu ChatGPT uygulamasını açıp kendi klavye/farenizle kullandığınız gibi kullanır (uygulamanın kurulu ve giriş yapılmış olması gerekir; cevabı okuma, uygulamanın erişilebilirlik desteğine bağlıdır, garanti edilemez).</div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn" id="cgwConnect" style="flex:1">Giriş Yap / Yeniden Bağlan</button>
         <button class="btn" id="cgwClose">Kapat</button>

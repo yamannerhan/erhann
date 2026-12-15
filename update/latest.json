@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-70",
-  "notes": "Build -70: 'Kendi Chrome'um' modunda 2 gercek kullanici hatasi duzeltildi -- (1) SARI'nin baglandigi sekme artik kullaniciya on plana getiriliyor (bring_to_front), (2) eski Chrome surecleri GERCEKTEN olene kadar beklenip gerekirse zorla kapatiliyor, boylece 'hata ayiklama portu acilmadi (zaman asimi)' hatasi onleniyor."
+  "build": "2026.12.15-71",
+  "notes": "Build -71: YENI -- 'ChatGPT masaustu uygulamasi' modu eklendi. Tarayici otomasyonu (Playwright/CDP) HIC kullanmaz, bu yuzden Google/OpenAI'nin bot tespiti etkilemez; kurulu ChatGPT uygulamasini fare/klavye ile kullanir (WhatsApp Desktop ozelligiyle ayni yontem)."
 }

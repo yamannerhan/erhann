@@ -5510,3 +5510,178 @@ def test_chatgpt_browser_kill_all_chrome_processes_tolerates_missing_wait_procs(
     bm = chatgpt_browser.BrowserManager()
     n = bm._kill_all_chrome_processes()
     assert n == 1
+
+
+# ---------------------------------------------------------------------------
+# BUILD -71: "masaustu" (ChatGPT masaustu uygulamasi) modu -- Playwright/CDP
+# KULLANMAZ, bu yuzden Google/OpenAI'nin tarayici-otomasyonu tespiti (kullanici
+# "kendi Chrome'umda bile bot olarak algiliyor" diye bildirdi) buraya HIC
+# UYGULANMAZ. SARI, kullanicinin kendi kurdugu ChatGPT masaustu programini
+# fare/klavye ile kullanir (ayni WhatsApp Desktop ozelligindeki gibi).
+# ---------------------------------------------------------------------------
+
+
+def test_chatgpt_desktop_get_mode_accepts_masaustu():
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    bm = chatgpt_browser.BrowserManager()
+    assert bm._get_mode() == "masaustu"
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_desktop_check_session_reports_window_closed(monkeypatch):
+    from desktop_control import chatgpt_desktop
+
+    monkeypatch.setattr(chatgpt_desktop, "_window_open", lambda: False)
+    sess = chatgpt_desktop.check_session()
+    assert sess["logged_in"] is False
+    assert "acik degil" in sess["error"]
+
+
+def test_chatgpt_desktop_check_session_reports_composer_missing(monkeypatch):
+    from desktop_control import chatgpt_desktop
+
+    monkeypatch.setattr(chatgpt_desktop, "_window_open", lambda: True)
+    monkeypatch.setattr(chatgpt_desktop, "_find_composer", lambda: None)
+    sess = chatgpt_desktop.check_session()
+    assert sess["logged_in"] is False
+
+
+def test_chatgpt_desktop_check_session_logged_in_when_composer_found(monkeypatch):
+    from desktop_control import chatgpt_desktop
+
+    monkeypatch.setattr(chatgpt_desktop, "_window_open", lambda: True)
+    monkeypatch.setattr(chatgpt_desktop, "_find_composer", lambda: {"x": 500, "y": 900})
+    sess = chatgpt_desktop.check_session()
+    assert sess["logged_in"] is True and sess["error"] == ""
+
+
+def test_chatgpt_desktop_focus_honest_error_when_app_not_found(monkeypatch):
+    from desktop_control import chatgpt_desktop
+
+    monkeypatch.setattr("actions.open_app.open_app", lambda name: "'ChatGPT' bulunamadi veya acilamadi.")
+    ok, msg = chatgpt_desktop._focus()
+    assert ok is False
+    assert "bulunamadi" in msg.lower()
+
+
+def test_chatgpt_desktop_send_message_fails_honestly_without_composer(monkeypatch):
+    from desktop_control import chatgpt_desktop
+
+    monkeypatch.setattr(chatgpt_desktop, "_focus", lambda: (True, "odaklandi"))
+    monkeypatch.setattr(chatgpt_desktop, "_find_composer", lambda: None)
+    ok, msg = chatgpt_desktop.send_message("merhaba")
+    assert ok is False
+    assert "yazi kutusu bulunamadi" in msg.lower()
+
+
+def test_chatgpt_desktop_send_message_types_clicks_and_reads_stable_reply(monkeypatch):
+    from desktop_control import chatgpt_desktop, gui
+
+    monkeypatch.setattr(chatgpt_desktop, "_focus", lambda: (True, "odaklandi"))
+    monkeypatch.setattr(chatgpt_desktop, "_find_composer", lambda: {"x": 500, "y": 900})
+    clicked, typed = [], []
+    monkeypatch.setattr(gui, "click", lambda x, y: clicked.append((x, y)))
+    monkeypatch.setattr(gui, "type_text", lambda t, press_enter=False: typed.append((t, press_enter)))
+
+    calls = {"n": 0}
+
+    def fake_list(hint, max_items=200, time_budget=4.0):
+        calls["n"] += 1
+        # ilk cagrida bos/degisken, sonra sabitlesen bir cevap
+        if calls["n"] < 3:
+            return [{"name": f"yaziliyor {calls['n']}", "type": "Text", "x": 1, "y": 1}]
+        return [{"name": "Merhaba! Nasil yardimci olabilirim?", "type": "Text", "x": 1, "y": 1}]
+
+    monkeypatch.setattr(gui, "list_ui_elements", fake_list)
+    monkeypatch.setattr(chatgpt_desktop.time, "sleep", lambda s: None)
+    ok, out = chatgpt_desktop.send_message("merhaba", timeout=10)
+    assert ok is True, out
+    assert "Merhaba" in out
+    assert clicked == [(500, 900)]
+    assert typed == [("merhaba", True)]
+
+
+def test_chatgpt_desktop_send_message_times_out_honestly_with_no_text(monkeypatch):
+    from desktop_control import chatgpt_desktop, gui
+
+    monkeypatch.setattr(chatgpt_desktop, "_focus", lambda: (True, "odaklandi"))
+    monkeypatch.setattr(chatgpt_desktop, "_find_composer", lambda: {"x": 1, "y": 1})
+    monkeypatch.setattr(gui, "click", lambda x, y: None)
+    monkeypatch.setattr(gui, "type_text", lambda t, press_enter=False: None)
+    monkeypatch.setattr(gui, "list_ui_elements", lambda *a, **k: [])
+    # zamani ilerlet ki dongu hemen bitsin
+    t = {"now": 0.0}
+    monkeypatch.setattr(chatgpt_desktop.time, "time", lambda: t.__setitem__("now", t["now"] + 5) or t["now"])
+    monkeypatch.setattr(chatgpt_desktop.time, "sleep", lambda s: None)
+    ok, msg = chatgpt_desktop.send_message("merhaba", timeout=1)
+    assert ok is False
+    assert "okunamadi" in msg.lower()
+
+
+def test_chatgpt_browser_routes_check_session_to_desktop_mode_when_masaustu(monkeypatch):
+    from desktop_control import chatgpt_browser, chatgpt_desktop, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    monkeypatch.setattr(chatgpt_desktop, "check_session", lambda: {"logged_in": True, "error": ""})
+    bm = chatgpt_browser.BrowserManager()
+    sess = bm.check_session()
+    assert sess == {"logged_in": True, "error": ""}
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_browser_routes_send_message_to_desktop_mode_when_masaustu(monkeypatch):
+    from desktop_control import chatgpt_browser, chatgpt_desktop, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    monkeypatch.setattr(chatgpt_desktop, "send_message", lambda text, timeout=90.0: (True, f"echo:{text}"))
+    bm = chatgpt_browser.BrowserManager()
+    ok, out = bm.send_message("selam")
+    assert ok is True and out == "echo:selam"
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_browser_routes_recover_session_to_desktop_connect_when_masaustu(monkeypatch):
+    from desktop_control import chatgpt_browser, chatgpt_desktop, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    monkeypatch.setattr(chatgpt_desktop, "connect", lambda: (True, "acildi"))
+    bm = chatgpt_browser.BrowserManager()
+    ok, msg = bm.recover_session()
+    assert ok is True and msg == "acildi"
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_browser_status_routes_to_desktop_mode_when_masaustu(monkeypatch):
+    from desktop_control import chatgpt_browser, chatgpt_desktop, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    monkeypatch.setattr(chatgpt_desktop, "get_status", lambda: {"platform": "chatgpt", "open": True})
+    bm = chatgpt_browser.BrowserManager()
+    st = bm.get_browser_status()
+    assert st["mode"] == "masaustu" and st["open"] is True
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_browser_close_browser_never_touches_users_desktop_app_when_masaustu(monkeypatch):
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "masaustu")
+    bm = chatgpt_browser.BrowserManager()
+    called = []
+    monkeypatch.setattr(bm, "_kill_stale_profile_processes", lambda: called.append(True))
+    monkeypatch.setattr(bm, "_kill_all_chrome_processes", lambda: called.append(True))
+    bm.close_browser()
+    assert called == [], "masaustu modunda hicbir surec kapatma fonksiyonu cagrilmamali"
+    settings.set_value("chatgpt_browser_mode", "izole")
+
+
+def test_chatgpt_web_set_mode_handler_accepts_masaustu(monkeypatch):
+    from desktop_control import settings
+    from sari_ui import api
+
+    r = api.chatgpt_web_set_mode(None, {"mode": "masaustu"})
+    assert r.get("ok") is True and r.get("mode") == "masaustu"
+    assert settings.get("chatgpt_browser_mode") == "masaustu"
+    settings.set_value("chatgpt_browser_mode", "izole")

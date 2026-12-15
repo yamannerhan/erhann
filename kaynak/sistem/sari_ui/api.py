@@ -979,10 +979,10 @@ def chatgpt_web_set_mode(ui, d):
     from desktop_control import settings
 
     mode = str(d.get("mode", "")).strip().lower()
-    if mode not in ("izole", "kendi_chrome"):
-        return _err("Geçersiz mod (izole|kendi_chrome olmalı).")
+    if mode not in ("izole", "kendi_chrome", "masaustu"):
+        return _err("Geçersiz mod (izole|kendi_chrome|masaustu olmalı).")
     settings.set_value("chatgpt_browser_mode", mode)
-    etiket = "kendi Chrome'unuz" if mode == "kendi_chrome" else "SARI'nin izole profili"
+    etiket = {"kendi_chrome": "kendi Chrome'unuz", "masaustu": "ChatGPT masaüstü uygulaması"}.get(mode, "SARI'nin izole profili")
     return {"ok": True, "mode": mode, "message": f"ChatGPT tarayıcı modu: {etiket}. Değişiklik bir sonraki bağlantıda geçerli olur."}
 
 
