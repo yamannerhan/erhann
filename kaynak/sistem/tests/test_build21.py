@@ -5121,3 +5121,174 @@ def test_chatgpt_browser_close_browser_also_sweeps_stale_processes(monkeypatch):
     monkeypatch.setattr(bm, "_kill_stale_profile_processes", lambda: called.append(True) or 0)
     bm.close_browser()
     assert called == [True]
+
+
+# ── Build -68: ChatGPT tarayicisi icin 'kendi Chrome'um' modu ──
+
+def test_chatgpt_browser_get_mode_defaults_to_izole():
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    assert bm._get_mode() == "izole"
+
+
+def test_chatgpt_browser_get_mode_reads_setting():
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "kendi_chrome")
+    bm = chatgpt_browser.BrowserManager()
+    assert bm._get_mode() == "kendi_chrome"
+
+
+def test_chatgpt_browser_get_mode_ignores_invalid_value():
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "gecersiz-deger")
+    bm = chatgpt_browser.BrowserManager()
+    assert bm._get_mode() == "izole"
+
+
+def test_chatgpt_browser_kill_all_chrome_processes_is_broad_unlike_stale_cleanup(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    class FakeProc:
+        def __init__(self, pid, name):
+            self.info = {"pid": pid, "name": name}
+            self.terminated = False
+
+        def terminate(self):
+            self.terminated = True
+
+    procs = [FakeProc(1, "chrome.exe"), FakeProc(2, "msedge.exe"), FakeProc(3, "notepad.exe")]
+
+    class FakePsutil:
+        @staticmethod
+        def process_iter(attrs):
+            return procs
+
+    monkeypatch.setitem(__import__("sys").modules, "psutil", FakePsutil())
+    bm = chatgpt_browser.BrowserManager()
+    n = bm._kill_all_chrome_processes()
+    assert n == 2
+    assert procs[0].terminated and procs[1].terminated
+    assert procs[2].terminated is False
+
+
+def test_chatgpt_browser_launch_own_chrome_declines_without_confirmation(monkeypatch):
+    from desktop_control import chatgpt_browser, safety, sari_browser
+
+    monkeypatch.setattr(sari_browser, "_port_open", lambda port: False)
+    safety.set_confirm_handler(None)  # onay mekanizmasi yok -> REDDEDER
+    bm = chatgpt_browser.BrowserManager()
+    ok, msg = bm._launch_own_chrome()
+    assert ok is False and "onaylamadi" in msg
+    safety.set_confirm_handler(None)
+
+
+def test_chatgpt_browser_launch_own_chrome_asks_confirmation_every_time(monkeypatch):
+    from desktop_control import chatgpt_browser, safety, sari_browser
+
+    asked = []
+
+    def handler(title, msg):
+        asked.append(title)
+        return True
+
+    monkeypatch.setattr(sari_browser, "_port_open", lambda port: False)
+    safety.set_confirm_handler(handler)
+    bm = chatgpt_browser.BrowserManager()
+    bm._exe = "chrome.exe"
+    monkeypatch.setattr(bm, "_kill_all_chrome_processes", lambda: 0)
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: object())
+    # port acilmayacak -> zaman asimi ile basarisiz olmasi beklenir ama ONAY istendigi dogrulanir
+    monkeypatch.setattr(chatgpt_browser.time, "sleep", lambda s: None)
+    bm._launch_own_chrome()
+    assert asked and "Chrome" in asked[0]
+    safety.set_confirm_handler(None)
+
+
+def test_chatgpt_browser_launch_own_chrome_connects_without_reasking_when_port_already_open(monkeypatch):
+    from desktop_control import chatgpt_browser, safety, sari_browser
+
+    asked = []
+    safety.set_confirm_handler(lambda t, m: asked.append(t) or True)
+    monkeypatch.setattr(sari_browser, "_port_open", lambda port: True)  # zaten ACIK (daha once baglanilmis)
+
+    class FakeCtx:
+        pages = []
+
+        def new_page(self):
+            return object()
+
+    class FakeBrowser:
+        contexts = [FakeCtx()]
+
+    class FakeChromium:
+        def connect_over_cdp(self, url):
+            return FakeBrowser()
+
+    class FakePW:
+        chromium = FakeChromium()
+
+        def stop(self):
+            pass
+
+    class FakeSyncPW:
+        def start(self):
+            return FakePW()
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: FakeSyncPW())
+    bm = chatgpt_browser.BrowserManager()
+    ok, msg = bm._launch_own_chrome()
+    assert ok is True, msg
+    assert asked == []  # port zaten acikken TEKRAR ONAY istenmemeli
+    assert bm._own_chrome is True
+    safety.set_confirm_handler(None)
+
+
+def test_chatgpt_browser_launch_browser_dispatches_to_own_chrome_mode(monkeypatch):
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "kendi_chrome")
+    bm = chatgpt_browser.BrowserManager()
+    monkeypatch.setattr(bm, "initialize", lambda: (True, "ok"))
+    called = []
+    monkeypatch.setattr(bm, "_launch_own_chrome", lambda: (called.append(True) or (True, "baglanildi")))
+    ok, msg = bm.launch_browser()
+    assert ok is True and called == [True]
+
+
+def test_chatgpt_browser_close_browser_in_own_chrome_mode_never_closes_users_chrome(monkeypatch):
+    from desktop_control import chatgpt_browser
+
+    bm = chatgpt_browser.BrowserManager()
+    bm._own_chrome = True
+
+    class FakeCtx:
+        def close(self):
+            raise AssertionError("kullanicinin GERCEK Chrome'u ASLA kapatilmamali")
+
+    bm._ctx = FakeCtx()
+    bm.close_browser()  # AssertionError FIRLAMAMALI -- ctx.close() cagrilmamali
+    assert bm._ctx is None and bm._own_chrome is False
+
+
+def test_chatgpt_browser_status_reports_mode_and_own_chrome_flag():
+    from desktop_control import chatgpt_browser, settings
+
+    settings.set_value("chatgpt_browser_mode", "kendi_chrome")
+    bm = chatgpt_browser.BrowserManager()
+    st = bm.get_browser_status()
+    assert st["mode"] == "kendi_chrome" and st["own_chrome"] is False
+
+
+def test_api_chatgpt_web_set_mode_validates_and_persists(monkeypatch):
+    from sari_ui import api
+    from desktop_control import settings
+
+    assert "chatgpt_web_set_mode" in api.HANDLERS
+    bad = api.chatgpt_web_set_mode(None, {"mode": "cokgecersiz"})
+    assert bad["ok"] is False
+    r = api.chatgpt_web_set_mode(None, {"mode": "kendi_chrome"})
+    assert r["ok"] is True and r["mode"] == "kendi_chrome"
+    assert settings.get("chatgpt_browser_mode") == "kendi_chrome"

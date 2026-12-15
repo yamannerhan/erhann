@@ -14,6 +14,18 @@ sonraki aramalarda oturum (kalici profil sayesinde) hatirlanir ve arka planda (g
 Eski API/OAuth tabanli motor (chatgpt_oauth.py) bu build'de HENUZ kaldirilmadi -- kullanicinin
 onayladigi plana gore bu, ayri, SONRAKI bir build'de yapilacak (once bu yeni motor kendi basina
 test edilip dogrulanmali).
+
+Build -68: kullanici GERCEK kullanimda Google'in "Bir robot olmadiginizi dogrulayin" ekranina
+takildi (izole/otomasyon profili Google'in otomasyon-karsiti sistemlerini tetikliyor). Kullaniciya
+soruldu, "ikisini de secenek olarak sun" dedi -- artik IKI mod var: "izole" (varsayilan, SARI'ya
+ozel ayri profil -- yukarida anlatilan) ve "kendi_chrome" (kullanicinin GUNLUK Chrome'una CDP ile
+baglanir; zaten o tarayicida buyuk ihtimalle ChatGPT'ye giris yapilmis OLDUGU icin yeni bir Google
+oturum-acma akisina hic girilmez, captcha da COGUNLUKLA CIKMAZ). "kendi_chrome" modunun bedeli
+ACIKCA soyleniyor: SARI baglantili oldugu surece o Chrome penceresini (sadece ChatGPT sekmesini
+DEGIL) teknik olarak kontrol edebilir hale gelir, ve profil zaten varsayilan konumda acik oldugundan
+SARI onu once KAPATIP yeniden acmasi gerekir -- bu yuzden "Tam Yetki" ACIK OLSA BILE HER SEFERINDE
+(profil zaten hata ayiklama modunda degilse) acik bir onay istenir (admin_autostart.py'deki "cok
+riskli islemler icin genel Tam Yetki YETERLI SAYILMAZ" kuraliyla BIREBIR tutarli).
 """
 from __future__ import annotations
 
@@ -28,6 +40,7 @@ _LOGIN_URL_HINTS = ("auth.openai.com", "chatgpt.com/auth", "/auth/login", "accou
 _COMPOSER_SELECTOR = '#prompt-textarea, div[contenteditable="true"]'
 _STOP_BUTTON_SELECTOR = 'button[data-testid="stop-button"], button[aria-label*="Stop" i], button[aria-label*="Durdur" i]'
 _ASSISTANT_MSG_SELECTOR = '[data-message-author-role="assistant"]'
+_OWN_CHROME_PORT = 9334  # sari_browser.py'nin KENDI otomasyon tarayicisinin portundan (9333) FARKLI
 
 
 def _profile_dir():
@@ -44,10 +57,22 @@ class BrowserManager:
         self._pw = None
         self._ctx = None
         self._page = None
+        self._browser = None           # CDP baglantisinda (kendi_chrome modu) kullanilir
+        self._own_chrome = False       # True = kullanicinin GUNLUK Chrome'una baglanildi
+        self._own_chrome_proc = None
         self._exe: str | None = None
         self.headless = True
         self.error = ""
         self.last_status_check = 0.0
+
+    def _get_mode(self) -> str:
+        try:
+            from . import settings
+
+            m = (settings.get("chatgpt_browser_mode") or "izole").strip().lower()
+            return m if m in ("izole", "kendi_chrome") else "izole"
+        except Exception:
+            return "izole"
 
     def initialize(self) -> tuple[bool, str]:
         """Playwright kurulu mu / bir Chromium-tabanli tarayici (Chrome/Edge) bulunabiliyor mu
@@ -103,12 +128,91 @@ class BrowserManager:
                 continue
         return n
 
+    def _kill_all_chrome_processes(self) -> int:
+        """BUILD -68: 'kendi_chrome' modu icin -- kullanicinin GUNLUK Chrome'unun VARSAYILAN
+        profilini serbest birakmak uzere TUM chrome.exe/msedge.exe surecleri kapatilir.
+        _kill_stale_profile_processes'den FARKLI olarak KASITLI OLARAK genis kapsamlidir --
+        SADECE kullanici bunu ACIKCA onayladiktan SONRA (_launch_own_chrome icindeki safety.confirm)
+        cagrilir, hicbir zaman sessizce/kendiliginden degil."""
+        try:
+            import psutil
+        except Exception:
+            return 0
+        n = 0
+        for p in psutil.process_iter(["pid", "name"]):
+            try:
+                name = (p.info.get("name") or "").lower()
+                if name in ("chrome.exe", "msedge.exe", "chrome", "msedge"):
+                    p.terminate()
+                    n += 1
+            except Exception:
+                continue
+        return n
+
+    def _launch_own_chrome(self) -> tuple[bool, str]:
+        """BUILD -68: kullanicinin GUNLUK Chrome'una CDP ile baglanir -- zaten o tarayicida
+        ChatGPT'ye GIRIS YAPILMIS olmasi COK muhtemel oldugu icin Google'in otomasyon-karsiti
+        'robot' kontrolu buyuk ihtimalle HIC CIKMAZ (yeni bir Google oturum-acma akisina GIRILMEZ).
+        Bedeli ACIKCA kullaniciya soylenir ve HER SEFERINDE (profil zaten hata ayiklama modunda
+        degilse) acik onay istenir -- Tam Yetki bunu ATLATAMAZ (admin_autostart.py ile AYNI kural)."""
+        from . import sari_browser
+
+        if not sari_browser._port_open(_OWN_CHROME_PORT):
+            from . import safety
+
+            ok = safety.confirm(
+                "Kendi Chrome'unuzla ChatGPT'ye baglan",
+                "SARI, gunluk kullandiginiz Chrome'a baglanabilmek icin ACIK olan TUM Chrome "
+                "pencerelerini KAPATIP, hata ayiklama modunda YENIDEN ACACAK. Acik sekmeleriniz "
+                "Chrome'un 'kaldigi yerden devam et' ozelligine bagli olarak geri gelebilir ya da "
+                "gelmeyebilir. Baglanti suresince SARI bu Chrome penceresini (sadece ChatGPT "
+                "sekmesini degil) teknik olarak kontrol edebilir hale gelir. Devam edilsin mi?")
+            if not ok:
+                self.error = "Kullanici onaylamadi; kendi Chrome'a baglanma iptal edildi."
+                return False, self.error
+            self._kill_all_chrome_processes()
+            time.sleep(1.5)
+            try:
+                import subprocess
+
+                self._own_chrome_proc = subprocess.Popen(
+                    [self._exe, f"--remote-debugging-port={_OWN_CHROME_PORT}", "--remote-allow-origins=*"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception as e:  # noqa: BLE001
+                self.error = f"Kendi Chrome baslatilamadi: {type(e).__name__}: {e}"
+                return False, self.error
+            for _ in range(60):
+                if sari_browser._port_open(_OWN_CHROME_PORT):
+                    break
+                time.sleep(0.25)
+            else:
+                self.error = "Kendi Chrome hata ayiklama portu acilmadi (zaman asimi)."
+                return False, self.error
+        try:
+            from playwright.sync_api import sync_playwright
+
+            if self._pw is None:
+                self._pw = sync_playwright().start()
+            self._browser = self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{_OWN_CHROME_PORT}")
+            ctx = self._browser.contexts[0] if self._browser.contexts else self._browser.new_context()
+            self._ctx = ctx
+            pages = [pg for pg in ctx.pages if not pg.is_closed()]
+            self._page = pages[-1] if pages else ctx.new_page()
+        except Exception as e:  # noqa: BLE001
+            self.error = f"Kendi Chrome'a baglanilamadi: {type(e).__name__}: {e}"
+            return False, self.error
+        self._own_chrome = True
+        self.headless = False
+        return True, "Kendi Chrome'unuza baglanildi."
+
     def launch_browser(self, headless: bool | None = None, _retry: bool = True) -> tuple[bool, str]:
         ok, msg = self.initialize()
         if not ok:
             return False, msg
         if self._ctx is not None:
             return True, "Zaten acik."
+        if self._get_mode() == "kendi_chrome":
+            return self._launch_own_chrome()
         prof = self.create_persistent_profile()
         self.headless = bool(headless) if headless is not None else self.headless
         try:
@@ -206,9 +310,26 @@ class BrowserManager:
             "headless": self.headless,
             "last_status_check": self.last_status_check,
             "error": self.error,
+            "mode": self._get_mode(),
+            "own_chrome": self._own_chrome,
         }
 
     def close_browser(self) -> None:
+        if self._own_chrome:
+            # BUILD -68: kullanicinin GERCEK, gunluk Chrome'una baglaniliyordu -- sadece
+            # BAGLANTI KESILIR, kullanicinin Chrome penceresi/sekmeleri ASLA KAPATILMAZ
+            # (kullanici gunluk tarayicisini SARI disinda da kullanmaya devam eder).
+            try:
+                if self._pw is not None:
+                    self._pw.stop()
+            except Exception:
+                pass
+            self._ctx = None
+            self._page = None
+            self._pw = None
+            self._browser = None
+            self._own_chrome = False
+            return
         try:
             if self._ctx is not None:
                 self._ctx.close()
@@ -292,8 +413,9 @@ def run(ctx, kind: str, a: dict) -> str:
     if k == "durum":
         st = bm.get_browser_status()
         sess = bm.check_session() if st["open"] else {"logged_in": False, "error": "tarayici henuz acik degil"}
+        mode_txt = "kendi Chrome'unuz" if st.get("mode") == "kendi_chrome" else "izole profil"
         return (f"Tarayici: {'acik' if st['open'] else 'kapali'}"
-                f" ({'arka planda' if st['headless'] else 'GORUNUR'})"
+                f" ({'arka planda' if st['headless'] else 'GORUNUR'}, mod: {mode_txt})"
                 f" | Oturum: {'GIRIS YAPILMIS' if sess.get('logged_in') else 'giris gerekiyor'}"
                 + (f" ({sess['error']})" if sess.get("error") else ""))
     if k in ("baglan", "giris", "giris_yap"):

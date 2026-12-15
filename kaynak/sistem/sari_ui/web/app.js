@@ -240,6 +240,7 @@ window.openChatsModal = openChatsModal;
 async function openChatGptWebModal(){
   const r = await api('chatgpt_web_status', {});
   const open = !!(r && r.open);
+  const mode = (r && r.mode) || 'izole';
   const statusHtml = r && r.ok !== false
     ? `<div class="note" style="margin-bottom:10px">Tarayıcı durumu: <b style="color:${open ? '#46c878' : '#ff9a4d'}">${open ? 'açık' : 'kapalı'}</b>${r.error ? `<br><span style="color:#ff6b6b">Hata: ${esc(r.error)}</span>` : ''}</div>`
     : `<div class="note" style="margin-bottom:10px;color:#ff6b6b">Durum alınamadı: ${esc((r && r.error) || '')}</div>`;
@@ -247,7 +248,12 @@ async function openChatGptWebModal(){
     title: 'ChatGPT (tarayıcı)', icon: 'chat',
     html: `
       ${statusHtml}
-      <div class="note" style="margin-bottom:10px">Giriş yaparken tarayıcı GÖRÜNÜR açılır; kendi ChatGPT hesabınızla SİZ giriş yaparsınız — SARI parolanızı veya doğrulama kodunuzu asla görmez ya da yazmaz. Giriş bir kere yapılır, sonraki seferlerde oturum hatırlanır.</div>
+      <div class="note" style="margin-bottom:6px">Bağlantı yöntemi:</div>
+      <select class="inp" id="cgwMode" style="margin-bottom:6px">
+        <option value="izole" ${mode === 'izole' ? 'selected' : ''}>İzole profil (varsayılan) — ayrı, SARI'ye özel tarayıcı</option>
+        <option value="kendi_chrome" ${mode === 'kendi_chrome' ? 'selected' : ''}>Kendi Chrome'um — günlük tarayıcımı kullan</option>
+      </select>
+      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">İzole profilde Google'ın "robot" doğrulaması bazen takılabilir. "Kendi Chrome'um" seçilirse ve zaten o tarayıcıda ChatGPT'ye giriş yapılmışsa bu sorun genelde yaşanmaz — ama SARI bağlıyken o Chrome penceresini (sadece ChatGPT sekmesini değil) teknik olarak kontrol edebilir hale gelir ve açık pencereler kapatılıp yeniden açılır (her seferinde ayrıca onay istenir).</div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn" id="cgwConnect" style="flex:1">Giriş Yap / Yeniden Bağlan</button>
         <button class="btn" id="cgwClose">Kapat</button>
@@ -260,6 +266,14 @@ async function openChatGptWebModal(){
     buttons: [{label:'Tamam', value:null}],
     onOpen(root, done){
       fillIcons(root);
+      $('#cgwMode', root).onchange = async (e) => {
+        const v = e.target.value;
+        if (v === 'kendi_chrome' && !(await confirmBox('Kendi Chrome\'unuzu kullan', 'Bağlanırken açık olan TÜM Chrome pencereleriniz kapatılıp yeniden açılacak (onay o anda ayrıca sorulacak); SARI bağlıyken o pencereyi teknik olarak kontrol edebilir. Devam edilsin mi?', 'Evet, devam et'))){
+          e.target.value = mode; return;
+        }
+        const mr = await api('chatgpt_web_set_mode', {mode: v});
+        toast((mr && mr.message) || (mr && mr.error) || 'Ayarlandı.', !(mr && mr.ok !== false));
+      };
       $('#cgwConnect', root).onclick = async () => {
         const cr = await api('chatgpt_web_connect_bg', {});
         toast((cr && cr.message) || (cr && cr.error) || 'İstek gönderildi.', !(cr && cr.ok !== false));

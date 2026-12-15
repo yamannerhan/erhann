@@ -45,6 +45,7 @@ DEFAULTS = {
     "ai_provider_mode": "otomatik",  # otomatik | gemini | ollama | yerel | chatgpt — METIN sohbetinin GERCEKTEN hangi saglayiciya gittigini belirler (ses her zaman Gemini Live)
     "browser_choice": "chrome",  # chrome | edge — SARI'nin KENDI otomasyon tarayicisi icin tercih (Windows'un varsayilan tarayicisini DEGISTIRMEZ)
     "admin_autostart": False,   # acilista UAC sormadan YONETICI olarak baslasin mi (admin_autostart.py'deki kayitli Gorev Zamanlayicisi gorevi uzerinden) — varsayilan KAPALI, acik onayla kurulur
+    "chatgpt_browser_mode": "izole",  # izole | kendi_chrome — ChatGPT tarayici araci (Build -66) SARI'nin kendi, ayri/izole profilini mi, yoksa kullanicinin GUNLUK Chrome'unu mu kullansin (Build -68)
 }
 _cache: dict | None = None
 

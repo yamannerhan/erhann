@@ -969,6 +969,23 @@ def chatgpt_web_close(ui, d):
     return {"ok": True, "message": "ChatGPT tarayıcısı kapatıldı."}
 
 
+def chatgpt_web_set_mode(ui, d):
+    """Build -68: ChatGPT tarayıcısı için bağlantı yöntemi — 'izole' (SARI'nin kendi, ayrı profili,
+    varsayılan) ya da 'kendi_chrome' (kullanıcının günlük Chrome'u; zaten o tarayıcıda muhtemelen
+    ChatGPT'ye giriş yapılmış olduğu için Google'ın 'robot' kontrolü genelde çıkmaz, ama bedeli var:
+    SARI bağlıyken o Chrome penceresini teknik olarak kontrol edebilir, ve mod değişirse açık olan
+    tarayıcı GERÇEKTEN kapatılmalı — bu yüzden burada otomatik kapatma YAPILMAZ, sadece ayar
+    değişir; kullanıcı yeni modda 'Giriş Yap' dediğinde gerçek geçiş (ve gerekiyorsa onay) olur."""
+    from desktop_control import settings
+
+    mode = str(d.get("mode", "")).strip().lower()
+    if mode not in ("izole", "kendi_chrome"):
+        return _err("Geçersiz mod (izole|kendi_chrome olmalı).")
+    settings.set_value("chatgpt_browser_mode", mode)
+    etiket = "kendi Chrome'unuz" if mode == "kendi_chrome" else "SARI'nin izole profili"
+    return {"ok": True, "mode": mode, "message": f"ChatGPT tarayıcı modu: {etiket}. Değişiklik bir sonraki bağlantıda geçerli olur."}
+
+
 def set_main_brain(ui, d):
     """Ana beyin secimini (Ayarlar'dan) GERCEKTEN dogrulayarak degistirir; yeniden baslatma AYRI bir
     api cagrisiyla (app_restart) yapilir, boylece kullanici onayi arada alinabilir."""
@@ -1695,7 +1712,7 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
     "follow_list", "chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
     "chatgpt_set_api_key", "chatgpt_clear_api_key", "chatgpt_web_status", "chatgpt_web_connect_bg",
-    "chatgpt_web_send_bg", "chatgpt_web_close", "set_main_brain", "app_restart",
+    "chatgpt_web_send_bg", "chatgpt_web_close", "chatgpt_web_set_mode", "set_main_brain", "app_restart",
     "ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop",
     "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
 

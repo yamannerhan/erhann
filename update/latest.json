@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-67",
-  "notes": "Build -67: ChatGPT tarayicisinda SARI yeniden baslatilinca eski/takili kalmis pencereden kaynaklanan 'kilitli profil' hatasi duzeltildi (guvenli otomatik temizlik + tek seferlik yeniden deneme)."
+  "build": "2026.12.15-68",
+  "notes": "Build -68: ChatGPT tarayicisina 'Kendi Chrome'um' baglanti secenegi eklendi -- Google'in robot dogrulamasina takilanlar icin, gunluk Chrome'unuza baglanma secenegi (bedeli acikca gosterilir, her seferinde onay istenir)."
 }
