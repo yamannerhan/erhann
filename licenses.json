@@ -41,7 +41,8 @@
       "type": "kart",
       "chip": "deli",
       "unit": 2,
-      "amount": 1
+      "amount": 1,
+      "device": "ERH-AXW8UA"
     }
   ]
 }
