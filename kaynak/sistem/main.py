@@ -390,27 +390,18 @@ class JarvisLive:
         except Exception:
             provider = "otomatik"
         if provider in ("ollama", "yerel"):
-            # Kullanici BILEREK yerel moda gecti: Gemini oturumu acik olsa bile metin
-            # buraya gitmez (kozmetik degil, gercek yonlendirme). Basarisizlikta sessizce
-            # Gemini'ye KAYMA — nedenini acikca soyle, kullanici isterse kendisi geri gecer.
-            if self._maybe_make_image(text):
-                return
-            try:
-                from desktop_control import ollama_tools
-                reply = ollama_tools.text_chat(text)
-                self.ui.write_log("EROAI (yerel/Ollama modu — bilgisayar kontrolü ve ses YOK): " + reply)
-            except Exception as e:  # noqa: BLE001
-                self.ui.write_log(f"ERR: Yerel (Ollama) moddan cevap alinamadi: {type(e).__name__}: {e}. "
-                                   "Gemini'ye donmek icin 'gemini'ye geç' diyebilirsin.")
-            return
+            # Build -75: Ollama'ya GECIS artik kaldirildi (ai_status.switch reddeder, settings
+            # yuklenirken eski deger otomatik "gemini"ye gocurulur) -- buraya normalde
+            # dusulmez; elle duzenlenmis eski bir ayar dosyasina karsi savunma amacli birakildi.
+            self.ui.write_log("SYS: Ollama ana beyin olarak artik desteklenmiyor; Gemini kullaniliyor.")
+            provider = "otomatik"
         if not self._loop or not self.session:
-            # Build -55: AI SAGLAYICI YONLENDIRME. 'otomatik' modda, Gemini Live HENUZ
-            # baglanmamisken metin nereye gidecek — artik tahmine degil GERCEK bir karara
-            # (ai_router) dayanir: Ollama (hazirsa). Hangi saglayicinin cevap verdigi HER
-            # ZAMAN sohbette acikca gosterilir (sakli degil). Build -73: ChatGPT 'ana beyin'
-            # yolu tamamen kaldirildi, Gemini TEK bulut saglayicidir.
-            # Build -59: GORSEL istegi (intent=gorsel) artik BURADA da gercekten uretilir
-            # (ai_router sadece METIN saglayicisina karar verir, gorseli KENDISI uretmez).
+            # Build -75: ARTIK OTOMATIK YEDEK SAGLAYICI YOK -- ana beyin TEK basina Gemini'dir
+            # (kullanici istegiyle Ollama kaldirildi). Gemini Live HENUZ baglanmamisken metin
+            # komutu icin durust bir "henuz hazir degil" mesaji gosterilir, baska bir
+            # saglayiciya sessizce kaydirilmaz.
+            # Build -59: GORSEL istegi (intent=gorsel) yine de gercekten uretilir (resim
+            # uretimi Live baglantisindan BAGIMSIZ calisir).
             if self._maybe_make_image(text):
                 return
             from desktop_control import ai_router
@@ -418,19 +409,8 @@ class JarvisLive:
             decision = ai_router.route_text(text, live_connected=False)
             if decision.get("note"):
                 self.ui.write_log("SYS: " + decision["note"])
-            reply = None
-            used = None
-            if decision["provider"] == "ollama":
-                try:
-                    from desktop_control import ollama_tools
-                    reply = ollama_tools.quick_chat(text)
-                    used = "Ollama (yerel)" if reply else used
-                except Exception:
-                    reply = None
-            if reply:
-                self.ui.write_log(f"EROAI (gecici/{used or 'yerel'} — bilgisayar kontrolü ve ses YOK, Gemini dönünce normale döner): " + reply)
-            else:
-                self.ui.write_log("ERR: EROAI bağlantısı henüz hazır değil (Gemini'ye ulaşılamıyor) ve otomatik yedek (Ollama) de kullanılamıyor; tekrar bağlanmaya çalışıyorum.")
+            self.ui.write_log("ERR: EROAI bağlantısı henüz hazır değil (Gemini Live'a ulaşılamıyor); "
+                               "tekrar bağlanmaya çalışıyorum, biraz sonra tekrar dene.")
             return
         asyncio.run_coroutine_threadsafe(
             self.session.send_client_content(
@@ -1210,14 +1190,13 @@ class JarvisLive:
                     print("[EROAI] ✅ Bağlandı.")
                     getattr(self.ui, "set_api_status", lambda *_: None)(True)
                     connect_attempts = 0          # başarılı bağlantı → sayaç sıfırla
+                    self._billing_warned = False  # yeniden bağlanırsa faturalandırma uyarısı tekrar gösterilebilsin
                     self.ui.set_state("LISTENING")
                     self.ui.write_log("SYS: EROAI hazır. Dinliyorum...")
-                    if not getattr(self, "_ollama_setup_started", False):
-                        self._ollama_setup_started = True
-                        threading.Thread(
-                            target=lambda: __import__("desktop_control.ollama_tools", fromlist=["auto_setup"])
-                            .auto_setup(lambda s: self.ui.write_log("SYS: " + s)),
-                            daemon=True, name="sari-ollama-setup").start()
+                    # Build -75: Gemini baglaninca arka planda Ollama'yi OTOMATIK kurma
+                    # kaldirildi -- kullanici istegiyle ana beyin TEK basina Gemini oldugu
+                    # icin "yedek" bir yerel modele artik gerek yok (ollama_tools modulu
+                    # silinmedi, sadece burada kendiliginden tetiklenmiyor).
 
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
@@ -1266,11 +1245,31 @@ class JarvisLive:
                     self._resume_ok = False
                     print("[EROAI] Hizli ses ayari kapatildi; sade yapilandirma ile yeniden deneniyor.")
 
-                # Ses modeli emekliye ayrildiysa (404) erisilebilen yenisini otomatik bul
+                # Projenin Google Cloud faturalandirmasi KAPALI oldugu icin Gemini Live
+                # ucretsiz katimda ACIK DEGILSE: bu MODEL SECIMIYLE ilgili degil, hesap/proje
+                # seviyesinde bir kisitlama — baska bir Live modeli denemek bunu COZMEZ. Model
+                # degistirip durup ayni hatayi tekrar tekrar (sohbette ayni mesaji defalarca)
+                # gostermek yerine BIR KEZ net/durust bir aciklama goster ve daha seyrek dene.
+                billing_blocked = False
                 try:
                     import gemini_models
 
-                    if gemini_models.is_model_missing(e):
+                    if gemini_models.is_billing_required(e):
+                        billing_blocked = True
+                        if not getattr(self, "_billing_warned", False):
+                            self._billing_warned = True
+                            self.ui.write_log(
+                                "ERR: Google hesabindaki bu proje icin Gemini Live (sesli) "
+                                "API ucretsiz katimda ACIK DEGIL — Google 'faturalandirma "
+                                "ac' diyor. Bu, model secimiyle degil HESAP/PROJE ile ilgili; "
+                                "EROAI kendi basina duzeltemez. Cozum: Google AI Studio'da "
+                                "(aistudio.google.com) API anahtarinin bagli oldugu projede "
+                                "faturalandirmayi ac, YA DA Live API'nin ucretsiz oldugu "
+                                "farkli bir Google hesabi/API anahtari kullan."
+                            )
+                    # Ses modeli emekliye ayrildiysa (404) erisilebilen yenisini otomatik bul
+                    # (faturalandirma kisitlamasindaysa bos yere denemiyoruz — degismez).
+                    elif gemini_models.is_model_missing(e):
                         found = gemini_models.find_live_model(
                             genai.Client(api_key=get_api_key(), http_options={"api_version": "v1alpha"}),
                             self._live_model)
@@ -1283,10 +1282,16 @@ class JarvisLive:
                 connect_attempts += 1
                 if connect_attempts >= 2:
                     self._resume_handle = None      # bozuk/eskimis handle dongusu olmasin
+                if billing_blocked:
+                    # Kullanici faturalandirmayi actiginda calismaya baslayabilir diye denemeyi
+                    # TAMAMEN birakmiyoruz, ama ayni aciklamayi sohbette spam gibi tekrar
+                    # etmemek icin sessizce ve daha seyrek (15 sn) deniyoruz.
+                    self.ui.set_state("ERROR")
+                    await asyncio.sleep(15)
                 # İlk birkaç deneme sessiz: yeni girilen API anahtarı Google
                 # tarafında saniyeler içinde aktifleşebilir. Kullanıcıya hemen
                 # "hatalı anahtar" göstermeyip kısa aralıkla otomatik tekrar dene.
-                if connect_attempts <= 3:
+                elif connect_attempts <= 3:
                     self.ui.set_state("INITIALISING")
                     print(f"[EROAI] 🔄 Bağlanmayı tekrar deniyor ({connect_attempts}/3)...")
                     await asyncio.sleep(2)

@@ -1,4 +1,7 @@
 from desktop_control import download_tools as d, window_tools as w, fast_intents
+from desktop_control.license_tools import require as _REAL_LICENSE_REQUIRE  # autouse _no_license_gate
+# fixture (conftest.py) monkeypatches license_tools.require to always allow; tests that need
+# the REAL enforcement logic capture it here, at module-import time, before any fixture runs.
 
 
 def test_classify():
@@ -103,7 +106,7 @@ def test_remote_phone_server(monkeypatch):
             assert False
         except urllib.error.HTTPError as e:
             assert e.code == 403
-        assert b"SARI" in urllib.request.urlopen(base + "/?k=" + "tok" * 8).read()
+        assert b"EROAI" in urllib.request.urlopen(base + "/?k=" + "tok" * 8).read()
         assert urllib.request.urlopen(base + "/shot?k=" + "tok" * 8).read().startswith(b"\xff\xd8")
         req = urllib.request.Request(base + "/cmd?k=" + "tok" * 8, data=json.dumps({"text": "merhaba"}).encode(), method="POST")
         assert json.loads(urllib.request.urlopen(req).read())["ok"]
@@ -153,6 +156,95 @@ def test_license_keys_and_updater(monkeypatch, tmp_path):
     import pytest
     with zipfile.ZipFile(zp) as z, pytest.raises(ValueError):
         list(updater._safe_members(z, tmp_path / "x"))
+
+
+def test_registry_parses_mode_alongside_keys(monkeypatch):
+    # Build -75: licenses.json artik "keys" yaninda yonetici panelinden kontrol edilen
+    # "mode" (serbest/whatsapp) alanini da tasir; registry() ucunu de dondurmeli.
+    from desktop_control import license_tools as L
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"keys": [{"id": "a1", "status": "active"}], "mode": {"serbest": True, "whatsapp": "905369585490"}}
+
+    import requests
+    monkeypatch.setattr(requests, "get", lambda *a, **k: FakeResp())
+    st, keys, mode = L.registry("yamannerhan/erhann")
+    assert st == "ok" and keys == {"a1": "active"}
+    assert mode == {"serbest": True, "whatsapp": "905369585490"}
+
+
+def test_registry_missing_mode_defaults_safe(monkeypatch):
+    # Eski/henuz hic ayarlanmamis bir kayit defterinde "mode" alani yoksa guvenli varsayilan:
+    # serbest=False (herkesten anahtar istenmeye devam) donmeli.
+    from desktop_control import license_tools as L
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"keys": []}
+
+    import requests
+    monkeypatch.setattr(requests, "get", lambda *a, **k: FakeResp())
+    st, keys, mode = L.registry("yamannerhan/erhann")
+    assert st == "ok" and mode == {"serbest": False, "whatsapp": ""}
+
+
+def test_free_mode_caches_and_requires_no_key_when_remote_serbest(monkeypatch):
+    from desktop_control import license_tools as L
+
+    L.free_mode._cache = {"at": 0.0, "val": None}
+    calls = {"n": 0}
+
+    def fake_registry(repo):
+        calls["n"] += 1
+        return "ok", {}, {"serbest": True, "whatsapp": "905369585490"}
+
+    monkeypatch.setattr(L, "registry", fake_registry)
+    assert L.free_mode() == {"serbest": True, "whatsapp": "905369585490"}
+    assert L.free_mode() == {"serbest": True, "whatsapp": "905369585490"}
+    assert calls["n"] == 1          # ikinci cagri onbellekten geldi, GitHub'a tekrar gitmedi
+
+
+def test_require_bypasses_local_enforced_when_remote_serbest(monkeypatch):
+    # Kullanici istegi: yonetici panelinden "serbest mod" acikken HICBIR kullanicidan (yerel
+    # license_enforced ayari ne olursa olsun) anahtar istenmemeli.
+    from desktop_control import license_tools as L, settings
+
+    L.free_mode._cache = {"at": 0.0, "val": None}
+    monkeypatch.setattr(L, "require", _REAL_LICENSE_REQUIRE)  # autouse fixture her zaman True doner; gercegini test et
+    monkeypatch.setattr(L, "registry", lambda repo: ("ok", {}, {"serbest": True, "whatsapp": "905369585490"}))
+    settings.set_value("license_enforced", True)
+    ok, msg = L.require()
+    assert ok is True and msg == ""
+    settings.set_value("license_enforced", True)  # varsayilana birak
+
+
+def test_require_enforces_for_everyone_when_remote_not_serbest(monkeypatch):
+    from desktop_control import license_tools as L, settings
+
+    L.free_mode._cache = {"at": 0.0, "val": None}
+    monkeypatch.setattr(L, "require", _REAL_LICENSE_REQUIRE)
+    monkeypatch.setattr(L, "registry", lambda repo: ("ok", {}, {"serbest": False, "whatsapp": "905369585490"}))
+    monkeypatch.setattr(L, "cached_status", lambda: {"valid": False, "text": "Lisans yok."})
+    settings.set_value("license_enforced", True)
+    ok, msg = L.require()
+    assert ok is False and "Lisans gerekli" in msg
+
+
+def test_license_status_api_exposes_whatsapp_and_remote_override(monkeypatch):
+    from desktop_control import license_tools as L, settings
+    from eroai_ui import api
+
+    L.free_mode._cache = {"at": 0.0, "val": None}
+    monkeypatch.setattr(L, "status", lambda: {"valid": False, "text": "Lisans yok.", "plan": "", "tier": ""})
+    monkeypatch.setattr(L, "free_mode", lambda: {"serbest": True, "whatsapp": "905369585490"})
+    settings.set_value("license_enforced", True)
+    r = api.license_status(None, {})
+    assert r["enforced"] is False        # uzaktan serbest mod yerel ayari BASTIRDI
+    assert r["whatsapp"] == "905369585490"
+    settings.set_value("license_enforced", True)
 
 
 def test_tier_names():
@@ -781,28 +873,30 @@ def test_ai_status_switch_invalid_mode():
     assert "Gecersiz" in msg
 
 
-def test_ai_status_switch_ollama_not_installed(monkeypatch):
+def test_ai_status_switch_ollama_rejected_mode_not_installed(monkeypatch):
+    # Build -75: Ollama'ya gecis artik tamamen KAPALI -- kullanici istegiyle ana beyin
+    # TEK basina Gemini. Ollama'nin kurulu olup olmamasi artik onemsiz; her zaman reddedilir.
     from desktop_control import ai_status, ollama_tools, settings
     monkeypatch.setattr(ollama_tools, "installed", lambda: False)
     settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("ollama")
     assert ok is False
-    assert "kurulu degil" in msg
+    assert "desteklenmiyor" in msg
     assert settings.get("ai_provider_mode") == "otomatik"
 
 
-def test_ai_status_switch_ollama_not_running(monkeypatch):
+def test_ai_status_switch_ollama_rejected_even_when_running(monkeypatch):
     from desktop_control import ai_status, ollama_tools, settings
     monkeypatch.setattr(ollama_tools, "installed", lambda: True)
     monkeypatch.setattr(ollama_tools, "running", lambda: False)
     settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("ollama")
     assert ok is False
-    assert "calismiyor" in msg
+    assert "desteklenmiyor" in msg
     assert settings.get("ai_provider_mode") == "otomatik"
 
 
-def test_ai_status_switch_ollama_no_models(monkeypatch):
+def test_ai_status_switch_ollama_rejected_yerel_alias(monkeypatch):
     from desktop_control import ai_status, ollama_tools, settings
     monkeypatch.setattr(ollama_tools, "installed", lambda: True)
     monkeypatch.setattr(ollama_tools, "running", lambda: True)
@@ -810,22 +904,20 @@ def test_ai_status_switch_ollama_no_models(monkeypatch):
     settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("yerel")
     assert ok is False
-    assert "model yok" in msg
+    assert "desteklenmiyor" in msg
     assert settings.get("ai_provider_mode") == "otomatik"
 
 
-def test_ai_status_switch_ollama_success(monkeypatch):
+def test_ai_status_switch_ollama_rejected_even_with_models(monkeypatch):
     from desktop_control import ai_status, ollama_tools, settings
     monkeypatch.setattr(ollama_tools, "installed", lambda: True)
     monkeypatch.setattr(ollama_tools, "running", lambda: True)
     monkeypatch.setattr(ollama_tools, "installed_models", lambda: ["qwen2.5-coder:7b"])
     settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("ollama")
-    assert ok is True
-    assert "Ollama gecisi yapildi" in msg
-    assert "qwen2.5-coder:7b" in msg
-    assert settings.get("ai_provider_mode") == "ollama"
-    settings.set_value("ai_provider_mode", "otomatik")
+    assert ok is False
+    assert "desteklenmiyor" in msg
+    assert settings.get("ai_provider_mode") == "otomatik"
 
 
 def test_ai_status_switch_gemini_no_key(monkeypatch):
@@ -834,19 +926,18 @@ def test_ai_status_switch_gemini_no_key(monkeypatch):
     monkeypatch.setattr(app_config, "has_gemini_api_key", lambda: False)
     from desktop_control import env_loader
     monkeypatch.setattr(env_loader, "env_api_key", lambda: "")
-    settings.set_value("ai_provider_mode", "ollama")
+    settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("gemini")
     assert ok is False
     assert "anahtari kayitli degil" in msg
-    assert settings.get("ai_provider_mode") == "ollama"
-    settings.set_value("ai_provider_mode", "otomatik")
+    assert settings.get("ai_provider_mode") == "otomatik"
 
 
 def test_ai_status_switch_gemini_success(monkeypatch):
     from desktop_control import ai_status, settings
     import app_config
     monkeypatch.setattr(app_config, "has_gemini_api_key", lambda: True)
-    settings.set_value("ai_provider_mode", "ollama")
+    settings.set_value("ai_provider_mode", "otomatik")
     ok, msg = ai_status.switch("gemini")
     assert ok is True
     assert msg == "Gemini gecisi yapildi."
@@ -2532,29 +2623,22 @@ def test_ai_router_classify_intent_chat_default():
     assert r["note"] is None
 
 
-def test_ai_router_route_text_prefers_live_when_connected(monkeypatch):
+def test_ai_router_route_text_prefers_live_when_connected():
     from desktop_control import ai_router
 
-    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
     d = ai_router.route_text("selam", live_connected=True)
     assert d["provider"] == "gemini_live"
 
 
-def test_ai_router_route_text_falls_back_to_ollama(monkeypatch):
+def test_ai_router_route_text_no_auto_fallback_when_live_not_connected():
+    # Build -75: kullanici istegiyle otomatik Ollama yedegi kaldirildi -- ana beyin
+    # TEK basina Gemini'dir, Live bagli degilken provider=None doner.
     from desktop_control import ai_router
 
-    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
-    d = ai_router.route_text("selam", live_connected=False)
-    assert d["provider"] == "ollama"
-
-
-def test_ai_router_route_text_none_when_nothing_available(monkeypatch):
-    from desktop_control import ai_router
-
-    monkeypatch.setattr(ai_router, "_ollama_available", lambda: False)
     d = ai_router.route_text("selam", live_connected=False)
     assert d["provider"] is None
-    assert "kullanilamiyor" in d["reason"] or "degil" in d["reason"]
+    assert "Gemini" in d["reason"]
+    assert ai_router.decide_fallback_chain() == []
 
 
 def test_toolcontext_step_default_is_safe_noop():

@@ -188,7 +188,7 @@ def _recycle(p: Path) -> str:
         trash = p.parent / ".erhan_trash"
     trash.mkdir(parents=True, exist_ok=True)
     shutil.move(str(p), str(trash / p.name))
-    return f"SARI cop klasorune tasindi ({trash})"
+    return f"EROAI cop klasorune tasindi ({trash})"
 
 
 def delete_path(ctx: ToolContext, path: str) -> str:

@@ -170,10 +170,10 @@ def github_publish(ctx: ToolContext, path: str, repo_name: str = "", private: bo
     if not (root / ".git").exists():
         _run(["git", "init", "-b", "main"], root)
     if _run(["git", "config", "user.name"], root)[0] != 0 or not _run(["git", "config", "user.name"], root)[1]:
-        _run(["git", "config", "user.name", "SARI"], root)
+        _run(["git", "config", "user.name", "EROAI"], root)
         _run(["git", "config", "user.email", "sari@users.noreply.github.com"], root)
     _run(["git", "add", "-A"], root)
-    code, out = _run(["git", "commit", "-m", "SARI: proje yuklendi"], root)
+    code, out = _run(["git", "commit", "-m", "EROAI: proje yuklendi"], root)
     log.append(out.splitlines()[0] if out else "")
     if code != 0 and "nothing to commit" not in out.lower():
         return f"Hata: commit basarisiz:\n{out[-400:]}"

@@ -46,7 +46,7 @@ def _pollinations(prompt: str) -> tuple[bytes | None, str]:
     last = ""
     for attempt in range(2):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "SARI/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "EROAI/1.0"})
             with urllib.request.urlopen(req, timeout=100) as r:
                 data = r.read()
                 if data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG":
@@ -232,9 +232,9 @@ def _pdf_font() -> tuple[str, str]:
              ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")]
     for reg, bold in cands:
         if os.path.isfile(reg):
-            pdfmetrics.registerFont(TTFont("SARI", reg))
-            pdfmetrics.registerFont(TTFont("SARI-B", bold if os.path.isfile(bold) else reg))
-            return "SARI", "SARI-B"
+            pdfmetrics.registerFont(TTFont("EROAI", reg))
+            pdfmetrics.registerFont(TTFont("EROAI-B", bold if os.path.isfile(bold) else reg))
+            return "EROAI", "EROAI-B"
     return "Helvetica", "Helvetica-Bold"
 
 
@@ -286,7 +286,7 @@ def _pdf(path: Path, title: str, body: str, images: list[str]) -> None:
             story.append(Image(im, width=14 * cm, height=10 * cm, kind="proportional"))
         except Exception:  # noqa: BLE001
             pass
-    SimpleDocTemplate(str(path), pagesize=A4, leftMargin=2.3 * cm, rightMargin=2.3 * cm, topMargin=2 * cm, bottomMargin=2 * cm, title=title or "SARI").build(story)
+    SimpleDocTemplate(str(path), pagesize=A4, leftMargin=2.3 * cm, rightMargin=2.3 * cm, topMargin=2 * cm, bottomMargin=2 * cm, title=title or "EROAI").build(story)
 
 
 def _txt(path: Path, title: str, body: str, images: list[str]) -> None:
@@ -334,13 +334,13 @@ def make_document(ctx, fmt: str, title: str, body: str, name: str = "", images: 
     ui = getattr(ctx, "ui", None)
     if ui is not None and hasattr(ui, "write_log"):
         try:
-            ui.write_log("SARI: Belge oluşturuluyor…")
+            ui.write_log("EROAI: Belge oluşturuluyor…")
         except Exception:  # noqa: BLE001
             pass
     try:
         _DOC_WRITERS[fmt](f, title, body, imgs)
     except ImportError as e:
-        return ToolResult(f"Belge paketi yüklü değil ({e.name}). Güncellemeden sonra SARI'yı yeniden başlat; yine olmazsa pip ile python-docx / reportlab kurulmalı.")
+        return ToolResult(f"Belge paketi yüklü değil ({e.name}). Güncellemeden sonra EROAI'yı yeniden başlat; yine olmazsa pip ile python-docx / reportlab kurulmalı.")
     except Exception as e:  # noqa: BLE001
         return ToolResult(f"Belge oluşturulamadı: {type(e).__name__}: {str(e)[:160]}")
     _show(ctx, f, f"{(title or 'Belge')} hazır ({fmt.upper()}). İndir düğmesiyle kaydedebilirsin.")
@@ -357,7 +357,7 @@ def make_audio(ctx, text: str, name: str = "") -> ToolResult:
     ui0 = getattr(ctx, "ui", None)
     if ui0 is not None and hasattr(ui0, "write_log"):
         try:
-            ui0.write_log("SARI: Ses oluşturuluyor…")
+            ui0.write_log("EROAI: Ses oluşturuluyor…")
         except Exception:  # noqa: BLE001
             pass
 

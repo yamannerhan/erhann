@@ -1,8 +1,8 @@
-"""SARI tarayicisini guzel/hizli yapar: Chrome kurulumu, hazir eklentiler (reklam engelleme, YouTube HD), pencere kontrolu.
+"""EROAI tarayicisini guzel/hizli yapar: Chrome kurulumu, hazir eklentiler (reklam engelleme, YouTube HD), pencere kontrolu.
 
 * Reklam engelleme: uBlock Origin Lite — RESMI GitHub surumunden (uBlockOrigin/uBOL-home) indirilir.
-* YouTube HD + reklam atlama: SARI'nin kendi eklentisi (browser_ext/sari_boost) — projeyle gelir, internetten indirilmez.
-* Eklentiler SARI'nin KENDI tarayici profilinde yuklenir; kullanicinin normal Chrome/Edge'ine dokunulmaz.
+* YouTube HD + reklam atlama: EROAI'nin kendi eklentisi (browser_ext/sari_boost) — projeyle gelir, internetten indirilmez.
+* Eklentiler EROAI'nin KENDI tarayici profilinde yuklenir; kullanicinin normal Chrome/Edge'ine dokunulmaz.
 """
 from __future__ import annotations
 
@@ -103,12 +103,12 @@ def install_chrome(ctx) -> str:
         return "Chrome kurulumu yalnizca Windows'ta."
     safety.gate(getattr(ctx, "task_id", None), "browser_setup", {"kind": "install_chrome"},
                 safety.Risk(safety.CONFIRM, "program kurulumu (winget Google.Chrome)"),
-                "Google Chrome RESMI winget kaynagindan kurulacak; SARI tarayicisi Edge yerine Chrome ile calisacak.")
+                "Google Chrome RESMI winget kaynagindan kurulacak; EROAI tarayicisi Edge yerine Chrome ile calisacak.")
     r = subprocess.run(["winget", "install", "--id", "Google.Chrome", "-e", "--silent", "--accept-package-agreements",
                         "--accept-source-agreements"], capture_output=True, text=True, timeout=900,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), errors="replace")
     ok = bool(chrome_path())
-    return "Chrome kuruldu. SARI tarayicisi artik Chrome ile acilir." if ok else \
+    return "Chrome kuruldu. EROAI tarayicisi artik Chrome ile acilir." if ok else \
         f"Chrome kurulamadi (winget kod {r.returncode}): {(r.stdout or r.stderr)[-300:]}"
 
 
@@ -146,7 +146,7 @@ def status() -> str:
     b = bundled_boost()
     return "\n".join([
         f"Chrome: {chrome_path() or 'kurulu degil (Edge kullanilir)'}",
-        f"SARI Hizlandirici (YouTube HD + reklam atlama): {'hazir' if b else 'bulunamadi'}",
+        f"EROAI Hizlandirici (YouTube HD + reklam atlama): {'hazir' if b else 'bulunamadi'}",
         f"uBlock Origin Lite (reklam engelleme): {'kurulu' if (ubol_dir() / 'manifest.json').is_file() else 'indirilmedi'}",
     ])
 
@@ -162,7 +162,7 @@ def setup(ctx, kind: str) -> str:
         from . import eroai_browser
 
         eroai_browser.restart()
-        return msg + "\nSARI Hizlandirici hazir. Tarayici yeniden baslatilacak; eklentiler bir sonraki acilista yuklenir.\n" + status()
+        return msg + "\nEROAI Hizlandirici hazir. Tarayici yeniden baslatilacak; eklentiler bir sonraki acilista yuklenir.\n" + status()
     if kind == "all":
         return "\n".join([install_chrome(ctx), setup(ctx, "install_extensions")])
     if kind in ("use_chrome", "use_edge"):
@@ -173,7 +173,7 @@ def setup(ctx, kind: str) -> str:
         exe = eroai_browser.find_browser()
         ad = "Chrome" if choice == "chrome" else "Edge"
         if exe and (("msedge" in exe.lower()) == (choice == "edge")):
-            return f"SARI'nin kendi tarayicisi artik {ad} ile acilacak (Windows'un varsayilan tarayicisi DEGISMEDI). Bulunan: {exe}"
+            return f"EROAI'nin kendi tarayicisi artik {ad} ile acilacak (Windows'un varsayilan tarayicisi DEGISMEDI). Bulunan: {exe}"
         return (f"Tercih {ad} olarak kaydedildi ama bilgisayarda {ad} bulunamadi "
                 f"({'kurmak icin kind=install_chrome' if choice == 'chrome' else 'Microsoft Store uzerinden kurulabilir'}); "
                 f"bulununcaya kadar {'Edge' if choice == 'chrome' else 'Chrome'} kullanilmaya devam edilecek (varsa).")

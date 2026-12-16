@@ -1387,8 +1387,13 @@ def license_status(ui, d):
 
     s = license_tools.status()
     lat = updater._state.get("latest") or {}
+    fm = license_tools.free_mode()
+    # "serbest mod" acikken (yonetici panelinden) HICBIR kullanici icin zorunlu degildir --
+    # yerel license_enforced ayarindan BAGIMSIZ, uzaktan kontrol HER ZAMAN ustun gelir.
+    enforced = bool(settings.get("license_enforced")) and not fm.get("serbest")
     return {"ok": True, "valid": s["valid"], "text": s["text"], "plan": s.get("plan", ""), "tier": s.get("tier", ""),
-            "build": updater.current_build(), "enforced": bool(settings.get("license_enforced")),
+            "build": updater.current_build(), "enforced": enforced,
+            "whatsapp": fm.get("whatsapp") or "",
             "update": lat.get("build") if lat.get("newer") else ""}
 
 

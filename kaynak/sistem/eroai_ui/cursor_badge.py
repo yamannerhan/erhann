@@ -1,6 +1,6 @@
-"""Fare imlecine bagli kucuk altin 'S' rozeti.
+"""Fare imlecine bagli kucuk mavi 'E' rozeti.
 
-SARI acik oldukca imlecle birlikte gezer: kullanici SARI'nin fareyi gordugunu/kontrol
+EROAI acik oldukca imlecle birlikte gezer: kullanici EROAI'nin fareyi gordugunu/kontrol
 ettigini anlar. Rozet EKRAN GORUNTUSUNDE de gorunur; boylece model imlecin nerede
 oldugunu (rozetin sol-ust kosesi = imlec ucu) gorur, tiklama ve takip iyilesir.
 
@@ -21,7 +21,7 @@ SIZE = 30
 
 
 def should_show(state: str = "", task_running: bool = False, speaking: bool = False) -> bool:
-    """SARI acik oldukca rozet gorunur (ayar kapatmadiysa)."""
+    """EROAI acik oldukca rozet gorunur (ayar kapatmadiysa)."""
     return True
 
 
@@ -43,7 +43,7 @@ class CursorBadge:
     def start(self):
         if not IS_WIN or self._thread:
             return
-        self._thread = threading.Thread(target=self._run, daemon=True, name="sari-cursor-badge")
+        self._thread = threading.Thread(target=self._run, daemon=True, name="eroai-cursor-badge")
         self._thread.start()
 
     def set_active(self, on: bool):
@@ -68,7 +68,7 @@ class CursorBadge:
             import tkinter as tk
             from ctypes import wintypes
         except Exception as e:           # Tk yok
-            print("[SARI] Imlec rozeti kapali:", e)
+            print("[EROAI] Imlec rozeti kapali:", e)
             return
         try:
             u = ctypes.windll.user32
@@ -79,9 +79,9 @@ class CursorBadge:
             root.attributes("-transparentcolor", TRANSPARENT_KEY)
             cv = tk.Canvas(root, width=SIZE, height=SIZE, bg=TRANSPARENT_KEY, highlightthickness=0)
             cv.pack()
-            ring = cv.create_oval(1, 1, SIZE - 1, SIZE - 1, outline="#ffe27a", width=1)
-            body = cv.create_oval(4, 4, SIZE - 4, SIZE - 4, fill="#ffc21a", outline="#fff2b0", width=1)
-            cv.create_text(SIZE // 2, SIZE // 2, text="S", fill="#1a1204", font=("Segoe UI", 11, "bold"))
+            ring = cv.create_oval(1, 1, SIZE - 1, SIZE - 1, outline="#9fd2ff", width=1)
+            body = cv.create_oval(4, 4, SIZE - 4, SIZE - 4, fill="#4aa3ff", outline="#cfe8ff", width=1)
+            cv.create_text(SIZE // 2, SIZE // 2, text="E", fill="#051a33", font=("Segoe UI", 11, "bold"))
             root.geometry(f"{SIZE}x{SIZE}+-4000+-4000")      # ilk anda ekranin sol ustunde GORUNME
             root.withdraw()
             root.update_idletasks()
@@ -136,4 +136,4 @@ class CursorBadge:
             except Exception:
                 pass
         except Exception as e:
-            print("[SARI] Imlec rozeti calismadi:", e)
+            print("[EROAI] Imlec rozeti calismadi:", e)

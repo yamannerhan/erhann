@@ -19,7 +19,7 @@ def test_normalize_url():
 
 
 WINS = [
-    {"hwnd": 1, "title": "SARI v3.0 PRO", "process": "msedge.exe"},          # kendi penceremiz
+    {"hwnd": 1, "title": "EROAI v3.0 PRO", "process": "msedge.exe"},         # kendi penceremiz
     {"hwnd": 2, "title": "Not Defteri", "process": "notepad.exe"},
     {"hwnd": 3, "title": "Haber - Microsoft Edge", "process": "msedge.exe"},
     {"hwnd": 4, "title": "Gmail - Google Chrome", "process": "chrome.exe"},

@@ -49,7 +49,7 @@ def _guard(ctx: ToolContext, tool: str, desc: str) -> None:
     reason = risky_click_reason(desc)
     if reason:
         safety.gate(ctx.task_id, tool, {"hedef": desc[:120]}, safety.Risk(safety.CONFIRM, reason),
-                    f"SARI su ogeye tiklamak istiyor: '{desc[:120]}'")
+                    f"EROAI su ogeye tiklamak istiyor: '{desc[:120]}'")
 
 
 def _not_found(desc: str, img=None) -> ToolResult:
@@ -270,7 +270,7 @@ def _youtube_volume(ctx: ToolContext, mode: str, val: int) -> ToolResult:
 
 
 def _own_browser_media(action: str) -> str | None:
-    """SARI tarayicisi acik ve sayfada video varsa, ekrana bakmadan dogrudan <video> uzerinden yap."""
+    """EROAI tarayicisi acik ve sayfada video varsa, ekrana bakmadan dogrudan <video> uzerinden yap."""
     try:
         from . import eroai_browser
 
@@ -280,7 +280,7 @@ def _own_browser_media(action: str) -> str | None:
         if not b or not eroai_browser.parse_media(action):
             return None
         r = b.media(action)
-        return None if r.startswith("Hata") else "[SARI tarayicisi] " + r
+        return None if r.startswith("Hata") else "[EROAI tarayicisi] " + r
     except Exception:
         return None
 
@@ -385,7 +385,7 @@ def file_dialog_fill(ctx: ToolContext, path: str, save: bool = False) -> ToolRes
         return ToolResult("On planda bir dosya secme/kaydetme penceresi yok. Once sitedeki 'Yukle/Dosya sec' dugmesine tikla, "
                           "pencere acilinca tekrar cagir.")
     safety.gate(ctx.task_id, "file_dialog_fill", {"path": p}, safety.Risk(safety.CONFIRM, "dosya yukleme"),
-                f"SARI su dosyayi sececek: {p}")
+                f"EROAI su dosyayi sececek: {p}")
     previous = ""
     try:
         previous = gui.get_clipboard()

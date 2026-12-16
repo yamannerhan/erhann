@@ -1,4 +1,4 @@
-/* SARI v3.0 PRO — arayüz çekirdeği */
+/* EROAI v3.0 PRO — arayüz çekirdeği */
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -141,7 +141,7 @@ function addMsg(who, text, ts, img, file, state, pct){
     return;
   }
   const kind = who === 'u' ? 'u' : who === 'err' ? 'err s' : who === 'sys' ? 'sys s' : 's';
-  const name = who === 'u' ? 'Sen' : (who === 'sys' ? 'SARI · sistem' : 'SARI');
+  const name = who === 'u' ? 'Sen' : (who === 'sys' ? 'EROAI · sistem' : 'EROAI');
   const av = who === 'u' ? `<div class="av u">${icon('user')}</div>` : `<div class="av s"><img src="assets/logo.svg" alt=""></div>`;
   const el = document.createElement('div'); el.className = 'msg ' + kind;
   el.dataset.raw = String(text || '');
@@ -223,11 +223,11 @@ window.openChatsModal = openChatsModal;
    Eski API/OAuth tabanlı "ana beyin" ChatGPT'den AYRI bir motor. Build -66..-70'te
    Playwright/tarayıcı tabanlı iki yöntem (izole profil, kendi Chrome'um) vardı; gerçek
    kullanımda tekrar eden hatalar (bağlantı kopması, zaman aşımı, bot tespiti) nedeniyle
-   Build -72'de TAMAMEN kaldırıldı — artık SARI, kurulu ChatGPT masaüstü uygulamasını
+   Build -72'de TAMAMEN kaldırıldı — artık EROAI, kurulu ChatGPT masaüstü uygulamasını
    fare/klavye ile kullanıyor (tarayıcı otomasyonu yok, mod seçimi yok).
    Mesajlar burada ayrı bir liste olarak GÖSTERİLMEZ: chatgpt_web_send_bg zaten
    write_log üzerinden normal sohbet balonlarına yazıyor (Build -64 düzeltmesi
-   sayesinde "Siz (ChatGPT - tarayıcı): ..." ve "SARI (ChatGPT - tarayıcı): ..."
+   sayesinde "Siz (ChatGPT - tarayıcı): ..." ve "EROAI (ChatGPT - tarayıcı): ..."
    etiketleri normal balon olarak görünüyor) — bu modal sadece bağlantı durumu,
    "Giriş Yap" düğmesi ve bir gönderme kutusu sunar. */
 async function openChatGptWebModal(){
@@ -240,7 +240,7 @@ async function openChatGptWebModal(){
     title: 'ChatGPT (masaüstü uygulaması)', icon: 'chat',
     html: `
       ${statusHtml}
-      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">SARI tarayıcı otomasyonu KULLANMAZ — bilgisayarınızda kurulu ChatGPT masaüstü uygulamasını açıp kendi klavye/farenizle kullandığınız gibi kullanır (uygulamanın kurulu ve giriş yapılmış olması gerekir; cevabı okuma, uygulamanın erişilebilirlik desteğine bağlıdır, garanti edilemez).</div>
+      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">EROAI tarayıcı otomasyonu KULLANMAZ — bilgisayarınızda kurulu ChatGPT masaüstü uygulamasını açıp kendi klavye/farenizle kullandığınız gibi kullanır (uygulamanın kurulu ve giriş yapılmış olması gerekir; cevabı okuma, uygulamanın erişilebilirlik desteğine bağlıdır, garanti edilemez).</div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn" id="cgwConnect" style="flex:1">Giriş Yap / Yeniden Bağlan</button>
         <button class="btn" id="cgwClose">Kapat</button>
@@ -325,7 +325,7 @@ async function loadTasks(){
   const r = await api('tasks', {}); const el = $('#taskList'); const rows = (r && r.items) || [];
   const bg = (r && r.background) || [];
   const up = r && r.update;
-  const upHtml = (up && (up.busy || up.newer_available)) ? `<div class="hrow"><span class="st ${up.busy ? 'running' : ''}">${up.busy ? 'GÜNCELLENİYOR' : 'GÜNCELLEME VAR'}</span><div>${up.busy ? 'SARI güncelleniyor…' : ('Yeni sürüm: ' + esc(up.latest_build))}</div></div>` : '';
+  const upHtml = (up && (up.busy || up.newer_available)) ? `<div class="hrow"><span class="st ${up.busy ? 'running' : ''}">${up.busy ? 'GÜNCELLENİYOR' : 'GÜNCELLEME VAR'}</span><div>${up.busy ? 'EROAI güncelleniyor…' : ('Yeni sürüm: ' + esc(up.latest_build))}</div></div>` : '';
   const cur = r && r.current ? `<div class="hrow"><span class="st running">ÇALIŞIYOR</span><div>${esc(r.current)}</div></div>` : '';
   const bgHtml = bg.length ? `<div class="empty" style="text-align:left;padding:4px 0 2px">Arka plan süreçleri:</div>` +
     bg.map(x => `<div class="hrow"><span class="st ${BGST[x.status] || ''}">${BGLB[x.status] || esc(x.status)}</span><div>pid ${x.pid}<small>${esc(x.command)}</small></div></div>`).join('') : '';
@@ -375,8 +375,8 @@ function paintState(){
 $('#spFull').onclick = async () => { const on = !(S.settings.full_control); const r = await api('setting', {key:'full_control', value:on}); applySettings(r.settings); toast(on ? 'Tam Kontrol AÇIK — güvenlik, şifre/ödeme, silme ve kapatma yine sorulur.' : 'Tam Kontrol KAPALI — onay gerektiren her işlem sorulacak.'); };
 async function toggleMic(){ const r = await api('setting', {key:'voice_mode', value:S.muted}); applySettings(r.settings); if (r && r.muted !== undefined){ S.muted = r.muted; paintState(); } }
 $('#spVoice').onclick = toggleMic; $('#btnMic').onclick = toggleMic; $('#btnMic2').onclick = toggleMic;
-$('#btnKbd').onclick = async () => { const r = await api('setting', {key:'keyboard', value:S.settings.keyboard === false}); applySettings(r.settings); toast(S.settings.keyboard === false ? 'Klavye kontrolü KAPALI: SARI tuş basamaz/yazamaz.' : 'Klavye kontrolü AÇIK.'); };
-$('#btnMouse').onclick = async () => { const r = await api('setting', {key:'mouse', value:S.settings.mouse === false}); applySettings(r.settings); toast(S.settings.mouse === false ? 'Fare kontrolü KAPALI: SARI tıklayamaz/sürükleyemez.' : 'Fare kontrolü AÇIK.'); };
+$('#btnKbd').onclick = async () => { const r = await api('setting', {key:'keyboard', value:S.settings.keyboard === false}); applySettings(r.settings); toast(S.settings.keyboard === false ? 'Klavye kontrolü KAPALI: EROAI tuş basamaz/yazamaz.' : 'Klavye kontrolü AÇIK.'); };
+$('#btnMouse').onclick = async () => { const r = await api('setting', {key:'mouse', value:S.settings.mouse === false}); applySettings(r.settings); toast(S.settings.mouse === false ? 'Fare kontrolü KAPALI: EROAI tıklayamaz/sürükleyemez.' : 'Fare kontrolü AÇIK.'); };
 $('#spAuto').onclick = () => setView(S.taskRunning ? 'control' : 'auto');
 $('#spApi').onclick = () => setView('settings');
 const ACCENTS = {altin:['#ffc21a','#ffd84d','#ff9f0a','#a9780f'], sari:['#ffc21a','#ffd84d','#ff9f0a','#a9780f'], mavi:['#3aa0ff','#6cc0ff','#1f7ae0','#16508f'], yesil:['#37e06a','#7dff9f','#1fb04a','#176f33'], kirmizi:['#ff4d4d','#ff7a7a','#d63030','#8f1f1f'], mor:['#a66bff','#c49bff','#7b3fe0','#4f2a91'], turuncu:['#ff8a1f','#ffae5c','#e06a00','#8f4400'], pembe:['#ff5fa8','#ff8fc2','#e03587','#8f2255'], turkuaz:['#1fd1c4','#6ff0e6','#10a89d','#0b6b64'], beyaz:['#e8e8e8','#ffffff','#bdbdbd','#7a7a7a']};
@@ -416,7 +416,7 @@ function applyLook(theme, accent){
 function applyAccent(a){ applyLook((S.settings && S.settings.theme) || '', a); }
 const HIDEABLE = {
   sistem:['Sistem durumu kartı','#sysbox'], saat:['Saat ve tarih','#clockbox .cdate,#clockbox .ctime'], hava:['Hava durumu','#clockbox .cdiv,#clockbox .cw'],
-  avatar:['Merkez avatar ve halkalar','#waveCv,#ringCv,#robot'], baslik:['SARI yazısı ve alt başlık','#wordmark,#center .subtitle,#center .designer'],
+  avatar:['Merkez avatar ve halkalar','#waveCv,#ringCv,#robot'], baslik:['EROAI yazısı ve alt başlık','#wordmark,#center .subtitle,#center .designer'],
   mikrofon:['Mikrofon çubuğu','#btnKbd,#micL,#btnMic,#micR,#btnMouse,#stateTxt'], hizli:['Hızlı eylem kartları','#cards'], sohbet:['Sohbet paneli','#chat'],
   yan:['Sol menü','#sidebar'], profil:['Profil kartı','#sidebar .profile'], sekmeler:['Üst sekmeler','#topnav'], marka:['Sol üst logo','#topbar .brand'],
   cevrimici:['Çevrimiçi göstergesi','#onlinePill'], durum:['Alt durum çubuğu','#statusbar'], fps:['FPS ve ping','#statusbar .fps']
@@ -455,12 +455,12 @@ $$('[data-nav]').forEach(el => el.addEventListener('click', () => setView(el.dat
 /* ── Kapat ── */
 const exitBtn = document.getElementById('btnExit');
 if (exitBtn) exitBtn.onclick = async () => {
-  if (!await window.confirmBox('SARI kapatılsın mı?', 'Program tamamen kapanacak; tekrar başlatmak için kısayoldan açman gerekir.')) return;
-  toast('SARI kapatılıyor…', false);
+  if (!await window.confirmBox('EROAI kapatılsın mı?', 'Program tamamen kapanacak; tekrar başlatmak için kısayoldan açman gerekir.')) return;
+  toast('EROAI kapatılıyor…', false);
   await api('win', {action: 'close'});
 };
 
-/* ── Acilis animasyonu (karsilama SARI'nin sesinden, baglanti kurulunca gelir) ── */
+/* ── Acilis animasyonu (karsilama EROAI'nin sesinden, baglanti kurulunca gelir) ── */
 (function splash(){
   const el = document.getElementById('splash'); if (!el) return;
   setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 650); }, 1400);
@@ -480,7 +480,7 @@ const QUICK = {
   async game(){
     const apps = ((await api('apps', {})).items || []).slice(0, 6);
     const extra = `<div class="lst"><button data-app="Steam">Steam</button><button data-app="Epic Games Launcher">Epic Games Launcher</button>${apps.map(a => `<button data-app="${esc(a.name)}">${esc(a.name)}</button>`).join('')}</div>`;
-    const name = await askText('Oyun Başlat', {icon:'game', label:'Oyunun adı. SARI Başlat menüsünde/Steam/Epic’te arayıp açar.', placeholder:'Örn: Counter-Strike 2', extra, ok:'Başlat'});
+    const name = await askText('Oyun Başlat', {icon:'game', label:'Oyunun adı. EROAI Başlat menüsünde/Steam/Epic’te arayıp açar.', placeholder:'Örn: Counter-Strike 2', extra, ok:'Başlat'});
     if (!name) return; sendText(`Şu oyunu başlat: ${name}. Önce Başlat menüsünde, sonra Steam/Epic’te ara ve aç.`);
   },
   async find(){
@@ -568,7 +568,7 @@ function handle(t, d){
     if (!S.settings.onboarded && !d.need_key && !DEMO) setTimeout(() => { if (!S.settings.onboarded && window.startOnboarding) window.startOnboarding(); }, 1500);
     else if (!S.settings.perms_asked && !d.need_key && !DEMO) setTimeout(async () => {
       if (S.settings.perms_asked) return;
-      const ok = await window.confirmBox('SARI izin istiyor', 'Hava durumunu bulunduğun şehre göre göstermek için yalnızca KONUM izni isterim. Windows’un Konum sayfası açılır: “Konum hizmetleri” ve “Masaüstü uygulamalarının konumuna erişmesine izin ver” anahtarlarını AÇ yapman yeterli. İstemezsen şehir IP’den tahmin edilir.', 'Konum iznini iste');
+      const ok = await window.confirmBox('EROAI izin istiyor', 'Hava durumunu bulunduğun şehre göre göstermek için yalnızca KONUM izni isterim. Windows’un Konum sayfası açılır: “Konum hizmetleri” ve “Masaüstü uygulamalarının konumuna erişmesine izin ver” anahtarlarını AÇ yapman yeterli. İstemezsen şehir IP’den tahmin edilir.', 'Konum iznini iste');
       await api('setting', {key:'perms_asked', value:true});
       if (ok){ const x = await api('permission_request', {kind:'location'}); toast(x.message || x.error, !x.ok); }
     }, 2500);
@@ -591,12 +591,12 @@ function handle(t, d){
 }
 async function answerDialog(d, kind){
   let v;
-  if (kind === 'confirm') v = await confirmBox(d.title || 'SARI — Onay gerekiyor', d.message, 'Evet, izin ver');
-  else { v = await askText('SARI soruyor', {label:d.question, placeholder:'Yanıtın...', ok:'Gönder'}); v = v == null ? '' : v; }
+  if (kind === 'confirm') v = await confirmBox(d.title || 'EROAI — Onay gerekiyor', d.message, 'Evet, izin ver');
+  else { v = await askText('EROAI soruyor', {label:d.question, placeholder:'Yanıtın...', ok:'Gönder'}); v = v == null ? '' : v; }
   api('answer', {id:d.id, value:v});
 }
 async function apiKeyDialog(){
-  const k = await askText('Gemini API anahtarı', {icon:'lock', label:'SARI’nın sesli ve akıllı çalışması için Gemini API anahtarı gerekir. Anahtar yalnızca bu bilgisayardaki config klasöründe saklanır.', placeholder:'AIza...', ok:'Kaydet'});
+  const k = await askText('Gemini API anahtarı', {icon:'lock', label:'EROAI’nın sesli ve akıllı çalışması için Gemini API anahtarı gerekir. Anahtar yalnızca bu bilgisayardaki config klasöründe saklanır.', placeholder:'AIza...', ok:'Kaydet'});
   if (!k) return; const r = await api('apikey', {key:k}); toast(r.message || r.error, !r.ok);
 }
 window.apiKeyDialog = apiKeyDialog;
@@ -743,12 +743,12 @@ if (DEMO){
   S.apiOk = true; S.settings = {full_control:true, keyboard:true, mouse:true};
   onStats({cpu:12, ram:28, disk:67, gpu:18, net_dn:46.9, net_up:34.7, ping:18, online:true});
   onWeather({city:'İzmir', desc:'Hafif Yağmurlu', temp:4});
-  addMsg('u', 'SARI, bilgisayarı tam kontrol moduna al.', '10:09');
+  addMsg('u', 'EROAI, bilgisayarı tam kontrol moduna al.', '10:09');
   addMsg('s', 'Tam kontrol modu aktif edildi.\n[x] Klavye ve mouse kontrolü: Aktif\n[x] Program yönetimi: Aktif\n[x] Sistem komutları: Aktif\n[x] Otomasyon: Hazır', '10:09');
   addMsg('u', 'Chrome’u aç ve YouTube’u başlat.', '10:10');
   addMsg('s', '[x] Chrome açıldı.\n[x] YouTube yüklendi.', '10:10');
   paintState();
 }
 
-/* Arayüz hatası: SARI kendi arayüzünü düzenlediyse hatalı değişiklik otomatik geri alınır */
+/* Arayüz hatası: EROAI kendi arayüzünü düzenlediyse hatalı değişiklik otomatik geri alınır */
 window.addEventListener('error', e => { try { api('ui_error', {msg: String(e.message || e.error || 'hata')}).then(r => { if (r && r.reverted) location.reload(); }); } catch(_){} });

@@ -95,7 +95,7 @@ def _watch_progress_log(ctx, log_path: str, timeout: float = 1800.0) -> None:
                     ui = getattr(ctx, "ui", None)
                     if ui:
                         try:
-                            ui.write_log(f"SARI: {msg}")
+                            ui.write_log(f"EROAI: {msg}")
                         except Exception:
                             pass
                     return

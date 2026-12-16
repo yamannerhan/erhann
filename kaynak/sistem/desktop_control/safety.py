@@ -265,7 +265,7 @@ def gate(task_id, tool: str, args: dict, risk: Risk, detail: str) -> bool:
         store.log_audit(task_id, tool, args, f"OTOMATIK ONAY (Tam Kontrol): {risk.reason}", CONFIRM, True)
         return True
     if risk.level == CONFIRM:
-        ok = confirm("SARI — Onay gerekiyor", f"{detail}\n\nRisk: {risk.reason}\n\nİzin veriyor musun?")
+        ok = confirm("EROAI — Onay gerekiyor", f"{detail}\n\nRisk: {risk.reason}\n\nİzin veriyor musun?")
         store.log_audit(task_id, tool, args, f"ONAY {'VERILDI' if ok else 'REDDEDILDI'}: {risk.reason}",
                         CONFIRM, ok)
         if not ok:

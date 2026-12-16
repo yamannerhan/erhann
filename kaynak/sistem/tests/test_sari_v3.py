@@ -181,7 +181,7 @@ def test_ui_has_no_emoji_no_alp_no_jarvis():
 
 def test_ui_matches_reference_labels():
     t = _web_text()
-    for s in ["SARI", "v3.0 PRO", "Kişisel Yapay Zekâ Asistanı", "Tasarım: ", "ERHAN YAMAN", "Yönetici (Trusted)",
+    for s in ["EROAI", "v3.0 PRO", "Kişisel Yapay Zekâ Asistanı", "Tasarım: ", "ERHAN YAMAN", "Yönetici (Trusted)",
               "Ana Ekran", "Bilgisayar Kontrolü", "Otomasyon", "Uygulamalar", "Dosya Yönetimi", "Ayarlar",
               "Kontrol Merkezi", "Sohbet / Yapay Zekâ", "Sesli Asistan", "Sistem İzleme", "Program Yönetimi",
               "Otomasyon Senaryoları", "İnternet &amp; Ağ", "Güvenlik", "Eklentiler / Modüller", "Hakkında",
@@ -291,7 +291,7 @@ def test_files_api_and_find(ui, tmp_path):
 
 def test_write_log_parsing_and_history(ui):
     ui.write_log("Siz: merhaba")
-    ui.write_log("SARI: selam")
+    ui.write_log("EROAI: selam")
     ui.write_log("ERR: patladi")
     ui.write_log("SYS: bilgi")
     assert [m["who"] for m in ui._chat] == ["u", "s", "err", "sys"]

@@ -4,7 +4,7 @@ Sinirlar (acik soyleyelim):
  * Captcha, bekleme suresi, "premium hesap gerekli" gibi site korumalari ASILMAZ; gerekirse kullaniciya sorulur (ask_user).
  * Mega/Turbobit/Rapidgator gibi siteler tarayici akisiyla indirilir (download_browser).
  * Korsan/kirik (crack, keygen) yazilim ARANMAZ ve indirilmez; yasal kaynaklar (resmi site, winget, ucretsiz alternatif) onerilir.
- * Calistirilabilir dosyalar indirilince Defender ile taranir; SARI onlari kendiliginden CALISTIRMAZ.
+ * Calistirilabilir dosyalar indirilince Defender ile taranir; EROAI onlari kendiliginden CALISTIRMAZ.
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def download(ctx, url: str, dest: str = "", filename: str = "") -> str:
     if folder.suffix and not folder.is_dir() and "." in folder.name[-6:]:        # dest dosya yolu verildiyse
         filename, folder = filename or folder.name, folder.parent
     folder.mkdir(parents=True, exist_ok=True)
-    headers = {"User-Agent": "Mozilla/5.0 SARI"}
+    headers = {"User-Agent": "Mozilla/5.0 EROAI"}
     with requests.get(real, stream=True, timeout=(15, 60), headers=headers, allow_redirects=True) as r:
         if r.status_code >= 400:
             return f"Hata: sunucu {r.status_code} dondurdu (baglanti gecersiz/izinsiz olabilir)."
@@ -160,7 +160,7 @@ def browser_prepare(folder: str = "") -> str:
 
     b = eroai_browser.get()
     if b is None:
-        return "SARI tarayicisi kullanilamiyor."
+        return "EROAI tarayicisi kullanilamiyor."
     d = Path(folder).expanduser() if folder else default_dir()
     d.mkdir(parents=True, exist_ok=True)
 
@@ -169,7 +169,7 @@ def browser_prepare(folder: str = "") -> str:
         s.send("Browser.setDownloadBehavior", {"behavior": "allow", "downloadPath": str(d), "eventsEnabled": False})
         return str(d)
     p = b.run(f)
-    return f"SARI tarayicisi indirmeleri su klasore kaydedecek: {p}. Simdi sayfayi ac ve indir dugmesine bas; sonra download_browser kind=wait."
+    return f"EROAI tarayicisi indirmeleri su klasore kaydedecek: {p}. Simdi sayfayi ac ve indir dugmesine bas; sonra download_browser kind=wait."
 
 
 def browser_wait(folder: str = "", timeout: int = 300) -> str:

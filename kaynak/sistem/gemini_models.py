@@ -96,6 +96,20 @@ def is_model_missing(exc: Exception) -> bool:
             or ("permission_denied" in msg and "model" in msg))
 
 
+def is_billing_required(exc: Exception) -> bool:
+    """Google'in projeye ozel 'bu Google Cloud projesi icin Gemini Live ucretsiz katman acik
+    degil, faturalandirma gerekiyor' hatasi mi? Bu, model adiyla/seciliyle ILGILI DEGIL — proje
+    seviyesinde bir kisitlama; baska bir Live modeli denemek bunu COZMEZ (hepsi ayni projeye
+    bagli). is_model_missing()'den AYRI tutulur ki cagiran taraf bos yere model degistirip
+    durmak yerine kullaniciya DOGRU/durust mesaji gosterebilsin (faturalandirmayi actirmasi ya
+    da ucretsiz katimi destekleyen baska bir API anahtari/proje kullanmasi gerektigini)."""
+    msg = str(exc).lower()
+    return (("free tier" in msg and "not available" in msg)
+            or ("set up billing" in msg)
+            or ("please set up billing" in msg)
+            or ("billing" in msg and "upgrade" in msg))
+
+
 def find_live_model(client, current: str = "") -> str:
     """Sesli (Live) oturum icin erisilebilen bir modeli bulur (model emekli olduysa ya da hic
     hedef alinmadiysa). Google Live API'de model adlandirmasi zamanla degisiyor (ornegin

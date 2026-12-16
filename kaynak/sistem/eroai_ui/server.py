@@ -581,7 +581,7 @@ class EroaiUI:
             self.bus.publish("log", entry)
             return
         who, body = "sys", t
-        for pre, w in (("siz:", "u"), ("you:", "u"), ("sari:", "s"), ("jarvis:", "s"), ("ai:", "s"), ("sys:", "sys"), ("err:", "err")):
+        for pre, w in (("siz:", "u"), ("you:", "u"), ("eroai:", "s"), ("sari:", "s"), ("jarvis:", "s"), ("ai:", "s"), ("sys:", "sys"), ("err:", "err")):
             if low.startswith(pre):
                 who, body = w, t[len(pre):].strip()
                 break

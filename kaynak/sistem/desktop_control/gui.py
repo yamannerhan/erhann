@@ -76,7 +76,7 @@ def _native() -> bool:
 def _native_fail(e: Exception) -> None:
     global _native_ok
     _native_ok = False
-    print(f"[SARI] Yerel girdi kapandi, pyautogui'ye donuldu: {e}")
+    print(f"[EROAI] Yerel girdi kapandi, pyautogui'ye donuldu: {e}")
 
 
 _cap_rect: tuple[int, int, int, int] | None = None     # son ekran goruntusunun gercek konumu (sol, ust, genislik, yukseklik)
@@ -135,7 +135,7 @@ def pick_capture_rect() -> tuple[int, int, int, int]:
 
         hw = win32gui.GetForegroundWindow()
         title = win32gui.GetWindowText(hw) or ""
-        if hw and title.strip() and "SARI" not in title.upper():
+        if hw and title.strip() and "EROAI" not in title.upper():
             l, t, r, b = win32gui.GetWindowRect(hw)
             return _point_monitor((l + r) // 2, (t + b) // 2, mons)
     except Exception:
@@ -568,7 +568,7 @@ def _self_is_admin() -> bool:
 
 
 def hwnd_is_elevated(hwnd: int) -> bool:
-    """Pencerenin sureci yonetici yetkisiyle mi calisiyor? (Yetkisiz SARI bu pencereye tiklayamaz/yazamaz — UIPI.)"""
+    """Pencerenin sureci yonetici yetkisiyle mi calisiyor? (Yetkisiz EROAI bu pencereye tiklayamaz/yazamaz — UIPI.)"""
     if not IS_WIN:
         return False
     try:
@@ -647,7 +647,7 @@ def windows_overview(limit: int = 25) -> str:
             if hung:
                 flags.append("YANIT VERMIYOR")
             if not self_admin and hwnd_is_elevated(w["hwnd"]):
-                flags.append("YONETICI YETKISINDE: SARI normal calisiyor, tik/yazi ENGELLENIR → SARI'yi yonetici olarak yeniden baslat")
+                flags.append("YONETICI YETKISINDE: EROAI normal calisiyor, tik/yazi ENGELLENIR → EROAI'yi yonetici olarak yeniden baslat")
             alert = _is_alert(w["title"], cls)
             if alert and not w["minimized"]:
                 flags.append("UYARI/HATA/ONAY PENCERESI")

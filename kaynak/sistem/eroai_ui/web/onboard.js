@@ -1,4 +1,4 @@
-/* SARI — ilk açılış öğreticisi (sesli, "Atla" düğmeli) + Hesaplar ve Profil kartı */
+/* EROAI — ilk açılış öğreticisi (sesli, "Atla" düğmeli) + Hesaplar ve Profil kartı */
 (() => {
   const $ = (s, r) => (r || document).querySelector(s);
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,25 +17,25 @@
   }
 
   const FEATURES = [
-    ['Sesle konuş', 'Mikrofona “SARI, Chrome’u aç” de; bilgisayarı gerçekten kullanırım.'],
+    ['Sesle konuş', 'Mikrofona “EROAI, Chrome’u aç” de; bilgisayarı gerçekten kullanırım.'],
     ['Gmail', 'Gelen kutusu, spam ve çöp kutusuna bakar, mail yazar, doğrulama kodlarını bulurum.'],
     ['Zamanlı işler', '“Saat 15:00’te şu gruba şu mesajı at”, “yeni mail gelince haber ver”.'],
     ['10 iş birden', 'Aynı anda 10 işi yürütürüm; arayüz rengi işin türüne göre değişir.'],
-    ['WhatsApp, Drive, GitHub', 'SARI tarayıcısından hesaplarına girip işlem yaparım (ilk girişi sen yaparsın).'],
+    ['WhatsApp, Drive, GitHub', 'EROAI tarayıcısından hesaplarına girip işlem yaparım (ilk girişi sen yaparsın).'],
     ['Tema ve gizleme', '“neon temasına geç”, “sohbeti gizle” dersen arayüz anında değişir.'],
     ['Güvenlik', 'Silme, şifre ve ödeme her zaman sorulur. Ctrl+Alt+F12 her şeyi anında durdurur.'],
   ];
 
   const steps = [
-    { id: 'hos', title: 'Hoş geldin patron!', say: 'Hoş geldin patron! Ben SARI, kişisel yapay zekâ asistanın. Beni Erhan Yaman tasarladı. Hazırım! Seni tanıyayım, sana göre çalışayım.',
-      html: () => `<p>Ben <b>SARI</b>. Bilgisayarını senin yerine kullanabilen sesli asistanın.</p><p class="note">Tasarımcı: ERHAN YAMAN</p><p>Birkaç kısa adımda seni tanıyıp hesaplarını bağlayacağım. İstediğin adımı <b>Atla</b> ile geçebilirsin.</p>` },
+    { id: 'hos', title: 'Hoş geldin patron!', say: 'Hoş geldin patron! Ben EROAI, kişisel yapay zekâ asistanın. Beni Erhan Yaman tasarladı. Hazırım! Seni tanıyayım, sana göre çalışayım.',
+      html: () => `<p>Ben <b>EROAI</b>. Bilgisayarını senin yerine kullanabilen sesli asistanın.</p><p class="note">Tasarımcı: ERHAN YAMAN</p><p>Birkaç kısa adımda seni tanıyıp hesaplarını bağlayacağım. İstediğin adımı <b>Atla</b> ile geçebilirsin.</p>` },
     { id: 'profil', title: 'Seni tanıyayım', say: 'Önce seni tanıyayım. Adın ne, soyadın ne, kaç yaşındasın? Bu bilgisayar kimin?',
       html: p => `<div class="ob-grid">
         <label>Adın<input class="inp" id="obAd" value="${E(p.ad)}" autocomplete="off"></label>
         <label>Soyadın<input class="inp" id="obSoyad" value="${E(p.soyad)}" autocomplete="off"></label>
         <label>Yaşın<input class="inp" id="obYas" inputmode="numeric" maxlength="3" value="${E(p.yas)}" autocomplete="off"></label>
         <label>Sana nasıl hitap edeyim?<input class="inp" id="obHitap" placeholder="patron, Erhan Bey ..." value="${E(p.hitap)}" autocomplete="off"></label>
-      </div><div class="note">Bu bilgiler yalnızca bu bilgisayarda saklanır; SARI sana adınla/hitabınla seslenmek için kullanır.</div>`,
+      </div><div class="note">Bu bilgiler yalnızca bu bilgisayarda saklanır; EROAI sana adınla/hitabınla seslenmek için kullanır.</div>`,
       save: async root => { const v = id => ($(id, root).value || '').trim(); const r = await api('profile_set', {profile: {ad: v('#obAd'), soyad: v('#obSoyad'), yas: v('#obYas'), hitap: v('#obHitap')}}); if (!r.ok){ toast(r.error, true); return false; } return true; } },
     { id: 'gmail', title: 'Gmail bağla', say: 'İstersen Gmail hesabını bağlayayım. Böylece gelen kutunu, spam kutunu kontrol eder, mail gönderir ve doğrulama kodlarını kendim bulurum. Google uygulama şifresi kullanıyoruz, normal şifren gerekmiyor.',
       html: () => `<div class="note" style="margin-bottom:8px">1) Google hesabında <b>2 adımlı doğrulamayı</b> aç. 2) <b>myaccount.google.com/apppasswords</b> adresinden bir “Uygulama şifresi” üret (16 harf). 3) Aşağıya yaz. Şifren Windows tarafından şifrelenip saklanır, sohbete gitmez.</div>
@@ -122,11 +122,20 @@
     el.style.display = items.length ? 'flex' : 'none';
   });
 
+  // Lisanssizken WhatsApp'tan iletişim düğmesi (yönetici panelinden girilen numaraya gider;
+  // numara yoksa (panel ayarlanmamışsa) düğme hiç gösterilmez — olmayan bir numarayla "yanlış
+  // numara" izlenimi verilmesin diye).
+  function waBtnHtml(wa){
+    if (!wa) return '';
+    const msg = encodeURIComponent('Merhaba, EROAI için lisans anahtarı almak istiyorum.');
+    return '<a class="btn gold" style="display:inline-block;margin-top:8px;text-decoration:none" target="_blank" href="https://wa.me/' + encodeURIComponent(wa) + '?text=' + msg + '">WhatsApp’tan anahtar iste</a>';
+  }
+
   // Lisans yoksa açılışta seri anahtar sor (Ayarlar > Lisans ve güncelleme'den de girilebilir)
   async function licenseAsk(){
     try {
       const r = await api('license_status', {}); if (!r || r.valid || !r.enforced) return;
-      const v = await modal({title: 'Seri anahtar', html: '<p>SARI’yı kullanmak için seri anahtarını yapıştır.</p><textarea class="inp" id="lcKey" rows="4" style="width:100%" placeholder="SARI-XXXXX-XXXXX-..."></textarea><div class="note" id="lcMsg">' + E(r.text) + '</div>',
+      const v = await modal({title: 'Seri anahtar', html: '<p>EROAI’yı kullanmak için seri anahtarını yapıştır.</p><textarea class="inp" id="lcKey" rows="4" style="width:100%" placeholder="EROAI-XXXXX-XXXXX-..."></textarea><div class="note" id="lcMsg">' + E(r.text) + '</div>' + waBtnHtml(r.whatsapp),
         buttons: [{label: 'Sonra', value: null}, {label: 'Etkinleştir', primary: true, value: root => root.querySelector('#lcKey').value}]});
       if (!v) return;
       const x = await api('license_set', {key: v}); toast(x.message || x.error, !x.ok);
@@ -169,13 +178,18 @@
     c.querySelector('#licTier').innerHTML = LIC.valid ? '<span class="tag ok" style="color:' + col + '">' + E(LIC.tier || 'Lisanslı') + '</span> ' + E(LIC.text || '') : '<span class="tag no">LİSANS YOK</span> ' + E(LIC.text || '');
     c.querySelector('#licVer').textContent = 'Sürüm: ' + (LIC.build || '') + (LIC.update ? '  —  yeni sürüm var: ' + LIC.update : '');
     const g = c.querySelector('#licUpGo'); if (g) g.style.display = LIC.update ? '' : 'none';
+    let w = c.querySelector('#licWa');
+    if (!LIC.valid && LIC.enforced && LIC.whatsapp){
+      if (!w){ w = document.createElement('div'); w.id = 'licWa'; c.appendChild(w); }
+      w.innerHTML = waBtnHtml(LIC.whatsapp);
+    } else if (w) w.innerHTML = '';
   }
   window.renderLicense = function(root){
     if (!root || document.getElementById('licCard')) { refreshLic(); return; }
     const c = document.createElement('div'); c.id = 'licCard'; c.className = 'cardx'; c.style.cssText = 'margin-bottom:12px';
     c.innerHTML = `<div class="ptl">Lisans</div><div class="kv"><span>Durum</span><span id="licTier">…</span></div>
-      <div class="note" style="margin:4px 0">Misafir = günlük anahtar · Pro = haftalık/yıllık · Sınırsız = süresiz. Lisans yokken SARI yalnızca konuşur ve bilgi verir; bilgisayarı kullanmaz.</div>
-      <div class="ob-grid"><label>Seri anahtar<input class="inp" id="licKey" autocomplete="off" placeholder="SARI-XXXXX-..."></label></div>
+      <div class="note" style="margin:4px 0">Misafir = günlük anahtar · Pro = haftalık/yıllık · Sınırsız = süresiz. Lisans yokken EROAI yalnızca konuşur ve bilgi verir; bilgisayarı kullanmaz.</div>
+      <div class="ob-grid"><label>Seri anahtar<input class="inp" id="licKey" autocomplete="off" placeholder="EROAI-XXXXX-..."></label></div>
       <div class="flex wrap" style="margin:6px 0"><button class="btn" id="licGo">Anahtarı gir / değiştir</button><button class="btn danger" id="licDel">Anahtarı sil</button><button class="btn" id="licUpChk">Güncellemeyi denetle</button><button class="btn gold" id="licUpGo" style="display:none">Güncelle ve yeniden başlat</button></div>
       <div class="note" id="licVer"></div>`;
     const hd = root.querySelector('.pg-head'); if (hd) hd.after(c); else root.insertBefore(c, root.firstChild);
@@ -197,7 +211,7 @@
     if (document.getElementById('rkCard')) return;
     const c = document.createElement('div'); c.id = 'rkCard'; c.className = 'cardx'; c.style.cssText = 'margin-bottom:12px';
     c.innerHTML = `<div class="ptl">Arka plan fiyat/ürün araştırması (opsiyonel)</div>
-      <div class="note" style="margin:4px 0">SARI'nin ekranı açmadan, arka planda akakçe/cimri/sahibinden/arabam gibi birçok siteyi birden tarayabilmesi için bu servislerden birinin (hepsi değil, biri yeterli) ücretsiz hesabından kendi API anahtarını al ve buraya yapıştır — SARI senin adına hesap açamaz.</div>
+      <div class="note" style="margin:4px 0">EROAI'nin ekranı açmadan, arka planda akakçe/cimri/sahibinden/arabam gibi birçok siteyi birden tarayabilmesi için bu servislerden birinin (hepsi değil, biri yeterli) ücretsiz hesabından kendi API anahtarını al ve buraya yapıştır — EROAI senin adına hesap açamaz.</div>
       <div class="ob-grid" id="rkGrid"></div>`;
     after.after(c);
     const grid = c.querySelector('#rkGrid');
@@ -226,6 +240,6 @@
       RK_INFO.forEach(p => { if (r.keys[p.name]) { const inp = c.querySelector('#rk_' + p.name); if (inp) inp.placeholder = 'kayıtlı ✓'; } });
     }).catch(() => {});
   }
-  document.addEventListener('sari-update', e => { LIC.update = (e.detail && e.detail.build) || 'yeni'; paintHeader(); drawLicCard(); toast('Yeni SARI sürümü var — üstteki “Güncelle” düğmesine bas.', false); });
+  document.addEventListener('sari-update', e => { LIC.update = (e.detail && e.detail.build) || 'yeni'; paintHeader(); drawLicCard(); toast('Yeni EROAI sürümü var — üstteki “Güncelle” düğmesine bas.', false); });
   setTimeout(refreshLic, 1500); setInterval(refreshLic, 60000);
 })();

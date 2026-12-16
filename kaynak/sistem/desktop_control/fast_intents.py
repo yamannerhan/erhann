@@ -69,9 +69,9 @@ def match(goal: str) -> dict | None:
                 hint = hh
         return {"tool": "fullscreen", "args": {"mode": "close", "title": hint}, "label": "pencere kapatma", "fallback": True}
     if _has(t, "tam ekran", "ekrani kapla", "pencereyi buyut", "buyut ") and selfish:
-        return {"tool": "ui_window", "args": {"action": "maximize"}, "label": "SARI penceresi tam ekran"}
+        return {"tool": "ui_window", "args": {"action": "maximize"}, "label": "EROAI penceresi tam ekran"}
     if _has(t, " kucult", "simge durumuna") and selfish:
-        return {"tool": "ui_window", "args": {"action": "min"}, "label": "SARI penceresi kucultuldu"}
+        return {"tool": "ui_window", "args": {"action": "min"}, "label": "EROAI penceresi kucultuldu"}
     if _has(t, "driver", "surucu") and _has(t, " tara", "kontrol", "bak", "eksik", "var mi", "denetle") and not _has(t, "kur ", "yukle", "guncelle"):
         return {"tool": "pc_care", "args": {"kind": "drivers_check"}, "label": "surucu taramasi"}
     if _has(t, "virus", "defender", "antivirus") and _has(t, "durum", "guncel mi", "acik mi") and not _has(t, "kaldir", "kapat"):

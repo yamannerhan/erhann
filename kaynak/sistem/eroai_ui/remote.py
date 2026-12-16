@@ -1,4 +1,4 @@
-"""Telefon baglantisi: ayni Wi-Fi'deki telefondan SARI'yi izle ve komut ver (yazili / telefonun klavye mikrofonu).
+"""Telefon baglantisi: ayni Wi-Fi'deki telefondan EROAI'yi izle ve komut ver (yazili / telefonun klavye mikrofonu).
 
 Guvenlik:
  * Varsayilan KAPALI; yalnizca Ayarlar'dan acilinca dinler.
@@ -23,14 +23,14 @@ _state: dict = {"srv": None, "port": 0, "approved": set(), "denied": {}}
 _lock = threading.Lock()
 
 PAGE = """<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SARI Uzaktan</title><style>
+<title>EROAI Uzaktan</title><style>
 :root{color-scheme:dark}body{margin:0;background:#0d0b07;color:#f4e9c8;font:15px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
 header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;color:#ffc933;font-weight:700}
 #scr{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#000}#scr img{max-width:100%;max-height:100%;object-fit:contain}
 #log{max-height:22vh;overflow:auto;padding:6px 12px;font-size:13px;background:#14110a}#log div{margin:2px 0}.u{color:#ffc933}.e{color:#ff7a7a}
 form{display:flex;gap:8px;padding:10px;background:#1a160c}input{flex:1;padding:12px;border-radius:12px;border:1px solid #4a3d16;background:#0d0b07;color:#fff;font-size:16px}
 button{padding:12px 16px;border:0;border-radius:12px;background:#ffc933;color:#241b00;font-weight:700;font-size:15px}button.s{background:#c0392b;color:#fff}
-</style></head><body><header><span>SARI · uzaktan</span><button class="s" id="stop">⏹ Dur</button></header>
+</style></head><body><header><span>EROAI · uzaktan</span><button class="s" id="stop">⏹ Dur</button></header>
 <div id="scr"><img id="im" alt="ekran"></div><div id="log"></div>
 <form id="f"><input id="t" placeholder="Komut yaz veya klavyenin 🎤 tuşuyla söyle" autocomplete="off"><button>Gönder</button></form>
 <script>
@@ -38,7 +38,7 @@ const K=new URLSearchParams(location.search).get('k')||'';
 const q=p=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K);
 let busy=false;
 async function shot(){if(busy||document.hidden)return;busy=true;try{const r=await fetch(q('/shot?t='+Date.now()));if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);const im=document.getElementById('im');const o=im.src;im.src=u;if(o.startsWith('blob:'))URL.revokeObjectURL(o)}}catch(e){}busy=false}
-async function logs(){try{const r=await fetch(q('/state'));if(!r.ok)return;const j=await r.json();const l=document.getElementById('log');l.innerHTML=j.log.map(x=>'<div class="'+(x.who=='u'?'u':x.who=='err'?'e':'')+'">'+(x.who=='u'?'Sen: ':x.who=='s'?'SARI: ':'')+x.text.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</div>').join('');l.scrollTop=1e9}catch(e){}}
+async function logs(){try{const r=await fetch(q('/state'));if(!r.ok)return;const j=await r.json();const l=document.getElementById('log');l.innerHTML=j.log.map(x=>'<div class="'+(x.who=='u'?'u':x.who=='err'?'e':'')+'">'+(x.who=='u'?'Sen: ':x.who=='s'?'EROAI: ':'')+x.text.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</div>').join('');l.scrollTop=1e9}catch(e){}}
 setInterval(shot,1000);setInterval(logs,2000);shot();logs();
 document.getElementById('f').onsubmit=async e=>{e.preventDefault();const t=document.getElementById('t');const v=t.value.trim();if(!v)return;t.value='';await fetch(q('/cmd'),{method:'POST',body:JSON.stringify({text:v})});logs()};
 document.getElementById('stop').onclick=()=>fetch(q('/stop'),{method:'POST'});
@@ -110,7 +110,7 @@ def _make_handler(ui):
             try:
                 from desktop_control import safety
 
-                ok = safety.confirm("SARI — Telefon bağlantısı", f"Bir telefon ({ip}) SARI'ya bağlanmak istiyor. Ekranını görebilecek ve komut verebilecek.\n\nİzin veriyor musun?")
+                ok = safety.confirm("EROAI — Telefon bağlantısı", f"Bir telefon ({ip}) EROAI'ya bağlanmak istiyor. Ekranını görebilecek ve komut verebilecek.\n\nİzin veriyor musun?")
             except Exception:
                 ok = False
             with _lock:

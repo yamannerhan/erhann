@@ -537,7 +537,7 @@ def youtube_search(ctx: ToolContext, query: str, play_first: bool = False) -> st
         if eroai_browser.enabled():
             b = eroai_browser.get()
             if b:
-                return "[SARI tarayicisi] " + b.youtube_search(q, play_first)
+                return "[EROAI tarayicisi] " + b.youtube_search(q, play_first)
     except Exception:
         pass
     if play_first:
@@ -606,7 +606,7 @@ def _find_sari_windows() -> list[int]:
                 buf = ctypes.create_unicode_buffer(n + 1)
                 user32.GetWindowTextW(hwnd, buf, n + 1)
                 t = buf.value
-                if t == "SARI" or t.startswith("SARI v3"):
+                if t == "EROAI" or t.startswith("EROAI v3"):
                     found.append(int(hwnd))
         return True
 
@@ -674,7 +674,7 @@ def set_autostart(enabled: bool) -> str:
 
         if enabled:
             p = make_shortcut.create_startup_shortcut()
-            return f"SARI Windows ile baslayacak ({p.name})."
+            return f"EROAI Windows ile baslayacak ({p.name})."
         make_shortcut.remove_startup_shortcut()
         return "Windows ile baslatma kapatildi."
     except Exception as e:
@@ -714,5 +714,5 @@ def foreground_is_elevated_blocking() -> bool:
         return False
 
 
-UIPI_NOTE = ("\nUYARI: On plandaki pencere YONETICI yetkisiyle calisiyor; SARI normal yetkide oldugu icin "
-             "fare/klavye girdisi bu pencereye ulasmayabilir. Cozum: SARI'yi 'Yonetici olarak calistir' ile ac.")
+UIPI_NOTE = ("\nUYARI: On plandaki pencere YONETICI yetkisiyle calisiyor; EROAI normal yetkide oldugu icin "
+             "fare/klavye girdisi bu pencereye ulasmayabilir. Cozum: EROAI'yi 'Yonetici olarak calistir' ile ac.")

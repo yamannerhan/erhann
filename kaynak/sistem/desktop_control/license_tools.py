@@ -76,25 +76,61 @@ def _now() -> float:
 
 
 def registry(repo: str):
-    """GitHub licenses.json: ('ok', {id: durum}) | ('yok', None) kayit defteri yok | ('cevrimdisi', None)."""
+    """GitHub licenses.json: ('ok', {id: durum}, mode) | ('yok', None, {}) kayit defteri yok |
+    ('cevrimdisi', None, {}). mode = {"serbest": bool, "whatsapp": str} (yonetici panelinden
+    kontrol edilen "kullanim serbest modu"; alan yoksa/eski kayit defterinde guvenli varsayilan
+    serbest=False doner)."""
     import requests
 
     if not repo:
-        return "yok", None
+        return "yok", None, {}
     for br in ("main", "master"):
         try:
             r = requests.get(f"https://raw.githubusercontent.com/{repo}/{br}/licenses.json", timeout=10, headers=_auth_headers())
         except Exception:
-            return "cevrimdisi", None
+            return "cevrimdisi", None, {}
         if r.status_code == 200:
             try:
-                keys = r.json().get("keys", [])
-                return "ok", {str(k.get("id")): str(k.get("status", "active")).lower() for k in keys}
+                j = r.json()
+                keys = j.get("keys", [])
+                m = j.get("mode") or {}
+                mode = {"serbest": bool(m.get("serbest")), "whatsapp": str(m.get("whatsapp") or "")}
+                return "ok", {str(k.get("id")): str(k.get("status", "active")).lower() for k in keys}, mode
             except Exception:
-                return "cevrimdisi", None
+                return "cevrimdisi", None, {}
         if r.status_code != 404:
-            return "cevrimdisi", None
-    return "yok", None
+            return "cevrimdisi", None, {}
+    return "yok", None, {}
+
+
+def free_mode() -> dict:
+    """Yonetici panelinden ("kullanim serbest modu") kontrol edilen GERCEK, uzaktan durum:
+    {"serbest": bool, "whatsapp": str}. Sik cagirilabildigi icin (her izin kontrolunde) kisa
+    sureli onbellekli; cevrimdisiyken son bilinen deger 7 gun gecerlidir, hic bilinmiyorsa
+    GUVENLI varsayilan serbest=False (herkesten anahtar istenir) doner -- panelden ACIKCA
+    acilmadan hicbir kullanici atlanmaz."""
+    now = time.time()
+    c = free_mode._cache
+    if c["val"] is not None and now - c["at"] < 600:
+        return c["val"]
+    repo = str(settings.get("update_repo") or "").strip()
+    st, _keys, mode = registry(repo)
+    if st == "ok":
+        last = {"ts": now, "mode": mode}
+        secrets_store.put("erisim_modu", json.dumps(last))
+        c.update(at=now, val=mode)
+        return mode
+    last = _load_json("erisim_modu", None)
+    if last and now - float(last.get("ts", 0)) < OFFLINE_GRACE:
+        m = last.get("mode") or {"serbest": False, "whatsapp": ""}
+        c.update(at=now, val=m)
+        return m
+    m = {"serbest": False, "whatsapp": ""}
+    c.update(at=now, val=m)
+    return m
+
+
+free_mode._cache = {"at": 0.0, "val": None}
 
 
 def _auth_headers() -> dict:
@@ -140,7 +176,7 @@ def _status(check_online: bool = False) -> dict:
     repo = str(settings.get("update_repo") or "").strip()
     last = _load_json("lisans_son", {})
     if check_online or time.time() - float(last.get("ts", 0)) > 6 * 3600:
-        st, reg = registry(repo)
+        st, reg, _mode = registry(repo)
         if st == "ok":
             ok = reg.get(kid) == "active"
             last = {"ts": time.time(), "ok": ok}
@@ -177,7 +213,12 @@ def remove() -> str:
 
 
 def require() -> tuple[bool, str]:
-    """Bilgisayar kontrolu gibi ana ozellikler icin: (izin, mesaj)."""
+    """Bilgisayar kontrolu gibi ana ozellikler icin: (izin, mesaj).
+    Yonetici panelindeki "kullanim serbest modu" uzaktan HERKES icin GECERLIDIR: aciksa (True)
+    hicbir kullanicidan anahtar istenmez, bu bilgisayardaki yerel license_enforced ayarindan
+    BAGIMSIZ olarak gecerlidir (sahip kapatirsa yeniden herkesten anahtar istenmeye baslar)."""
+    if free_mode().get("serbest"):
+        return True, ""
     if not settings.get("license_enforced"):
         return True, ""
     s = cached_status()

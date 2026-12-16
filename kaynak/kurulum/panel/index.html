@@ -34,6 +34,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1p
 </div>
 
 <div id="dash" class="hid">
+ <div class="card"><h2>Kullanım serbest modu</h2>
+  <p style="color:var(--dim);margin:0 0 10px;font-size:13px">Açıkken <b>hiç kimseden</b> lisans anahtarı istenmez (indiren herkes serbestçe kullanır). Kapatınca <b>herkesten</b> tekrar anahtar istenir ve lisanssız kullanıcıya aşağıdaki WhatsApp numarana yönlenen bir buton gösterilir.</p>
+  <div class="row"><div class="fit" style="display:flex;align-items:center;gap:8px;min-width:auto"><input id="serbest" type="checkbox" style="width:20px;height:20px;flex:none"><label for="serbest" style="margin:0;color:var(--tx);font-size:14px">Serbest mod AÇIK</label></div>
+  <div><label>WhatsApp numaran (lisanssız kullanıcıya gösterilir)</label><input id="wa" placeholder="05369585490"></div>
+  <button class="g fit" onclick="saveMode()">Kaydet</button></div>
+  <div id="modeNow" style="color:var(--dim);font-size:12px;margin-top:8px"></div></div>
  <div class="card"><h2>Yeni lisans anahtarı</h2>
   <div class="row"><div><label>Plan</label><select id="plan"><option value="gunluk">Günlük</option><option value="haftalik">Haftalık</option><option value="yillik">Yıllık</option><option value="sinirsiz">Sınırsız</option></select></div>
   <div><label>Not (kime verildi)</label><input id="note"></div><button class="g fit" onclick="mk()">Anahtar üret</button></div>
@@ -61,6 +67,7 @@ async function saveCfg(){await act('/api/config',{repo:$('repo').value,eroai:$('
 async function mk(){say('Üretiliyor...');const r=await call('/api/key',{plan:$('plan').value,note:$('note').value});say(r.msg,r.ok);
  $('newkey').innerHTML=r.ok?'<div class="key">'+esc(r.key)+'</div><div class="row" style="margin-top:8px"><button class="fit" onclick="navigator.clipboard.writeText(\''+r.key+'\');say(\'Kopyalandı\')">Kopyala</button></div>':'';load()}
 async function ka(id,a){if(a==='sil'&&!confirm('Bu anahtar silinsin mi?'))return;await act('/api/keyact',{id,act:a})}
+async function saveMode(){await act('/api/mode_set',{serbest:$('serbest').checked?'1':'0',whatsapp:$('wa').value})}
 async function release(e){if(!confirm('Bu EROAI sürümü GitHub\'da yayınlanacak. Devam?'))return;$('relBtn').disabled=true;$('relBtn2').disabled=true;await act('/api/release'+(e?'?emb=1':''));$('relBtn').disabled=false;$('relBtn2').disabled=false}
 async function load(){const r=await(await fetch('/api/state',{headers:H})).json();
  $('connect').classList.toggle('hid',!!r.baglandi);$('dash').classList.toggle('hid',!r.baglandi);$('who').textContent=r.baglandi?'● GitHub: '+r.login+' · '+r.cfg.repo:'';
@@ -68,6 +75,8 @@ async function load(){const r=await(await fetch('/api/state',{headers:H})).json(
  if(document.activeElement.tagName!=='INPUT'){$('repo').value=r.cfg.repo||'';$('eroai').value=r.cfg.eroai||''}
  $('keys').innerHTML=(r.keys||[]).map(k=>'<tr><td>'+esc(k.id)+'</td><td>'+esc(k.plan)+'</td><td>'+esc(k.note)+'</td><td><span class="tag '+esc(k.status)+'">'+(k.status=='active'?'aktif':'iptal')+'</span></td><td>'+esc(k.created||'')+'</td><td><button onclick="ka(\''+k.id+'\',\''+(k.status=='active'?'iptal':'ac')+'\')">'+(k.status=='active'?'İptal et':'Aç')+'</button> <button class="r" onclick="ka(\''+k.id+'\',\'sil\')">Sil</button></td></tr>').join('')||'<tr><td colspan=6 style="color:var(--dim)">Henüz anahtar yok.</td></tr>';
  $('build').textContent=r.eroaiVar?'Yayınlanacak EROAI sürümü: '+r.build:'EROAI klasörü bulunamadı; Ayarlar\'dan doğru klasörü yaz.';
+ if(document.activeElement.tagName!=='INPUT'){$('serbest').checked=!!r.serbest;$('wa').value=r.whatsapp||''}
+ $('modeNow').textContent=r.serbest?'Şu an: SERBEST (anahtar istenmiyor).':'Şu an: KİLİTLİ (herkesten anahtar isteniyor)'+(r.whatsapp?' · WhatsApp: '+r.whatsapp:' · WhatsApp numarası girilmemiş!');
  if(r.hata)say(r.hata,false)}
 load();setInterval(()=>fetch('/api/ping',{method:'POST',headers:H}),5000);fetch('/api/ping',{method:'POST',headers:H});
 </script></body></html>

@@ -49,12 +49,23 @@ type Config struct {
 	Eroai string `json:"eroai"`
 }
 
-type Key struct {
-	ID      string `json:"id"`
-	Plan    string `json:"plan"`
-	Note    string `json:"note"`
-	Status  string `json:"status"`
-	Created string `json:"created,omitempty"`
+// Anahtar kayitlari BILEREK genel map[string]any olarak tutulur (dar bir struct DEGIL): gercek
+// licenses.json dosyasinda, bu panelin ilk yazildigi andan sonra elle/baska bir yoldan eklenmis
+// alanlar var (device, owner, type, chip, unit, amount, "1saat"/"1gun" gibi plan degerleri...).
+// Dar bir struct'tan okuyup yazmak bu alanlari HER mutasyonda (anahtar ekle/iptal/sil) SESSIZCE
+// SILERDI -- gercek, kullanimda olan musteri anahtarlarinda veri kaybina yol acardi. Bu yuzden
+// okunan HER alan, taninmasa bile, oldugu gibi geri yazilir.
+type Key = map[string]any
+
+// Mode: "kullanim serbest modu" -- acikken HICBIR kullanicidan lisans anahtari istenmez (herkes
+// serbestce kullanir); kapatilinca HERKESTEN tekrar anahtar istenir VE lisanssiz kullaniciya
+// EROAI'nin kendi (sahibinin) WhatsApp numarasina yonlendiren bir buton gosterilir (anahtar
+// almasi icin iletisime gecsin diye). licenses.json'un AYNI dosyasinda "mode" alani olarak
+// tutulur (ayri bir indirme/istek gerekmesin diye); readRegistry/writeRegistry bu alani KEYS ile
+// BIRLIKTE tasir, yoksa bir anahtar islemi (ekle/iptal/sil) bu alani sessizce SILERDI.
+type Mode struct {
+	Serbest  bool   `json:"serbest"`
+	WhatsApp string `json:"whatsapp"`
 }
 
 var (
@@ -210,17 +221,19 @@ func ensureRepo() error {
 	return nil
 }
 
-// licenses.json'u GitHub'dan okur -> (anahtarlar, sha)
-func readRegistry() ([]Key, string, error) {
+// licenses.json'u GitHub'dan okur -> (anahtarlar, mode, sha). "mode" alani yoksa (eski/ilk
+// kayit defteri) sifir deger doner: Serbest=false (guvenli varsayilan -- herkesten anahtar
+// istenir, panelden ACIKCA "serbest mod" acilmadan KIMSE atlanmaz).
+func readRegistry() ([]Key, Mode, string, error) {
 	code, b, err := ghDo("GET", "/repos/"+cfg.Repo+"/contents/licenses.json", nil)
 	if err != nil {
-		return nil, "", err
+		return nil, Mode{}, "", err
 	}
 	if code == 404 {
-		return nil, "", nil
+		return nil, Mode{}, "", nil
 	}
 	if code != 200 {
-		return nil, "", fmt.Errorf("kayıt defteri okunamadı: %s", ghMsg(b))
+		return nil, Mode{}, "", fmt.Errorf("kayıt defteri okunamadı: %s", ghMsg(b))
 	}
 	var c struct {
 		Content string `json:"content"`
@@ -230,16 +243,17 @@ func readRegistry() ([]Key, string, error) {
 	raw, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(c.Content, "\n", ""))
 	var d struct {
 		Keys []Key `json:"keys"`
+		Mode Mode  `json:"mode"`
 	}
 	json.Unmarshal(raw, &d)
-	return d.Keys, c.SHA, nil
+	return d.Keys, d.Mode, c.SHA, nil
 }
 
-func writeRegistry(keys []Key, sha string, msg string) error {
+func writeRegistry(keys []Key, mode Mode, sha string, msg string) error {
 	if keys == nil {
 		keys = []Key{}
 	}
-	raw, _ := json.MarshalIndent(map[string]any{"keys": keys}, "", "  ")
+	raw, _ := json.MarshalIndent(map[string]any{"keys": keys, "mode": mode}, "", "  ")
 	body := map[string]any{"message": msg, "content": base64.StdEncoding.EncodeToString(raw)}
 	if sha != "" {
 		body["sha"] = sha
@@ -254,12 +268,23 @@ func writeRegistry(keys []Key, sha string, msg string) error {
 	return nil
 }
 
+// mutateRegistry: sadece ANAHTAR listesini degistirir, "mode" alanini OLDUGU GIBI korur
+// (okur, f'yi SADECE keys'e uygular, mode'u degismeden geri yazar).
 func mutateRegistry(msg string, f func([]Key) []Key) error {
-	keys, sha, err := readRegistry()
+	keys, mode, sha, err := readRegistry()
 	if err != nil {
 		return err
 	}
-	return writeRegistry(f(keys), sha, msg)
+	return writeRegistry(f(keys), mode, sha, msg)
+}
+
+// mutateMode: sadece "serbest mod"/WhatsApp ayarini degistirir, ANAHTAR listesini OLDUGU GIBI korur.
+func mutateMode(msg string, f func(Mode) Mode) error {
+	keys, mode, sha, err := readRegistry()
+	if err != nil {
+		return err
+	}
+	return writeRegistry(keys, f(mode), sha, msg)
 }
 
 func setupAll() (string, error) {
@@ -268,11 +293,11 @@ func setupAll() (string, error) {
 	}
 	err := mutateRegistry("licenses.json hazırlandı", func(ks []Key) []Key {
 		for _, k := range ks {
-			if k.ID == ownerKeyID {
+			if k["id"] == ownerKeyID {
 				return ks
 			}
 		}
-		return append(ks, Key{ID: ownerKeyID, Plan: "sinirsiz", Note: "ERHAN (sahip)", Status: "active", Created: time.Now().Format("2006-01-02")})
+		return append(ks, Key{"id": ownerKeyID, "plan": "sinirsiz", "note": "ERHAN (sahip)", "status": "active", "created": time.Now().Format("2006-01-02")})
 	})
 	if err != nil {
 		return "", err
@@ -472,6 +497,22 @@ func jsonOut(w http.ResponseWriter, v any) {
 
 func fail(err error) map[string]any { return map[string]any{"ok": false, "msg": err.Error()} }
 
+// normalizeWhatsApp: kullanicinin girdigi her bicimdeki (0536..., +90536..., 90536... vb.)
+// numarayi wa.me baglantisinin bekledigi SADECE-RAKAM, ULKE KODLU bicime cevirir (90XXXXXXXXXX).
+// Boylece panelden "05369585490" girilse bile dogru wa.me linki uretilir.
+func normalizeWhatsApp(raw string) string {
+	digits := regexp.MustCompile(`\D`).ReplaceAllString(raw, "")
+	if digits == "" {
+		return ""
+	}
+	if strings.HasPrefix(digits, "0") {
+		digits = "90" + digits[1:]
+	} else if len(digits) == 10 { // "536..." gibi basinda 0/90 olmadan girilmisse
+		digits = "90" + digits
+	}
+	return digits
+}
+
 func openDefault(u string) {
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 }
@@ -519,11 +560,13 @@ func main() {
 	mux.HandleFunc("/api/state", api(func(r *http.Request) any {
 		st := map[string]any{"cfg": cfg, "login": login, "baglandi": ghTok != "" && login != "", "build": buildNo(), "eroaiVar": buildNo() != ""}
 		if ghTok != "" && login != "" {
-			ks, _, err := readRegistry()
+			ks, md, _, err := readRegistry()
 			if err != nil {
 				st["hata"] = err.Error()
 			}
 			st["keys"] = ks
+			st["serbest"] = md.Serbest
+			st["whatsapp"] = md.WhatsApp
 		}
 		return st
 	}))
@@ -577,7 +620,7 @@ func main() {
 			return fail(err)
 		}
 		err = mutateRegistry("anahtar eklendi", func(ks []Key) []Key {
-			return append(ks, Key{ID: id, Plan: b["plan"], Note: b["note"], Status: "active", Created: time.Now().Format("2006-01-02")})
+			return append(ks, Key{"id": id, "plan": b["plan"], "note": b["note"], "status": "active", "created": time.Now().Format("2006-01-02")})
 		})
 		if err != nil {
 			return fail(err)
@@ -589,14 +632,14 @@ func main() {
 		err := mutateRegistry("anahtar "+b["act"], func(ks []Key) []Key {
 			var out []Key
 			for _, k := range ks {
-				if k.ID == b["id"] {
+				if k["id"] == b["id"] {
 					switch b["act"] {
 					case "sil":
 						continue
 					case "iptal":
-						k.Status = "revoked"
+						k["status"] = "revoked"
 					case "ac":
-						k.Status = "active"
+						k["status"] = "active"
 					}
 				}
 				out = append(out, k)
@@ -607,6 +650,31 @@ func main() {
 			return fail(err)
 		}
 		return map[string]any{"ok": true, "msg": "Tamam; GitHub'a işlendi."}
+	}))
+	mux.HandleFunc("/api/mode", api(func(r *http.Request) any {
+		_, mode, _, err := readRegistry()
+		if err != nil {
+			return fail(err)
+		}
+		return map[string]any{"ok": true, "serbest": mode.Serbest, "whatsapp": mode.WhatsApp}
+	}))
+	mux.HandleFunc("/api/mode_set", api(func(r *http.Request) any {
+		b := body(r)
+		serbest := b["serbest"] == "1" || strings.EqualFold(b["serbest"], "true")
+		wa := normalizeWhatsApp(b["whatsapp"])
+		if !serbest && wa == "" {
+			return fail(fmt.Errorf("serbest mod kapatılınca WhatsApp numarası boş bırakılamaz (lisanssız kullanıcı iletişime geçemez)"))
+		}
+		err := mutateMode("serbest mod güncellendi", func(m Mode) Mode {
+			return Mode{Serbest: serbest, WhatsApp: wa}
+		})
+		if err != nil {
+			return fail(err)
+		}
+		if serbest {
+			return map[string]any{"ok": true, "msg": "Serbest mod AÇIK: artık kimseden anahtar istenmeyecek (indiren herkes serbestçe kullanır)."}
+		}
+		return map[string]any{"ok": true, "msg": "Serbest mod KAPALI: artık herkesten anahtar istenecek; lisanssız kullanıcıya WhatsApp (" + wa + ") yönlendirmesi gösterilecek."}
 	}))
 	mux.HandleFunc("/api/release", api(func(r *http.Request) any {
 		m, err := publishRelease(r.URL.Query().Get("emb") == "1")

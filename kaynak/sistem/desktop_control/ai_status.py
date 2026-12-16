@@ -1,4 +1,5 @@
-"""AI PROVIDERS durumu: Gemini (ana) + Ollama (yerel yedek) — sohbetten/sesli sorulabilir, ayri panel gerekmez."""
+"""AI PROVIDERS durumu: TEK ana beyin Gemini (Build -75: Ollama ana-beyin secimi kullanici
+istegiyle kaldirildi) — sohbetten/sesli sorulabilir, ayri panel gerekmez."""
 from __future__ import annotations
 
 import time
@@ -52,7 +53,7 @@ def report() -> str:
         lines.append(f"Durum alinamadi: {type(e).__name__}: {e}")
 
     lines.append("")
-    lines.append("— Ollama (yerel yedek, yalniz METIN/kod; ses/bilgisayar kontrolu yok) —")
+    lines.append("— Ollama (artik ana beyin DEGIL; kullanici istegiyle kaldirildi, sadece bilgi amacli) —")
     try:
         from . import ollama_tools
         lines.append(ollama_tools.status())
@@ -65,32 +66,20 @@ def switch(mode: str) -> tuple[bool, str]:
     """Metin sohbetinin hangi saglayiciya gidecegini GERCEKTEN degistirir (kozmetik degil).
     Basarili olursa settings.ai_provider_mode'u gunceller ve dogrulanmis onay mesajini dondurur;
     basarisiz olursa ayari HIC degistirmez, onceki saglayici kullanilmaya devam eder.
-    SES her zaman Gemini Live uzerinden gider; bu sadece METIN sohbetini yonlendirir."""
-    from . import ollama_tools, settings
+    SES her zaman Gemini Live uzerinden gider; bu sadece METIN sohbetini yonlendirir.
+    Build -75: kullanici istegiyle Ollama'ya GECIS artik KAPALI -- ana beyin TEK basina
+    Gemini'dir (otomatik moddaki Ollama'ya otomatik yedek-kayma da kaldirildi, bkz. ai_router.py).
+    Ollama modulu SILINMEDI (baska yerlerde/elle kullanilabilir olarak kalabilir), sadece
+    "ana beyin" secimi olarak sunulmuyor."""
+    from . import settings
 
     m = str(mode or "otomatik").strip().lower()
     if m not in ("otomatik", "gemini", "ollama", "yerel"):
-        return False, "Gecersiz mod. (otomatik / gemini / ollama)"
+        return False, "Gecersiz mod. (otomatik / gemini)"
 
     if m in ("ollama", "yerel"):
-        if not ollama_tools.installed():
-            return False, ("Gecis yapilamadi; Ollama bu bilgisayarda kurulu degil (once 'Ollama'yi kur' "
-                           "diyebilirsin). Onceki saglayici kullanilmaya devam ediyor.")
-        if not ollama_tools.running():
-            return False, ("Gecis yapilamadi; Ollama kurulu ama su an calismiyor (servis baslatilmamis). "
-                           "Onceki saglayici kullanilmaya devam ediyor.")
-        models = ollama_tools.installed_models()
-        if not models:
-            return False, ("Gecis yapilamadi; Ollama'da kurulu bir model yok (kind=hazirla ile indirilebilir). "
-                           "Onceki saglayici kullanilmaya devam ediyor.")
-        try:
-            from . import hw_profile
-            rec = hw_profile.recommend().get("bilgi") or hw_profile.recommend().get("kod")
-        except Exception:
-            rec = None
-        secilen = rec if (rec and (rec in models or any(x.split(":")[0] == rec.split(":")[0] for x in models))) else models[0]
-        settings.set_value("ai_provider_mode", "ollama")
-        return True, f"Ollama gecisi yapildi. Su anda {secilen} kullaniliyor."
+        return False, ("Ollama'ya gecis artik desteklenmiyor; kullanici istegiyle ana beyin TEK "
+                        "basina Gemini oldu. Onceki saglayici (Gemini) kullanilmaya devam ediyor.")
 
     if m == "gemini":
         try:
@@ -111,4 +100,4 @@ def switch(mode: str) -> tuple[bool, str]:
         return True, "Gemini gecisi yapildi."
 
     settings.set_value("ai_provider_mode", "otomatik")
-    return True, "Otomatik moda gecildi (Gemini ana saglayici, Gemini'ye ulasilamazsa Ollama yedek olarak devreye girer)."
+    return True, "Otomatik moda gecildi (ana beyin TEK basina Gemini)."

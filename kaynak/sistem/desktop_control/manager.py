@@ -49,7 +49,7 @@ class DesktopController:
             n = store.mark_stale_running_as_interrupted()
             if n:
                 threading.Timer(3.0, lambda: self._log(
-                    f"SARI kapanirken {n} gorev yarim kalmisti; otomatik olarak GUVENLE devam "
+                    f"EROAI kapanirken {n} gorev yarim kalmisti; otomatik olarak GUVENLE devam "
                     "ettirilemez (islem gercekten sonlanmisti), bu yuzden 'yarim kaldi' olarak "
                     "isaretlendi — Komut Gecmisi'nde gorebilirsin, istersen ayni gorevi tekrar ver."
                 )).start()
@@ -73,7 +73,7 @@ class DesktopController:
                     pass
                 if self._speak:
                     try:
-                        self._speak("[SISTEM] SARI icin yeni bir guncelleme var (surum " + build + "). Kullaniciya kisaca, dogal sekilde sesli soyle: yeni guncelleme geldi, ust cubuktaki Guncelle dugmesine basarsa kurulur. Baska bir sey yapma.")
+                        self._speak("[SISTEM] EROAI icin yeni bir guncelleme var (surum " + build + "). Kullaniciya kisaca, dogal sekilde sesli soyle: yeni guncelleme geldi, ust cubuktaki Guncelle dugmesine basarsa kurulur. Baska bir sey yapma.")
                     except Exception:
                         pass
 
@@ -84,7 +84,7 @@ class DesktopController:
                     log(amsg + " Yeniden baslatiliyor...")
                     if self._speak:
                         try:
-                            self._speak("[SISTEM] SARI kendini otomatik olarak surum " + build + "'ye guncelledi "
+                            self._speak("[SISTEM] EROAI kendini otomatik olarak surum " + build + "'ye guncelledi "
                                          "(Tam Yetki acik oldugu icin sormadan kuruldu) ve simdi yeniden baslayacak. "
                                          "Kullaniciya kisaca, dogal sekilde haber ver.")
                         except Exception:
@@ -93,7 +93,7 @@ class DesktopController:
                 else:
                     getattr(self.ui, "write_log", lambda *_: None)("ERR: Otomatik guncelleme basarisiz: " + amsg)
                     # otomatik kurulum basarisiz oldu — en azindan manuel yola dusur
-                    _notify_only(f"Yeni SARI sürümü var: {build}.", build)
+                    _notify_only(f"Yeni EROAI sürümü var: {build}.", build)
 
             def _upd(msg, build="", info=None):
                 if getattr(self, "_upd_said", "") == build:
@@ -102,7 +102,7 @@ class DesktopController:
                 # "Tam Yetki" (auto_approve_all/full_control) GERCEKTEN acikken, kullanicinin
                 # bu konuda zaten verdigi genel onayi kullanip sormadan kur; kapaliysa (varsayilan)
                 # guncelleme hala GERI DONMESI ZOR bir sistem degisikligi oldugu icin sadece haber ver.
-                if info and safety.full_control_allows("SARI guncellenecek ve yeniden baslayacak"):
+                if info and safety.full_control_allows("EROAI guncellenecek ve yeniden baslayacak"):
                     getattr(self.ui, "write_log", lambda *_: None)(
                         f"SYS: Yeni surum bulundu ({build}); Tam Yetki acik oldugu icin otomatik kuruluyor...")
                     threading.Thread(target=_auto_apply, args=(info, build), daemon=True, name="sari-auto-update").start()
@@ -159,7 +159,7 @@ class DesktopController:
             ident = mem.get("identity", {}) if isinstance(mem, dict) else {}
             seed = {}
             if "asistan_adi" not in ident:
-                seed["asistan_adi"] = {"value": "SARI"}
+                seed["asistan_adi"] = {"value": "EROAI"}
             if "tasarimci" not in ident:
                 seed["tasarimci"] = {"value": "ERHAN YAMAN (asistani tasarlayan ve gelistiren kisi)"}
             if "name" not in ident and "hitap" not in ident:
@@ -266,7 +266,7 @@ class DesktopController:
 
     # -- gizli mod / Tam Kontrol -----------------------------------------
     def set_hidden(self, hidden: bool) -> str:
-        """Pencereyi gizler/gosterir; SARI arka planda dinlemeye ve calismaya devam eder."""
+        """Pencereyi gizler/gosterir; EROAI arka planda dinlemeye ve calismaya devam eder."""
         self._hidden = bool(hidden)
         settings.set_value("hidden_mode", self._hidden)
         if self._hidden:
@@ -305,14 +305,14 @@ class DesktopController:
         from .context import ToolContext
 
         try:
-            self.ui.pulse_badge(6.0)          # fare yaninda SARI rozeti
+            self.ui.pulse_badge(6.0)          # fare yaninda EROAI rozeti
         except Exception:
             pass
         ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
                           vision_ask=self._vision_ask, ui=self.ui, step=self._step)
         if not self.running:
             safety.clear_stop()
-        self._before_gui()                       # SARI penceresi odagi birakir → onceki pencere aktif olur
+        self._before_gui()                       # EROAI penceresi odagi birakir → onceki pencere aktif olur
         time.sleep(0.25)
         try:
             if name == "computer_type":
@@ -711,7 +711,7 @@ class DesktopController:
             self.ui.root.lift()
             self.ui.root.attributes("-topmost", True)
             try:
-                return simpledialog.askstring("SARI", question, parent=self.ui.root) or ""
+                return simpledialog.askstring("EROAI", question, parent=self.ui.root) or ""
             finally:
                 self.ui.root.attributes("-topmost", False)
 

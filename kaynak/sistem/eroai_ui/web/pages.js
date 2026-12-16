@@ -1,4 +1,4 @@
-/* SARI — ana ekran dışındaki görünümler. Hepsi gerçek sunucu uç noktalarına bağlıdır. */
+/* EROAI — ana ekran dışındaki görünümler. Hepsi gerçek sunucu uç noktalarına bağlıdır. */
 'use strict';
 const Pages = (() => {
   const root = $('#pages'); let timer = null; let cur = null;
@@ -23,7 +23,7 @@ const Pages = (() => {
       el.classList.toggle('on', key === 'keyboard' || key === 'mouse' || key === 'reuse_tab' || key === 'cursor_badge' || key === 'auto_location' || key === 'own_browser' ? S.settings[key] !== false : !!S.settings[key]);
       el.onclick = async () => {
         const want = !el.classList.contains('on');
-        if (key === 'auto_approve_all' && want && !await confirmBox('Tam Yetki açılsın mı?', 'SARI silme, üzerine yazma, kurulum, kapatma gibi işlemleri SORMADAN yapacak. Sen bilerek açıyorsan devam et. Geri döndürülemez sistem işlemleri (disk biçimlendirme vb.) yine engellenir; her şey denetim kaydına yazılır.', 'Evet, aç')) return;
+        if (key === 'auto_approve_all' && want && !await confirmBox('Tam Yetki açılsın mı?', 'EROAI silme, üzerine yazma, kurulum, kapatma gibi işlemleri SORMADAN yapacak. Sen bilerek açıyorsan devam et. Geri döndürülemez sistem işlemleri (disk biçimlendirme vb.) yine engellenir; her şey denetim kaydına yazılır.', 'Evet, aç')) return;
         const r = await api('setting', {key, value:want});
         if (r.error) return toast(r.error, true);
         applySettings(r.settings); el.classList.toggle('on', want);
@@ -35,18 +35,18 @@ const Pages = (() => {
 
   /* ─── Bilgisayar Kontrolü ─── */
   const control = {
-    html: () => head('Bilgisayar Kontrolü', 'SARI’nın bilgisayarı nasıl kullanacağını buradan belirle') + `
+    html: () => head('Bilgisayar Kontrolü', 'EROAI’nın bilgisayarı nasıl kullanacağını buradan belirle') + `
       <div class="cols c2">
         ${card('Kontrol modları', 'shield', `
           ${setRow('swFull', 'Tam Kontrol', 'Sıradan işleri sormadan yapar. Güvenlik ayarı, şifre/ödeme, silme, kapatma ve yönetici (UAC) işlemleri YİNE sorulur.', 0)}
           ${setRow('swYetki', 'Tam Yetki — her şeyi otomatik onayla', 'Silme, üzerine yazma, kurulum, kapatma gibi onay isteyen işlemler sormadan yapılır. Şifre/ödeme sayfalarına girmek ve diski biçimlendirmek gibi geri döndürülemez işlemler yine engellenir. Her işlem denetim kaydına yazılır. Acil durdurma: Ctrl+Alt+F12.', 0)}
-          ${setRow('swKbd', 'Klavye kontrolü', 'Kapalıyken SARI tuşa basamaz ve yazı yazamaz.', 1)}
-          ${setRow('swMouse', 'Fare kontrolü', 'Kapalıyken SARI tıklayamaz, sürükleyemez, kaydıramaz.', 1)}
+          ${setRow('swKbd', 'Klavye kontrolü', 'Kapalıyken EROAI tuşa basamaz ve yazı yazamaz.', 1)}
+          ${setRow('swMouse', 'Fare kontrolü', 'Kapalıyken EROAI tıklayamaz, sürükleyemez, kaydıramaz.', 1)}
           ${setRow('swPerf', 'Performans modu', 'Tüm animasyonlar ve bulanıklık efektleri durur; arayüz en hızlı şekilde çalışır. Yavaş bilgisayarlarda önerilir.', 0)}
-          ${setRow('swBadge', 'Fare yanında SARI rozeti', 'SARI açıkken imlecin yanında altın “S” rozeti imleci takip eder; görevde halka atar. Ekran görüntüsünde de görünür, böylece SARI imlecin yerini bilir.', 1)}
-          ${setRow('swOwn', 'SARI’nın kendi tarayıcısı', 'Web işleri (YouTube, formlar, hesaplar) SARI’nın kendi tarayıcı penceresinde ve sayfayı doğrudan okuyarak yapılır: çok daha hızlı ve güvenilir. Eklenti de kurabilir.', 1)}
+          ${setRow('swBadge', 'Fare yanında EROAI rozeti', 'EROAI açıkken imlecin yanında mavi “E” rozeti imleci takip eder; görevde halka atar. Ekran görüntüsünde de görünür, böylece EROAI imlecin yerini bilir.', 1)}
+          ${setRow('swOwn', 'EROAI’nın kendi tarayıcısı', 'Web işleri (YouTube, formlar, hesaplar) EROAI’nın kendi tarayıcı penceresinde ve sayfayı doğrudan okuyarak yapılır: çok daha hızlı ve güvenilir. Eklenti de kurabilir.', 1)}
           ${setRow('swReuse', 'Açık sekmeyi kullan', 'Adresler yeni sekme/pencere açmadan, açık tarayıcı sekmesinde açılır.', 1)}
-          ${setRow('swHidden', 'Gizli mod (arka plan)', 'Pencereyi gizler; SARI dinlemeye ve çalışmaya devam eder. Geri getirmek için Ctrl+Alt+F11.', 0)}
+          ${setRow('swHidden', 'Gizli mod (arka plan)', 'Pencereyi gizler; EROAI dinlemeye ve çalışmaya devam eder. Geri getirmek için Ctrl+Alt+F11.', 0)}
           <div style="margin-top:12px" class="flex wrap"><button class="btn danger" id="btnKill"><i data-i="stop"></i>ACİL DURDUR</button><span class="note">Kısayol: Ctrl+Alt+F12 (her yerden çalışır)</span></div>`)}
         ${card('Bilgisayar görevi ver', 'robot', `
           <textarea id="goalIn" class="inp" rows="4" style="width:100%" placeholder="Örn: Not Defteri’ni aç, ‘Merhaba’ yaz ve Masaüstü’ne kaydet"></textarea>
@@ -55,14 +55,14 @@ const Pages = (() => {
           <img id="ctlShot" style="display:none;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:7px">`)}
       </div>
       ${card('Öğrenilen yöntemler', 'hist', `<div id="pbList" class="note">Yükleniyor...</div>`, 'style="margin-top:12px"')}
-      <div class="warnbox" style="margin-top:12px">SARI normal yetkide çalışırsa, <b>yönetici olarak açılmış</b> pencerelere fare/klavye gönderemez (Windows kısıtı). Gerekirse Ayarlar → “Yönetici olarak yeniden başlat”.</div>`,
+      <div class="warnbox" style="margin-top:12px">EROAI normal yetkide çalışırsa, <b>yönetici olarak açılmış</b> pencerelere fare/klavye gönderemez (Windows kısıtı). Gerekirse Ayarlar → “Yönetici olarak yeniden başlat”.</div>`,
     init(){
       wireSwitches();
       api('playbooks', {}).then(r => {
         const el = $('#pbList', root); if (!el) return;
         const rows = (r && r.items) || [];
         el.innerHTML = rows.length ? rows.map(p => `<div class="setrow"><div class="t"><b>${esc(p.goal)}</b><small>${p.ok ? 'İşe yaradı' : 'İşe yaramadı'} · ${p.uses || 0} kez kullanıldı${p.summary ? ' · ' + esc(p.summary).slice(0, 110) : ''}</small></div></div>`).join('')
-          : 'Henüz öğrenilen yöntem yok. Görevleri tamamladıkça SARI burada neyi nasıl yaptığını biriktirir.';
+          : 'Henüz öğrenilen yöntem yok. Görevleri tamamladıkça EROAI burada neyi nasıl yaptığını biriktirir.';
       }).catch(() => {});
       bind('btnKill', async () => { const r = await api('stop', {}); toast(r.message || 'Durduruldu.'); });
       bind('btnGoal', async () => { const g = $('#goalIn', root).value.trim(); if (!g) return toast('Önce bir görev yaz.', true); const r = await api('task', {goal:g}); $('#ctlOut', root).textContent = r.message || r.error; });
@@ -85,7 +85,7 @@ const Pages = (() => {
         ${card('Kayıtlı senaryolar', 'playc', `<div class="tw" style="max-height:330px"><table class="tbl"><thead><tr><th>Ad</th><th>Görev</th><th>Çalıştırma</th><th></th></tr></thead><tbody id="scBody"></tbody></table></div>`)}
         ${card('Yeni senaryo', 'plus', `
           <input id="scName" class="inp" style="width:100%" placeholder="Senaryo adı (örn: Sabah rutini)">
-          <textarea id="scGoal" class="inp" rows="5" style="width:100%;margin-top:8px" placeholder="SARI’nın yapacağı işi açıkça yaz..."></textarea>
+          <textarea id="scGoal" class="inp" rows="5" style="width:100%;margin-top:8px" placeholder="EROAI’nın yapacağı işi açıkça yaz..."></textarea>
           <div class="flex" style="margin-top:9px"><button class="btn gold" id="scAdd"><i data-i="check"></i>Kaydet</button></div>
           <div class="note" style="margin:12px 0 6px">Hazır şablonlar (tıkla → forma dolar):</div>
           <div class="flex wrap">${PRESETS.map((p, i) => `<button class="btn sm" data-pre="${i}">${esc(p[0])}</button>`).join('')}</div>`)}
@@ -106,7 +106,7 @@ const Pages = (() => {
 
   /* ─── Uygulamalar ─── */
   const apps = {
-    html: () => head('Uygulamalar', 'SARI açtığın programları öğrenir ve hatırlar', `<button class="btn" id="btnDev"><i data-i="term"></i>Geliştirici araçları</button><button class="btn gold" id="btnOpenNew"><i data-i="plus"></i>Program aç</button>`) + `
+    html: () => head('Uygulamalar', 'EROAI açtığın programları öğrenir ve hatırlar', `<button class="btn" id="btnDev"><i data-i="term"></i>Geliştirici araçları</button><button class="btn gold" id="btnOpenNew"><i data-i="plus"></i>Program aç</button>`) + `
       ${card('Yazılım Mağazası', 'grid', `<div class="note" style="margin-bottom:8px">Resmi winget kataloğu üzerinden program ara, kur, kaldır ve güncelle. Kurulumlar her zaman onay ister ve gerçek, resmi kaynaktan sessizce yapılır — sahte "başarılı" mesajı verilmez.</div>
       <div class="flex wrap" style="margin-bottom:9px"><select id="swCat" class="inp" style="width:220px"><option value="">— Kategori seç —</option></select>
       <input id="swQ" class="inp" style="flex:1;min-width:180px" placeholder="veya program ara (ör. 'vlc')"><button class="btn sm" id="swSearchBtn"><i data-i="search"></i>Ara</button>
@@ -116,16 +116,16 @@ const Pages = (() => {
       <div class="tw" style="max-height:160px"><table class="tbl"><thead><tr><th>Program</th><th>Sürüm</th><th></th></tr></thead><tbody id="swUpdBody"><tr><td colspan="3" class="empty">—</td></tr></tbody></table></div>
       <div class="ptl" style="margin:12px 0 3px">Kurulum geçmişi</div>
       <div class="tw" style="max-height:160px"><table class="tbl"><thead><tr><th>Zaman</th><th>İşlem</th><th>Sonuç</th></tr></thead><tbody id="swHistBody"><tr><td colspan="3" class="empty">—</td></tr></tbody></table></div>`)}
-      ${card('GitHub Eklenti Mağazası', 'puzzle', `<div class="note" style="margin-bottom:8px">SARI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste, ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister; her eklenti yalnız kendi klasörüne kurulur.</div>
+      ${card('GitHub Eklenti Mağazası', 'puzzle', `<div class="note" style="margin-bottom:8px">EROAI'nın ihtiyaç duyduğun açık kaynak bir araç/eklentiyi GitHub'da bulmasını iste, ya da doğrudan bir depo adı/bağlantısı gir. Kurulum ve çalıştırma HER ZAMAN onayını ister; her eklenti yalnız kendi klasörüne kurulur.</div>
       <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm" id="extCheckBtn"><i data-i="refresh"></i>Güncellemeleri kontrol et</button></div>
       <div id="extSearchOut" style="display:none;margin-bottom:10px"><div class="tw" style="max-height:220px"><table class="tbl"><thead><tr><th>Depo</th><th>Açıklama</th><th></th></tr></thead><tbody id="extSearchBody"></tbody></table></div></div>
       <div class="tw" style="max-height:320px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Bilgi</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
-      ${card('Instagram İzleme (deneysel)', 'eye', `<div class="note" style="margin-bottom:8px">SARI, kendi bağımsız tarayıcısıyla (normal Chrome profiline DOKUNMAZ) belirttiğin kişiden gelen YENİ Instagram mesajlarını arka planda izler ve sesli+masaüstü bildirimle haber verir — mesaj YAZMAZ/GÖNDERMEZ, sadece okur. İlk bağlantıda veya oturum geçersiz olduğunda tarayıcı GÖRÜNÜR açılır; giriş/doğrulamayı SEN yaparsın (SARI şifre/kod yazmaz, CAPTCHA'yı aşmaya çalışmaz). Başlatmak her zaman onay ister.</div>
+      ${card('Instagram İzleme (deneysel)', 'eye', `<div class="note" style="margin-bottom:8px">EROAI, kendi bağımsız tarayıcısıyla (normal Chrome profiline DOKUNMAZ) belirttiğin kişiden gelen YENİ Instagram mesajlarını arka planda izler ve sesli+masaüstü bildirimle haber verir — mesaj YAZMAZ/GÖNDERMEZ, sadece okur. İlk bağlantıda veya oturum geçersiz olduğunda tarayıcı GÖRÜNÜR açılır; giriş/doğrulamayı SEN yaparsın (EROAI şifre/kod yazmaz, CAPTCHA'yı aşmaya çalışmaz). Başlatmak her zaman onay ister.</div>
       <div class="flex wrap" style="margin-bottom:9px"><input id="igName" class="inp" style="flex:1;min-width:140px" placeholder="Görev adı (iste­ğe bağlı)"><input id="igContact" class="inp" style="flex:1;min-width:160px" placeholder="İzlenecek kişi (Instagram görünen adı)"><button class="btn sm gold" id="igAddBtn"><i data-i="plus"></i>Görev Oluştur</button></div>
       <div class="kv" style="margin-bottom:6px"><span>Arka plan süreci</span><span id="igWorkerStatus">—</span></div>
       <div class="tw" style="max-height:260px"><table class="tbl"><thead><tr><th>Görev</th><th>Durum</th><th></th></tr></thead><tbody id="igBody"><tr><td colspan="3" class="empty">Henüz görev yok.</td></tr></tbody></table></div>`)}
       ${card('Öğrenilen programlar', 'grid', `<div class="tw" style="max-height:380px"><table class="tbl"><thead><tr><th>Program</th><th>Açılış</th><th>Son kullanım</th><th>Yol</th><th></th></tr></thead><tbody id="apBody"></tbody></table></div>
-      <div class="note" style="margin-top:8px">Bir programı SARI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
+      <div class="note" style="margin-top:8px">Bir programı EROAI ile (sesle, yazıyla veya buradan) açtıkça listeye eklenir ve hafızana işlenir.</div>`)}`,
     async init(){
       const load = async () => {
         const r = await api('apps', {}); const it = r.items || []; const b = $('#apBody', root);
@@ -232,7 +232,7 @@ const Pages = (() => {
       });
       await load(); await loadExt();
       bind('btnOpenNew', async () => { const n = await askText('Program aç', {icon:'win', placeholder:'Program adı', ok:'Aç'}); if (n){ await doOpen(n); load(); } });
-      bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
+      bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için EROAI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
       bind('extSearchBtn', async () => {
         const q = $('#extQ', root).value.trim(); if (!q) return;
         const wrap = $('#extSearchOut', root), sb = $('#extSearchBody', root);
@@ -262,9 +262,9 @@ const Pages = (() => {
   /* ─── Dosya Yönetimi ─── */
   const files = {
     path: '',
-    html: () => head('Dosya Yönetimi', 'Gözat, aç, bul. Silme/taşıma işlemleri SARI’ya komutla yapılır ve onay ister') + `
+    html: () => head('Dosya Yönetimi', 'Gözat, aç, bul. Silme/taşıma işlemleri EROAI’ya komutla yapılır ve onay ister') + `
       <div class="flex wrap" style="margin-bottom:9px">
-        <button class="btn sm" data-q="desktop">Masaüstü</button><button class="btn sm" data-q="documents">Belgeler</button><button class="btn sm" data-q="downloads">İndirilenler</button><button class="btn sm" data-q="pictures">Resimler</button><button class="btn sm" data-q="projects">SARI Projeler</button>
+        <button class="btn sm" data-q="desktop">Masaüstü</button><button class="btn sm" data-q="documents">Belgeler</button><button class="btn sm" data-q="downloads">İndirilenler</button><button class="btn sm" data-q="pictures">Resimler</button><button class="btn sm" data-q="projects">EROAI Projeler</button>
         <button class="btn sm" id="fUp"><i data-i="up2"></i>Üst klasör</button>
         <input id="fPath" class="inp" style="flex:1;min-width:200px" placeholder="Klasör yolu..."><button class="btn sm gold" id="fGo">Git</button>
         <input id="fFilter" class="inp" style="width:140px" placeholder="Bu klasörde filtrele">
@@ -304,15 +304,15 @@ const Pages = (() => {
       <div class="cols c2">
         ${card('Genel', 'gear', `
           ${setRow('swFull', 'Tam Kontrol', 'Sıradan işlemleri sormadan yap. Güvenlik/şifre/ödeme/silme/kapatma her zaman sorulur.', 0)}
-          ${setRow('swMic', 'Sesli mod (mikrofon)', 'Kapalıyken SARI seni dinlemez; yazıyla kullanabilirsin.', 1)}
+          ${setRow('swMic', 'Sesli mod (mikrofon)', 'Kapalıyken EROAI seni dinlemez; yazıyla kullanabilirsin.', 1)}
           ${setRow('swYetki2', 'Tam Yetki — her şeyi otomatik onayla', 'Silme, üzerine yazma, kurulum, kapatma gibi onay isteyen işlemler sormadan yapılır. Şifre/ödeme sayfalarına girmek ve diski biçimlendirmek gibi geri döndürülemez işlemler yine engellenir. Her işlem denetim kaydına yazılır. Acil durdurma: Ctrl+Alt+F12.', 0)}
-          ${setRow('swKbd', 'Klavye kontrolü', 'SARI’nın tuş basması ve yazması.', 1)}
-          ${setRow('swMouse', 'Fare kontrolü', 'SARI’nın tıklaması, sürüklemesi, kaydırması.', 1)}
-          ${setRow('swHidden', 'Gizli modda başlat', 'SARI açılışta pencereyi gizler, arka planda çalışır. (Ctrl+Alt+F11 ile aç/kapat)', 0)}
-          ${setRow('swAuto', 'Windows ile başlat', 'Bilgisayar açılınca SARI otomatik başlar (Başlangıç klasörüne kısayol ekler).', 0)}`)}
+          ${setRow('swKbd', 'Klavye kontrolü', 'EROAI’nın tuş basması ve yazması.', 1)}
+          ${setRow('swMouse', 'Fare kontrolü', 'EROAI’nın tıklaması, sürüklemesi, kaydırması.', 1)}
+          ${setRow('swHidden', 'Gizli modda başlat', 'EROAI açılışta pencereyi gizler, arka planda çalışır. (Ctrl+Alt+F11 ile aç/kapat)', 0)}
+          ${setRow('swAuto', 'Windows ile başlat', 'Bilgisayar açılınca EROAI otomatik başlar (Başlangıç klasörüne kısayol ekler).', 0)}`)}
         <div style="display:flex;flex-direction:column;gap:12px">
-          ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div>`)}
-          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div id="provInstallRow" class="flex wrap" style="margin-top:6px;display:none"><button class="btn sm" id="btnOllamaInstall"><i data-i="down"></i>Ollama'yı kur</button></div><div id="provModelRow" class="flex wrap" style="margin-top:6px;display:none"><span class="note" id="provModelTxt" style="margin:0 8px 0 0"></span><button class="btn sm" id="btnOllamaModel"><i data-i="down"></i>Önerilen modeli indir</button></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir (Gemini ücretsiz, kalıcı, sınırsız ana sağlayıcıdır). Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
+          ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div><div class="note" style="margin-top:6px">Bu kendi Gemini API anahtarındır (Google'dan aldığın); lisans durumundan BAĞIMSIZDIR, lisans olmasa da her zaman girilebilir/değiştirilebilir.</div>`, 'id="apiCard"')}
+          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="note" style="margin-top:2px">Ana beyin TEK başına Gemini'dir (kullanıcı isteğiyle Ollama kaldırıldı). Ses her zaman Gemini Live üzerinden gider.</div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div>`)}
           ${card('Görünüm ve Tema', 'layers', `<div id="themeBox" class="theme-grid"></div><div class="note" style="margin:8px 0 6px">Tema ya da rengi sesle de değiştirebilirsin: “neon temasına geç”, “arayüzü mavi yap”.</div><div class="ptl">Göster / gizle</div><div id="hideBox" class="hide-grid"></div><div class="flex wrap" style="margin-top:8px"><button class="btn" id="hideAll"><i data-i="check"></i>Hepsini göster</button></div>`)}
           ${card('Hesaplar ve Profil', 'shield', `<div id="acctBox" class="note">Yükleniyor…</div>`)}
           ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Bir çipe tıkla: ses anında değişir. kalem ile adını değiştir.</div>`)}
@@ -341,44 +341,17 @@ const Pages = (() => {
       }
       bind('permAll', async () => { const x = await api('permission_request', {kind:'all'}); toast(x.message || x.error, !x.ok); if (x.items) paintPerms(x.items); });
       bind('btnKey', () => apiKeyDialog());
-      bind('btnElev', async () => { if (!await confirmBox('Yönetici olarak yeniden başlat', 'Windows UAC penceresi açılacak; onaylarsan SARI yönetici yetkisiyle yeniden başlar.', 'Devam')) return; const x = await api('elevate', {}); toast(x.message || x.error, !x.ok); });
+      bind('btnElev', async () => { if (!await confirmBox('Yönetici olarak yeniden başlat', 'Windows UAC penceresi açılacak; onaylarsan EROAI yönetici yetkisiyle yeniden başlar.', 'Devam')) return; const x = await api('elevate', {}); toast(x.message || x.error, !x.ok); });
       bind('btnClr', async () => { if (!await confirmBox('Geçmiş silinsin mi?', 'Görev geçmişi ve işlem kayıtları silinir. Öğrenilen programlar ve notlar kalır.', 'Sil', true)) return; const x = await api('clear_history', {}); toast(x.message || x.error, !x.ok); });
       await paintProvider();
-      const pp = $('#provPills', root);
-      if (pp) pp.querySelectorAll('[data-pv]').forEach(b => b.onclick = async () => {
-        const x = await api('setting', {key:'ai_provider_mode', value: b.dataset.pv});
-        toast(x.message || x.error, !x.ok);
-        await paintProvider();
-      });
-      bind('btnOllamaInstall', async () => {
-        const x = await api('ollama_install_bg', {});
-        toast(x.message || x.error, !x.ok);
-      });
-      bind('btnOllamaModel', async () => {
-        const x = await api('ollama_model_bg', {});
-        toast(x.message || x.error, !x.ok);
-      });
     }
   };
 
   async function paintProvider(){
-    const el = $('#provPills', root); if (!el || !el.isConnected) return;
+    const now = $('#provNow', root); if (!now || !now.isConnected) return;
     const r = await api('provider_status', {});
     if (!r.ok) return;
-    el.querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === r.mode || (b.dataset.pv === 'ollama' && r.mode === 'yerel')));
-    const now = $('#provNow', root);
-    if (now) now.innerHTML = r.mode === 'gemini' ? (r.gemini_key ? '<span class="tag ok">GEMİNİ</span>' : '<span class="tag no">GEMİNİ (anahtar yok)</span>')
-      : (r.mode === 'ollama' || r.mode === 'yerel') ? (r.ollama_running && r.ollama_models.length ? `<span class="tag ok">OLLAMA — ${esc(r.ollama_models[0])}</span>` : '<span class="tag no">OLLAMA (hazır değil)</span>')
-      : '<span class="tag na">OTOMATİK (Gemini ana, gerekirse Ollama yedek)</span>';
-    const os = $('#provOllama', root);
-    if (os) os.innerHTML = !r.ollama_installed ? '<span class="tag na">kurulu değil</span>' : !r.ollama_running ? '<span class="tag no">kurulu, çalışmıyor</span>' : `<span class="tag ok">çalışıyor (${r.ollama_models.length} model)</span>`;
-    const instRow = $('#provInstallRow', root); if (instRow) instRow.style.display = r.ollama_installed ? 'none' : 'flex';
-    const modRow = $('#provModelRow', root);
-    if (modRow){
-      const show = r.ollama_installed && r.recommended_model && !r.recommended_model_ready;
-      modRow.style.display = show ? 'flex' : 'none';
-      const t = $('#provModelTxt', root); if (t && show) t.textContent = `Önerilen: ${r.recommended_model} (${r.hw_level || ''} donanım)`;
-    }
+    now.innerHTML = r.gemini_key ? '<span class="tag ok">GEMİNİ</span>' : '<span class="tag no">GEMİNİ (anahtar yok)</span>';
   }
 
 
@@ -416,13 +389,13 @@ const Pages = (() => {
   const voice = {
     html: () => head('Sesli Asistan', 'Gemini Live ile gerçek zamanlı konuşma') + `
       <div class="cols c2">
-        ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Çipe tıkla → ses anında değişir, SARI yeni sesiyle selam verir. kalem simgesiyle istediğin zaman çipin adını değiştir.</div>`)}
+        ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Çipe tıkla → ses anında değişir, EROAI yeni sesiyle selam verir. kalem simgesiyle istediğin zaman çipin adını değiştir.</div>`)}
         ${card('Kontrol', 'mic', `
           ${setRow('swMic', 'Mikrofon', 'Kapalıyken seni dinlemez.', 1)}
           <div class="flex wrap" style="margin-top:12px"><button class="btn" id="vPause"><i data-i="stop"></i>Duraklat / devam</button><button class="btn" id="vCut"><i data-i="close"></i>Konuşmayı kes</button></div>
           <div class="kv" style="margin-top:12px"><span>Durum</span><span id="vState">—</span></div>
           <div class="kv"><span>Mikrofon seviyesi</span><span style="width:160px"><div class="srow" style="position:relative;left:0;width:100%;height:12px;border:0;background:transparent"><div class="bar" style="left:0;right:0;bottom:3px"><b id="vLevel" class="g"></b></div></div></span></div>`)}
-        ${card('Nasıl çalışır?', 'info', `<div class="note" style="line-height:1.6">• Konuşmaya başla; SARI sustuğunda ~0,35 sn içinde yanıtlar.<br>• “Dur”, “iptal” de: çalışan görev ve ses hemen kesilir.<br>• Gizliyken de dinler (Gizli mod).<br>• Her şeyi yazıyla da yapabilirsin: Ana Ekran’daki kutuya yaz.<br>• SARI konuşurken mikrofon geçici kapatılır (kendi sesini duymaması için).</div>`)}
+        ${card('Nasıl çalışır?', 'info', `<div class="note" style="line-height:1.6">• Konuşmaya başla; EROAI sustuğunda ~0,35 sn içinde yanıtlar.<br>• “Dur”, “iptal” de: çalışan görev ve ses hemen kesilir.<br>• Gizliyken de dinler (Gizli mod).<br>• Her şeyi yazıyla da yapabilirsin: Ana Ekran’daki kutuya yaz.<br>• EROAI konuşurken mikrofon geçici kapatılır (kendi sesini duymaması için).</div>`)}
       </div>`,
     async init(){
       wireSwitches(); { const r = await api('about', {}); if (r.ok) chipPicker(root, r.chips); } bind('vPause', async () => { const r = await api('pause', {}); toast(r.message || r.error); });
@@ -490,7 +463,7 @@ const Pages = (() => {
 
   /* ─── Güvenlik ─── */
   const security = {
-    html: () => head('Güvenlik', 'SARI’nın ne yapabildiği ve ne zaman sorduğu', `<button class="btn danger" id="secKill"><i data-i="stop"></i>ACİL DURDUR</button><button class="btn" id="secClr"><i data-i="trash"></i>Kayıtları temizle</button>`) + `
+    html: () => head('Güvenlik', 'EROAI’nın ne yapabildiği ve ne zaman sorduğu', `<button class="btn danger" id="secKill"><i data-i="stop"></i>ACİL DURDUR</button><button class="btn" id="secClr"><i data-i="trash"></i>Kayıtları temizle</button>`) + `
       <div class="cols c2" style="grid-template-columns:1fr 1.5fr">
         <div style="display:flex;flex-direction:column;gap:12px">
           ${card('Her zaman sorulanlar', 'lock', `<div class="note" style="line-height:1.7">Tam Kontrol AÇIK olsa bile:<br>• Güvenlik ayarları (Defender, güvenlik duvarı, UAC)<br>• Şifre / ödeme / giriş pencerelerine yazma<br>• Dosya / klasör silme (Geri Dönüşüm Kutusu’na)<br>• Kapatma / yeniden başlatma<br>• Yönetici (UAC) işlemleri<br>• Mevcut dosyanın üzerine yazma<br>• Çalıştırılabilir dosya indirme<br>• Kodu internete (GitHub) yükleme</div>`)}
@@ -517,10 +490,10 @@ const Pages = (() => {
 
   /* ─── Hakkında ─── */
   const about = {
-    html: () => head('Hakkında', 'SARI v3.0 PRO') + `
+    html: () => head('Hakkında', 'EROAI v3.0 PRO') + `
       <div class="cols c2">
-        ${card('SARI', 'info', `<div class="kv"><span>Sürüm</span><span id="abVer">—</span></div><div class="kv"><span>Tasarım ve geliştirme</span><span><b>ERHAN YAMAN</b></span></div><div class="kv"><span>Yapay zekâ</span><span>Google Gemini (Live API)</span></div><div class="kv"><span>Arayüz</span><span>SARI Web Arayüzü (1154×648 tasarım, her çözünürlüğe ölçeklenir)</span></div><div class="kv"><span>Veri klasörü</span><span id="abData" style="max-width:300px;overflow:hidden;text-overflow:ellipsis">—</span></div>`)}
-        ${card('Bilinen sınırlar (dürüst liste)', 'warn', `<div class="note" style="line-height:1.65">• Yönetici (UAC) pencerelerine fare/klavye gönderilemez; SARI yönetici olarak açılmalı.<br>• GPU yüzdesi yalnızca NVIDIA (nvidia-smi) veya Windows sayaçlarıyla okunabilirse görünür; yoksa “—”.<br>• Hava durumu internet gerektirir (wttr.in).<br>• Ekran kaydı, Xbox Game Bar kısayolunu (Win+Alt+R) gönderir; Game Bar kapalıysa kayıt başlamaz.<br>• Şifre, ödeme ve kişisel veri adımları her zaman sana sorulur.</div>`)}
+        ${card('EROAI', 'info', `<div class="kv"><span>Sürüm</span><span id="abVer">—</span></div><div class="kv"><span>Tasarım ve geliştirme</span><span><b>ERHAN YAMAN</b></span></div><div class="kv"><span>Yapay zekâ</span><span>Google Gemini (Live API)</span></div><div class="kv"><span>Arayüz</span><span>EROAI Web Arayüzü (1154×648 tasarım, her çözünürlüğe ölçeklenir)</span></div><div class="kv"><span>Veri klasörü</span><span id="abData" style="max-width:300px;overflow:hidden;text-overflow:ellipsis">—</span></div>`)}
+        ${card('Bilinen sınırlar (dürüst liste)', 'warn', `<div class="note" style="line-height:1.65">• Yönetici (UAC) pencerelerine fare/klavye gönderilemez; EROAI yönetici olarak açılmalı.<br>• GPU yüzdesi yalnızca NVIDIA (nvidia-smi) veya Windows sayaçlarıyla okunabilirse görünür; yoksa “—”.<br>• Hava durumu internet gerektirir (wttr.in).<br>• Ekran kaydı, Xbox Game Bar kısayolunu (Win+Alt+R) gönderir; Game Bar kapalıysa kayıt başlamaz.<br>• Şifre, ödeme ve kişisel veri adımları her zaman sana sorulur.</div>`)}
       </div>
       <div class="cols c2" style="margin-top:12px"><div id="sysDetail" style="grid-column:1/-1"></div></div>`,
     async init(){ const r = await api('about', {}); if (r.ok){ $('#abVer', root).textContent = r.version; $('#abData', root).textContent = r.data_dir; }

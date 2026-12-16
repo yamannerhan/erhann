@@ -24,7 +24,7 @@ def _proj(ctx: ToolContext, project: str) -> Path:
 
 
 def design_preview(ctx: ToolContext, project: str, html: str, title: str = "", notes: str = "") -> ToolResult:
-    """Taslagi yazar, SARI tarayicisinda acar, PNG goruntusunu kaydeder."""
+    """Taslagi yazar, EROAI tarayicisinda acar, PNG goruntusunu kaydeder."""
     if not html or len(html) < 80 or "<" not in html:
         return ToolResult("Hata: 'html' tam bir HTML sayfasi olmali (<html>...</html>, satir ici CSS).")
     root = _proj(ctx, project)
@@ -216,12 +216,12 @@ def design_image(ctx: ToolContext, project: str, prompt: str, revise_of: str = "
     full = (("Edit this existing UI mockup as instructed, keep everything else identical. Instructions: " if base else STYLE + "Design: ") + prompt)
     if ctx.ui is not None and hasattr(ctx.ui, "write_log"):
         try:
-            ctx.ui.write_log("SARI: Görsel oluşturuluyor…")
+            ctx.ui.write_log("EROAI: Görsel oluşturuluyor…")
         except Exception:  # noqa: BLE001
             pass
     png, info = _gemini_image(full, base)
     if not png:
-        return ToolResult(f"Gorsel uretilemedi: {info}. Yedek yol: design_preview ile HTML taslak uret (SARI tarayicisinda gosterilir).")
+        return ToolResult(f"Gorsel uretilemedi: {info}. Yedek yol: design_preview ile HTML taslak uret (EROAI tarayicisinda gosterilir).")
     n = 1 + len(list(d.glob("gorsel_v*.png")))
     f = d / f"gorsel_v{n}.png"
     f.write_bytes(png)

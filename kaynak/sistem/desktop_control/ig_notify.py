@@ -13,7 +13,7 @@ import sys
 
 IS_WIN = sys.platform == "win32"
 _NOWIN = 0x08000000 if IS_WIN else 0
-APP_ID = "SARI.Instagram"
+APP_ID = "EROAI.Instagram"
 
 _TOAST_PS = r'''
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] | Out-Null
@@ -60,15 +60,15 @@ def play_notification_sound() -> tuple[bool, str]:
 
 
 def notify_new_message(contact: str, preview: str) -> None:
-    title = f"SARI — Instagram: {contact or 'Yeni mesaj'}"
+    title = f"EROAI — Instagram: {contact or 'Yeni mesaj'}"
     body = (preview or "")[:140]
     send_desktop_notification(title, body)
     play_notification_sound()
 
 
 def notify_session_expired(contact: str = "") -> None:
-    send_desktop_notification("SARI — Instagram oturumu", "Instagram oturumu gecersiz; yeniden giris gerekiyor.")
+    send_desktop_notification("EROAI — Instagram oturumu", "Instagram oturumu gecersiz; yeniden giris gerekiyor.")
 
 
 def notify_task_error(task_name: str, error: str) -> None:
-    send_desktop_notification(f"SARI — Gorev hatasi: {task_name}", (error or "")[:140])
+    send_desktop_notification(f"EROAI — Gorev hatasi: {task_name}", (error or "")[:140])

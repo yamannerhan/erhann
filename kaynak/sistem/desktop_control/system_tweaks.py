@@ -2,7 +2,7 @@
 
 Guvenlik ilkeleri:
  * Her uygulama/geri alma kullaniciya ayrintili sorulur — "Tam Yetki" modunda bile (guvenligi dusuren islemler).
- * Yonetici gerekiyorsa Windows UAC penceresi acilir (SARI UAC'yi atlatmaz).
+ * Yonetici gerekiyorsa Windows UAC penceresi acilir (EROAI UAC'yi atlatmaz).
  * Islemden once geri yukleme noktasi denenir; her islem denetim kaydina yazilir.
  * Sonuc islemden SONRA ayri bir kontrol betigiyle dogrulanir; basarisizsa dogru soylenir (sahte basari yok).
  * Windows'un kendi korumalari (Defender "Kurcalama Korumasi", Edge'in bazi bolgelerde kaldirilamamasi) asilmaz.
@@ -75,7 +75,7 @@ CATALOG: dict = {
     "edge": dict(
         title="Microsoft Edge (kaldir)", aliases=("edge", "microsoft edge"),
         info="Edge resmi kaldirici (setup.exe --uninstall --force-uninstall) ile kaldirilir ve yeniden kurulmasi engellenir. "
-             "SARI'nin kendi tarayicisi Edge veya Chrome kullanir: Chrome kurulu degilse once Chrome kurulmali. "
+             "EROAI'nin kendi tarayicisi Edge veya Chrome kullanir: Chrome kurulu degilse once Chrome kurulmali. "
              "Bazi Windows surumlerinde Edge sistem bileseni oldugu icin kaldirma reddedilebilir; sonucu dogrulayip dürüstçe bildiririm.",
         pre="$ch = @(Get-ChildItem \"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\" -ErrorAction SilentlyContinue); if (-not $ch) { Write-Output 'CHROMEYOK' }",
         apply="$s = Get-ChildItem \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\*\\Installer\\setup.exe\" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1; "
@@ -216,7 +216,7 @@ def apply(ctx, ident: str, undo: bool = False, runner=None, checker=None, confir
            "Islemden once geri yukleme noktasi denenir; yonetici (UAC) izni istenir. "
            f"Geri almak istersen 'bunu geri al' demen yeterli. Devam edilsin mi?")
     ask = confirm or safety.confirm
-    ok = bool(ask(f"SARI — Sistem degisikligi ({t['title']})", msg))
+    ok = bool(ask(f"EROAI — Sistem degisikligi ({t['title']})", msg))
     store.log_audit(getattr(ctx, "task_id", None), "system_tweak", {"id": key, "undo": undo},
                     f"ONAY {'VERILDI' if ok else 'REDDEDILDI'} (sistem degisikligi, ozel onay)", safety.CONFIRM, ok)
     if not ok:
@@ -225,7 +225,7 @@ def apply(ctx, ident: str, undo: bool = False, runner=None, checker=None, confir
     pre = t.get("pre", "") if not undo else ""
     script = ""
     if not undo:
-        script += ("try { Checkpoint-Computer -Description 'SARI oncesi' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop } catch { }\n")
+        script += ("try { Checkpoint-Computer -Description 'EROAI oncesi' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop } catch { }\n")
     if pre:
         script += pre + "\n"
     script += (t["undo"] if undo else t["apply"])
@@ -256,7 +256,7 @@ def uninstall_app(ctx, name: str, confirm=None, runner=None) -> str:
     n = (name or "").strip()
     if not n or any(c in n for c in ";|&`$<>\"'\n"):
         return "Gecersiz program adi."
-    ok = bool((confirm or safety.confirm)("SARI — Program kaldir", f"'{n}' programi winget ile KALDIRILACAK. Devam edilsin mi?"))
+    ok = bool((confirm or safety.confirm)("EROAI — Program kaldir", f"'{n}' programi winget ile KALDIRILACAK. Devam edilsin mi?"))
     store.log_audit(getattr(ctx, "task_id", None), "uninstall_app", {"name": n}, f"ONAY {'VERILDI' if ok else 'REDDEDILDI'}", safety.CONFIRM, ok)
     if not ok:
         return "Kullanici onaylamadi."

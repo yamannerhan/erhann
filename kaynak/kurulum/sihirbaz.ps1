@@ -39,10 +39,11 @@ if ($lEntry) {
     $logo = [System.Drawing.Image]::FromStream($ms)
 }
 
-# ---------- renkler / yazi tipleri ----------
+# ---------- renkler / yazi tipleri (mavi -- EROAI'nin kendi uygulama icindeki varsayilan
+# "safir" temasiyla AYNI RGB degerleri; eskiden burasi altin/sari idi) ----------
 function Renk($a, $r, $g, $b) { return [System.Drawing.Color]::FromArgb($a, $r, $g, $b) }
-$altin = Renk 255 255 194 26
-$altin2 = Renk 255 255 216 77
+$altin = Renk 255 58 160 255
+$altin2 = Renk 255 108 192 255
 $yazi = Renk 255 244 241 232
 $soluk = Renk 255 169 164 150
 $fBaslik = New-Object System.Drawing.Font('Segoe UI Semibold', 21)
@@ -96,14 +97,14 @@ function Dugme($metin, $x, $y, $w) {
     $b.Text = $metin; $b.Location = New-Object System.Drawing.Point($x, $y); $b.Size = New-Object System.Drawing.Size($w, 38)
     $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderColor = $altin; $b.FlatAppearance.BorderSize = 1
     $b.BackColor = Renk 255 26 22 14; $b.ForeColor = $yazi; $b.Font = $fKalin; $b.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $b.FlatAppearance.MouseOverBackColor = Renk 255 70 52 12
+    $b.FlatAppearance.MouseOverBackColor = Renk 255 20 48 76
     $form.Controls.Add($b)
     return $b
 }
 $bGeri = Dugme '‹ Geri' 290 416 100
 $bIleri = Dugme 'İleri ›' 540 416 190
 $bIptal = Dugme 'İptal' 400 416 100
-$bIleri.BackColor = Renk 255 120 86 8
+$bIleri.BackColor = Renk 255 15 70 130
 
 $kutu = New-Object System.Windows.Forms.TextBox
 $kutu.Text = $script:Hedef; $kutu.Location = New-Object System.Drawing.Point(290, 175); $kutu.Size = New-Object System.Drawing.Size(335, 28)
@@ -242,14 +243,14 @@ $form.Add_Paint({
     $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'ClearTypeGridFit'; $g.InterpolationMode = 'HighQualityBicubic'
     # arka plan
     $rect = [System.Drawing.Rectangle]::new(0, 0, 760, 480)
-    $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, (Renk 255 12 10 7), (Renk 255 34 25 8), [single]55.0)
+    $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, (Renk 255 7 10 14), (Renk 255 8 22 36), [single]55.0)
     $g.FillRectangle($bg, $rect); $bg.Dispose()
     # sol sahne
     $sol = [System.Drawing.Rectangle]::new(0, 0, 250, 480)
-    $sb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($sol, (Renk 255 24 18 7), (Renk 255 10 8 5), [single]90.0)
+    $sb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($sol, (Renk 255 7 16 26), (Renk 255 5 8 10), [single]90.0)
     $g.FillRectangle($sb, $sol); $sb.Dispose()
     foreach ($p in $parcalar) {
-        $br = New-Object System.Drawing.SolidBrush((Renk $p.a 255 200 60))
+        $br = New-Object System.Drawing.SolidBrush((Renk $p.a 58 160 255))
         $g.FillEllipse($br, [single]$p.x, [single]$p.y, [single]$p.s, [single]$p.s); $br.Dispose()
     }
     $cx = 125.0; $cy = 175.0
@@ -257,13 +258,13 @@ $form.Add_Paint({
     $nab = 0.5 + 0.5 * [Math]::Sin($script:Aci / 18.0)
     for ($k = 0; $k -lt 5; $k++) {
         $rr = 92.0 + $k * 6.0 + $nab * 6.0
-        $pen = New-Object System.Drawing.Pen((Renk ([int](34 - $k * 6)) 255 180 20), 3.0)
+        $pen = New-Object System.Drawing.Pen((Renk ([int](34 - $k * 6)) 58 160 255), 3.0)
         $g.DrawEllipse($pen, [single]($cx - $rr), [single]($cy - $rr), [single]($rr * 2), [single]($rr * 2)); $pen.Dispose()
     }
     # donen yaylar
     $yayR = 84.0
     $pen1 = New-Object System.Drawing.Pen($altin, 4.0); $pen1.StartCap = 'Round'; $pen1.EndCap = 'Round'
-    $pen2 = New-Object System.Drawing.Pen((Renk 200 255 216 77), 2.0); $pen2.StartCap = 'Round'; $pen2.EndCap = 'Round'
+    $pen2 = New-Object System.Drawing.Pen((Renk 200 108 192 255), 2.0); $pen2.StartCap = 'Round'; $pen2.EndCap = 'Round'
     $g.DrawArc($pen1, [single]($cx - $yayR), [single]($cy - $yayR), [single]($yayR * 2), [single]($yayR * 2), [single]$script:Aci, 80.0)
     $g.DrawArc($pen1, [single]($cx - $yayR), [single]($cy - $yayR), [single]($yayR * 2), [single]($yayR * 2), [single]($script:Aci + 180), 80.0)
     $g.DrawArc($pen2, [single]($cx - $yayR - 9), [single]($cy - $yayR - 9), [single](($yayR + 9) * 2), [single](($yayR + 9) * 2), [single](-1.6 * $script:Aci), 120.0)
@@ -279,7 +280,7 @@ $form.Add_Paint({
     # sag icerik (kayarak gelir)
     $t = [Math]::Min(1.0, $script:GecisT); $e = 1 - [Math]::Pow(1 - $t, 3)
     $ox = [single]((1 - $e) * 36); $al = [int](255 * $e)
-    $bBas = New-Object System.Drawing.SolidBrush((Renk $al 255 194 26))
+    $bBas = New-Object System.Drawing.SolidBrush((Renk $al 58 160 255))
     $bYaz = New-Object System.Drawing.SolidBrush((Renk $al 244 241 232))
     $bSol = New-Object System.Drawing.SolidBrush((Renk $al 169 164 150))
     $x0 = 290 + $ox
@@ -304,11 +305,11 @@ $form.Add_Paint({
             $g.DrawString(('%' + [int]$script:Gosterilen), $fYuzde, $bBas, [System.Drawing.PointF]::new($x0, 190))
             # ilerleme cubugu
             $bx = 290; $by = 280; $bw = 440; $bh = 16
-            $zem = New-Object System.Drawing.SolidBrush((Renk 255 32 27 16))
+            $zem = New-Object System.Drawing.SolidBrush((Renk 255 16 22 30))
             $g.FillPath($zem, (Yuvarlak2 $bx $by $bw $bh 8))
             $dolu = [int]($bw * $script:Gosterilen / 100.0)
             if ($dolu -gt 12) {
-                $gr = New-Object System.Drawing.Drawing2D.LinearGradientBrush([System.Drawing.Rectangle]::new($bx, $by, [Math]::Max(2, $dolu), $bh), (Renk 255 255 150 10), (Renk 255 255 224 90), [single]0.0)
+                $gr = New-Object System.Drawing.Drawing2D.LinearGradientBrush([System.Drawing.Rectangle]::new($bx, $by, [Math]::Max(2, $dolu), $bh), (Renk 255 31 122 224), (Renk 255 108 192 255), [single]0.0)
                 $g.FillPath($gr, (Yuvarlak2 $bx $by $dolu $bh 8)); $gr.Dispose()
                 # akan parilti
                 $sx = $bx + (($script:Aci * 3.0) % ($dolu + 60)) - 40

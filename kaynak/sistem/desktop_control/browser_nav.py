@@ -48,7 +48,7 @@ def normalize_url(url: str) -> str:
 
 def is_own_window(title: str) -> bool:
     t = (title or "").strip()
-    return t == "SARI" or t.startswith("SARI v3") or t.startswith("SARI —") or t.startswith("SARI -")
+    return t == "EROAI" or t.startswith("EROAI v3") or t.startswith("EROAI —") or t.startswith("EROAI -")
 
 
 def pick_browser_window(wins: list[dict], foreground_hwnd: int | None = None,
@@ -133,7 +133,7 @@ def _wait_title_change(hwnd: int, before: str, timeout: float = 7.0) -> str:
 
 def navigate(url: str, new_tab: bool = False, prefer: str = "") -> str:
     """Adresi ACIK tarayici sekmesinde acar. new_tab=True ise yeni sekmede.
-    Varsayilan: SARI'nin kendi tarayicisi (hizli, DOM ile kontrol); kullanilamazsa gunluk tarayici + klavye yontemi."""
+    Varsayilan: EROAI'nin kendi tarayicisi (hizli, DOM ile kontrol); kullanilamazsa gunluk tarayici + klavye yontemi."""
     if not prefer:
         try:
             from . import eroai_browser
@@ -141,7 +141,7 @@ def navigate(url: str, new_tab: bool = False, prefer: str = "") -> str:
             if eroai_browser.enabled():
                 b = eroai_browser.get()
                 if b:
-                    return "[SARI tarayicisi] " + b.open(url, new_tab)
+                    return "[EROAI tarayicisi] " + b.open(url, new_tab)
         except Exception:
             pass
     with gui.INPUT_LOCK:            # baska gorev ayni anda fare/klavye kullanmasin

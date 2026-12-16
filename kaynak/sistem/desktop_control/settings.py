@@ -91,6 +91,12 @@ def load() -> dict:
             # eski bir kurulumdan gocen bu deger varsa sessizce otomatik moda dusur.
             if data.get("ai_provider_mode") == "chatgpt":
                 data["ai_provider_mode"] = "otomatik"
+            # Build -75: kullanici istegiyle Ollama "ana beyin" secenegi tamamen kaldirildi --
+            # TEK bulut/metin saglayicisi artik Gemini. Eski bir kurulumdan gocen "ollama"/
+            # "yerel" degeri varsa sessizce Gemini'ye dusur (Ollama modulu silinmedi, sadece
+            # ana-beyin olarak secilemiyor).
+            if data.get("ai_provider_mode") in ("ollama", "yerel"):
+                data["ai_provider_mode"] = "gemini"
             _cache = data
         return dict(_cache)
 

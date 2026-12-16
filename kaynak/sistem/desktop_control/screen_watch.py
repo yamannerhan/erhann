@@ -182,7 +182,7 @@ class ScreenWatch:
                 fg = int(u.GetForegroundWindow() or 0)
                 if fg != self._fg:
                     self._fg = fg
-                    if fg and u.GetWindowTextW(fg, buf, 255) > 0 and "SARI" != buf.value.strip():
+                    if fg and u.GetWindowTextW(fg, buf, 255) > 0 and "EROAI" != buf.value.strip():
                         self._add(f"on plana gecti: {buf.value[:90]}")
             except Exception:
                 pass
