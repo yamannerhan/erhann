@@ -342,10 +342,11 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
             <div class="ip">Başlat menüsüne <b>PowerShell</b> yaz, aç, bu satırı yapıştırıp Enter'a bas. Yönetici izni gerekmez; masaüstüne “SARI AI” kısayolu gelir.</div>
           </div>
 
-          <a class="btn dolu" href="SARI_Kurulum.bat" download data-goatcounter-click="indir-sari">
+          <a class="btn dolu" href="indir/SARI_Kurulum.exe" download="SARI_Kurulum.exe" data-goatcounter-click="indir-sari">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            <span><b>Windows için indir</b><small>Windows 10 ve 11 · indirilen dosyaya çift tıkla, kurulum kendiliğinden başlar</small></span>
+            <span><b>Windows için indir</b><small data-edit="sari_indir_alt" data-label="SARI indirme düğmesi alt yazı">Windows 10 ve 11 · SARI_Kurulum.exe · 4,4 MB</small></span>
           </a>
+          <p class="apk-not" data-edit="sari_not" data-label="SARI indirme notu">İndirilen dosyayı çalıştır. Windows “bilgisayarınız korundu” derse “Ek bilgi” → “Yine de çalıştır”a bas. Yönetici izni gerekmez.</p>
           <div class="btn" style="cursor:default">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
             <span><b>Otomatik güncelleme</b><small><span id="surum">Yeni sürümler uygulama içinden kendiliğinden gelir</span></small></span>
@@ -372,9 +373,9 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
           </div>
           <div class="gal-btn"><button data-yon="-1" aria-label="Önceki">‹</button><button data-yon="1" aria-label="Sonraki">›</button></div>
 
-          <a class="btn beyaz" id="apkBtn" data-goatcounter-click="indir-apk" href="#eroai" onclick="return false" style="opacity:.75;cursor:default">
+          <a class="btn beyaz" id="apkBtn" data-goatcounter-click="indir-apk" href="indir/EROAI.apk" download="EROAI.apk">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            <span><small data-edit="apk_ust" data-label="APK düğmesi üst yazı">Android için ücretsiz</small><b data-edit="apk_yazi" data-label="APK düğmesi yazısı">APK çok yakında</b></span>
+            <span><small data-edit="apk_ust" data-label="APK düğmesi üst yazı">Android için ücretsiz · sürüm 1.0.53 · 8 MB</small><b data-edit="apk_yazi" data-label="APK düğmesi yazısı">EROAİ APK'yı indir</b></span>
           </a>
           <p class="apk-not">İndirdikten sonra dosyaya dokun. Telefon “bilinmeyen kaynak” uyarısı verirse bu kaynağa izin ver ve kur. Güncellemeler uygulamanın içinden gelir.</p>
           <a class="btn hediye" data-goatcounter-click="hediye-whatsapp" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
@@ -435,7 +436,7 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
         <details open><summary>SARI AI nedir?</summary><p>SARI AI, Windows bilgisayarlar için Türkçe konuşan, Jarvis benzeri sesli yapay zeka asistanıdır. Sesli komutla e-posta, WhatsApp, araştırma, belge hazırlama ve zamanlı görev gibi işleri yapar.</p></details>
         <details><summary>EROAİ nedir?</summary><p>EROAİ, Android telefonlar için sesli yapay zeka asistanıdır. Butona basmadan konuşursun; Doktor, Diyetisyen, Öğretmen, Avukat, DEDE ve DELİ gibi 15'ten fazla karakterle sohbet edebilirsin.</p></details>
         <details><summary>Ücretli mi?</summary><p>SARI AI ve EROAİ ücretsizdir. Ücretsiz bir Gemini API anahtarıyla çalışır. EROAİ'de isteğe bağlı Premium karakterler vardır.</p></details>
-        <details><summary>Nasıl kurulur?</summary><p>SARI AI için “Windows için indir” düğmesiyle kurulum dosyasını indirip çift tıkla. EROAİ için APK dosyasını indirip telefonuna kur.</p></details>
+        <details><summary>Nasıl kurulur?</summary><p>SARI AI için “Windows için indir” düğmesiyle SARI_Kurulum.exe dosyasını indirip çalıştır. EROAİ için APK dosyasını indirip telefonuna kur.</p></details>
       </div>
     </div>
   </section>

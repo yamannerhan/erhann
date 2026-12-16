@@ -113,14 +113,20 @@ a{color:var(--mavi)}
         <p class="a">Yeni APK'yı seç ve yükle. Sitedeki “APK'yı indir” düğmesi otomatik olarak bu dosyaya bağlanır. En fazla 95 MB.</p>
         <input type="file" id="apkDosya" accept=".apk,application/vnd.android.package-archive">
         <label for="apkSurum">Sürüm yazısı (isteğe bağlı, düğmenin üstünde görünür)</label>
-        <input type="text" id="apkSurum" placeholder="Android için ücretsiz · sürüm 2.4">
+        <input type="text" id="apkSurum" placeholder="Android için ücretsiz · sürüm 1.0.54 · 8 MB">
         <div class="cubuk" id="apkCubuk"><i></i></div>
         <div class="satir"><button class="btn" id="apkYukle">APK'yı yükle ve yayınla</button></div>
         <p class="a" id="apkDurum" style="margin-top:12px"></p>
       </div>
       <div class="kart">
-        <h2>SARI AI</h2>
-        <p class="a">SARI'nin kurulum dosyası her zaman en son sürümü indirir; burada yapman gereken bir şey yok. Yeni SARI sürümü çıkarınca SARI kendi güncelleme sistemiyle kullanıcılara ulaşır.</p>
+        <h2>SARI AI kurulum dosyası</h2>
+        <p class="a">Yeni SARI_Kurulum.exe'yi seç ve yükle; sitedeki “Windows için indir” düğmesi yeni dosyayı verir. En fazla 95 MB. (Mevcut kullanıcılar SARI'nin kendi güncelleme sistemiyle güncellenir.)</p>
+        <input type="file" id="exeDosya" accept=".exe">
+        <label for="exeAlt">Düğme alt yazısı (isteğe bağlı)</label>
+        <input type="text" id="exeAlt" placeholder="Windows 10 ve 11 · SARI_Kurulum.exe · 4,4 MB">
+        <div class="cubuk" id="exeCubuk"><i></i></div>
+        <div class="satir"><button class="btn" id="exeYukle">Kurulum dosyasını yükle</button></div>
+        <p class="a" id="exeDurum" style="margin-top:12px"></p>
       </div>
     </section>
 
@@ -325,12 +331,31 @@ $('apkYukle').onclick=bekle($('apkYukle'),async()=>{
     const a=sayfa.doc.getElementById('apkBtn');
     a.setAttribute('href','indir/EROAI.apk');a.setAttribute('download','EROAI.apk');a.removeAttribute('onclick');a.removeAttribute('style');a.removeAttribute('target');
     const y=sayfa.doc.querySelector('[data-edit="apk_yazi"]');if(y)y.textContent="EROAİ APK'yı indir";
-    const u=sayfa.doc.querySelector('[data-edit="apk_ust"]');if(u&&$('apkSurum').value.trim())u.textContent=$('apkSurum').value.trim();
+    const u=sayfa.doc.querySelector('[data-edit="apk_ust"]');if(u)u.textContent=$('apkSurum').value.trim()||('Android için ücretsiz · '+(f.size/1048576).toFixed(0)+' MB');
     const not=sayfa.doc.querySelector('.apk-not');
     await sayfaKaydet(serilestir(sayfa.doc),'Panel: APK düğmesi bağlandı');
     c.firstElementChild.style.width='100%';$('apkDurum').textContent='Tamam! APK yayında: hesaphub.online/indir/EROAI.apk';
     bildir('APK yüklendi ve düğme bağlandı.','ok');alanlariCiz();
   }catch(e){$('apkDurum').textContent='';bildir('APK yüklenemedi: '+e.message,'hata');}
+  finally{setTimeout(()=>{c.style.display='none';c.firstElementChild.style.width='0'},2500);}
+});
+
+$('exeYukle').onclick=bekle($('exeYukle'),async()=>{
+  const f=$('exeDosya').files[0];
+  if(!f)return bildir('Önce kurulum dosyasını seç.','hata');
+  if(f.size>95*1024*1024)return bildir('Dosya 95 MB\'tan büyük; GitHub kabul etmez.','hata');
+  const c=$('exeCubuk');c.style.display='block';c.firstElementChild.style.width='15%';
+  try{
+    $('exeDurum').textContent='Yükleniyor… sayfayı kapatma.';
+    const veri=await dosyaB64(f);c.firstElementChild.style.width='35%';
+    const sha=await shaAl('indir/SARI_Kurulum.exe');
+    await dosyaYaz('indir/SARI_Kurulum.exe',veri,sha,'Panel: yeni SARI kurulum dosyası');c.firstElementChild.style.width='80%';
+    const alt=$('exeAlt').value.trim()||('Windows 10 ve 11 · SARI_Kurulum.exe · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB');
+    await sayfaYukle();const el=sayfa.doc.querySelector('[data-edit="sari_indir_alt"]');
+    if(el&&el.textContent!==alt){el.textContent=alt;await sayfaKaydet(serilestir(sayfa.doc),'Panel: SARI indirme yazısı');}
+    c.firstElementChild.style.width='100%';$('exeDurum').textContent='Tamam! Kurulum dosyası yayında: hesaphub.online/indir/SARI_Kurulum.exe';
+    bildir('SARI kurulum dosyası yüklendi.','ok');alanlariCiz();
+  }catch(e){$('exeDurum').textContent='';bildir('Yüklenemedi: '+e.message,'hata');}
   finally{setTimeout(()=>{c.style.display='none';c.firstElementChild.style.width='0'},2500);}
 });
 
