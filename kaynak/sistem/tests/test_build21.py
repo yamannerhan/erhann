@@ -252,6 +252,38 @@ def test_tier_names():
     assert L.TIER["gunluk"] == "Misafir" and L.TIER["haftalik"] == "Pro" and L.TIER["sinirsiz"] == "Sınırsız"
 
 
+def test_wake_word_default_off_and_phrase_is_eroai():
+    # Build -76: uyandirma kelimesi ozelligi varsayilan olarak KAPALI gelmeli (deneysel,
+    # ayri mikrofon akisi) ve varsayilan kelime "eroai" olmali (eski "jarvis" degil).
+    from desktop_control import settings
+    assert settings.DEFAULTS["wake_word_enabled"] is False
+    assert settings.DEFAULTS["wake_word_phrase"] == "eroai"
+
+
+def test_wake_word_module_rebranded_and_degrades_without_package():
+    import wake_word
+    assert wake_word.DEFAULT_WAKE_WORD == "eroai"
+    # speech_recognition bu ortamda kurulu degil -- ozellik cokmemeli, sadece "yok" demeli.
+    assert wake_word.WakeWordListener.available() is False
+    calls = []
+
+    class FakeUI:
+        muted = True
+
+        def write_log(self, msg):
+            calls.append(msg)
+
+    wl = wake_word.WakeWordListener(on_wake=lambda t: None, ui=FakeUI())
+    wl.start()  # cokmemeli; paket yoksa tek satir log yazip donmeli
+    assert any("kurulu degil" in c for c in calls)
+
+
+    # Not: main.py bu test ortaminda import edilemez (pyaudio kurulu degil — ayni kisit
+    # uygulamanin kendisi icin de gecerli, bu projede main.py hic birim-testi edilmiyor).
+    # JarvisLive.__init__'teki uyandirma-kelimesi kablolamasi try/except ile sarili ve
+    # elle incelendi; ayrica main.py `python3 -m py_compile` ile sozdizimi kontrolunden gecti.
+
+
 def test_default_repo_hardcoded():
     from desktop_control import settings
     assert settings.DEFAULTS["update_repo"] == "yamannerhan/erhann"

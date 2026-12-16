@@ -17,7 +17,7 @@ const Pages = (() => {
     applySettings(r.settings); return r;
   }
   function wireSwitches(){
-    const map = {swFull:'full_control', swKbd:'keyboard', swMouse:'mouse', swHidden:'hidden_mode', swAuto:'autostart', swReuse:'reuse_tab', swBadge:'cursor_badge', swPerf:'perf_mode', swYetki:'auto_approve_all', swYetki2:'auto_approve_all', swLoc:'auto_location', swOwn:'own_browser'};
+    const map = {swFull:'full_control', swKbd:'keyboard', swMouse:'mouse', swHidden:'hidden_mode', swAuto:'autostart', swReuse:'reuse_tab', swBadge:'cursor_badge', swPerf:'perf_mode', swYetki:'auto_approve_all', swYetki2:'auto_approve_all', swLoc:'auto_location', swOwn:'own_browser', swWake:'wake_word_enabled'};
     for (const [id, key] of Object.entries(map)){
       const el = $('#' + id, root); if (!el) continue;
       el.classList.toggle('on', key === 'keyboard' || key === 'mouse' || key === 'reuse_tab' || key === 'cursor_badge' || key === 'auto_location' || key === 'own_browser' ? S.settings[key] !== false : !!S.settings[key]);
@@ -47,6 +47,7 @@ const Pages = (() => {
           ${setRow('swOwn', 'EROAI’nın kendi tarayıcısı', 'Web işleri (YouTube, formlar, hesaplar) EROAI’nın kendi tarayıcı penceresinde ve sayfayı doğrudan okuyarak yapılır: çok daha hızlı ve güvenilir. Eklenti de kurabilir.', 1)}
           ${setRow('swReuse', 'Açık sekmeyi kullan', 'Adresler yeni sekme/pencere açmadan, açık tarayıcı sekmesinde açılır.', 1)}
           ${setRow('swHidden', 'Gizli mod (arka plan)', 'Pencereyi gizler; EROAI dinlemeye ve çalışmaya devam eder. Geri getirmek için Ctrl+Alt+F11.', 0)}
+          ${setRow('swWake', 'Uyandırma kelimesi ("eroai")', 'Mikrofon kapalıyken arka planda "eroai" kelimesini dinler, duyunca EROAI\'yi otomatik uyandırır. Ayrı bir mikrofon akışı kullanır (deneysel); açtıktan sonra EROAI\'yi yeniden başlatman gerekir.', 0)}
           <div style="margin-top:12px" class="flex wrap"><button class="btn danger" id="btnKill"><i data-i="stop"></i>ACİL DURDUR</button><span class="note">Kısayol: Ctrl+Alt+F12 (her yerden çalışır)</span></div>`)}
         ${card('Bilgisayar görevi ver', 'robot', `
           <textarea id="goalIn" class="inp" rows="4" style="width:100%" placeholder="Örn: Not Defteri’ni aç, ‘Merhaba’ yaz ve Masaüstü’ne kaydet"></textarea>

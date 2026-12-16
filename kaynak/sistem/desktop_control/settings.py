@@ -49,6 +49,8 @@ DEFAULTS = {
     "ai_provider_mode": "otomatik",  # otomatik | gemini | ollama | yerel — METIN sohbetinin GERCEKTEN hangi saglayiciya gittigini belirler (ses her zaman Gemini Live)
     "browser_choice": "chrome",  # chrome | edge — EROAI'nin KENDI otomasyon tarayicisi icin tercih (Windows'un varsayilan tarayicisini DEGISTIRMEZ)
     "admin_autostart": False,   # acilista UAC sormadan YONETICI olarak baslasin mi (admin_autostart.py'deki kayitli Gorev Zamanlayicisi gorevi uzerinden) — varsayilan KAPALI, acik onayla kurulur
+    "wake_word_enabled": False,  # Build -76: "eroai" uyandirma kelimesi dinleyicisi — varsayilan KAPALI (ayri mikrofon akisi, acik onayla acilir)
+    "wake_word_phrase": "eroai",  # dinlenecek uyandirma kelimesi
 }
 _cache: dict | None = None
 

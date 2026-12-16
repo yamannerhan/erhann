@@ -309,6 +309,24 @@ class JarvisLive:
             except Exception as e:  # noqa: BLE001
                 print(f"[EROAI] Desktop Control baslatilamadi: {e}")
 
+        # Build -76: opsiyonel "eroai" uyandirma kelimesi dinleyicisi (kullanici istegiyle,
+        # acik kaynak bir referans projeden uyarlandi). Varsayilan KAPALI; Ayarlar'dan acilir.
+        # Ana Gemini Live mikrofon akisindan AYRIDIR, sadece EROAI SUSTURULMUSKEN dinler
+        # (bkz. wake_word.py). Paket kurulu degilse veya kapaliysa hic baslatilmaz.
+        self._wake_listener = None
+        try:
+            from desktop_control import settings as _wwset
+            if bool(_wwset.get("wake_word_enabled")):
+                import wake_word
+                if wake_word.WakeWordListener.available():
+                    phrase = str(_wwset.get("wake_word_phrase") or wake_word.DEFAULT_WAKE_WORD)
+                    self._wake_listener = wake_word.WakeWordListener(self._on_text_command, self.ui, phrase)
+                    self._wake_listener.start()
+                else:
+                    self.ui.write_log("SYS: Uyandirma kelimesi acik ama gerekli paketler kurulu degil; ozellik kapali kaldi.")
+        except Exception as e:  # noqa: BLE001 -- bu ozellik hic bir sekilde ana uygulamayi dusurmemeli
+            print(f"[EROAI] Uyandirma kelimesi baslatilamadi: {e}")
+
     class _VoiceSwitch(Exception):
         pass
 

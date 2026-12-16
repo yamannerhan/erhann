@@ -96,6 +96,10 @@ def setting(ui, d):
         settings.set_value("voice_mode", bool(val))
     elif key in ("full_control", "keyboard", "mouse", "reuse_tab", "auto_approve_all", "auto_location", "perms_asked", "own_browser", "onboarded", "perf_mode"):
         settings.set_value(key, bool(val))
+    elif key == "wake_word_enabled":
+        settings.set_value(key, bool(val))
+        msg = ("Uyandırma kelimesi (\"eroai\") açıldı; etkili olması için EROAI'yi yeniden başlat."
+               if val else "Uyandırma kelimesi kapatıldı; etkili olması için EROAI'yi yeniden başlat.")
     elif key == "theme":
         from . import customize
 
