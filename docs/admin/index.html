@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yönetim paneli · hesaphub.online</title>
+<link rel="icon" href="../assets/eroai.png">
+<style>
+:root{--bg:#07080b;--kart:#10131a;--kart2:#161a23;--cizgi:#232835;--yazi:#eef0f4;--soluk:#9aa1ad;--sari:#ffc21a;--mavi:#39b8ff;--yesil:#2fd39a;--kirmizi:#ff5a6a}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--bg);color:var(--yazi);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+.kap{width:min(980px,100% - 32px);margin:0 auto;padding:28px 0 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+header img{width:44px;height:44px;border-radius:12px}
+header h1{font-size:22px;flex:1}
+header a{color:var(--soluk);font-size:14px;text-decoration:none}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:20px;padding:22px;margin-bottom:16px}
+.kart h2{font-size:19px;margin-bottom:6px}
+.kart p.a{color:var(--soluk);font-size:14.5px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--soluk);margin:12px 0 6px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;background:var(--kart2);border:1px solid var(--cizgi);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+input:focus,textarea:focus{border-color:var(--sari)}
+textarea{min-height:76px;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--sari);color:#111;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.btn.ikinci{background:var(--kart2);color:var(--yazi);border:1px solid var(--cizgi)}
+.btn:disabled{opacity:.5;cursor:wait}
+.satir{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.sekmeler{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px}
+.sekmeler button{background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:10px 16px;cursor:pointer;white-space:nowrap;min-height:44px}
+.sekmeler button.on{background:var(--sari);color:#111;border-color:transparent;font-weight:700}
+.bolum{display:none}.bolum.on{display:block}
+.gorseller{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gorsel{background:var(--kart2);border:1px solid var(--cizgi);border-radius:14px;padding:10px;text-align:center;font-size:13px;color:var(--soluk)}
+.gorsel img{width:100%;height:150px;object-fit:contain;border-radius:10px;background:#000;margin-bottom:8px}
+.gorsel label{margin:6px 0 0;display:inline-block;background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--yazi)}
+.gorsel input{display:none}
+.anahtar{display:flex;align-items:center;gap:12px;margin-top:10px}
+.anahtar input{width:22px;height:22px;accent-color:var(--yesil)}
+.durum{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--kart2);border:1px solid var(--cizgi);border-radius:14px;padding:12px 18px;max-width:calc(100% - 32px);box-shadow:0 10px 40px #000a;display:none;z-index:9}
+.durum.g{display:block}.durum.ok{border-color:var(--yesil)}.durum.hata{border-color:var(--kirmizi)}
+code{background:var(--kart2);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+ol{padding-left:20px;color:var(--soluk);font-size:14.5px}ol li{margin:4px 0}
+a{color:var(--mavi)}
+.cubuk{height:8px;background:var(--kart2);border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+.cubuk i{display:block;height:100%;width:0;background:var(--sari);transition:width .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kap">
+  <header><img src="../assets/eroai.png" alt=""><h1>Yönetim paneli</h1><a href="../" target="_blank" rel="noopener">Siteyi aç ↗</a></header>
+
+  <!-- İlk kurulum -->
+  <section id="kurulum" class="kart" hidden>
+    <h2>İlk kurulum (bir kez)</h2>
+    <p class="a">Panel, siteyi değiştirebilmek için bir erişim anahtarına ihtiyaç duyar. Anahtarı bu cihazda senin belirlediğin şifreyle kilitleyip saklarız; sonraki girişlerde sadece şifreni yazarsın.</p>
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Bu bağlantıyı aç</a> (GitHub'da giriş yapmış olmalısın).</li>
+      <li>Ad: <code>hesaphub panel</code>, süre: istediğin kadar.</li>
+      <li><b>Repository access</b> → <b>Only select repositories</b> → <code>erhann</code>.</li>
+      <li><b>Permissions → Repository → Contents</b> → <b>Read and write</b>.</li>
+      <li><b>Generate token</b>'a bas, çıkan anahtarı kopyalayıp aşağı yapıştır.</li>
+    </ol>
+    <label for="token">Erişim anahtarı</label>
+    <input type="password" id="token" autocomplete="off" placeholder="github_pat_...">
+    <label for="sifre1">Panel şifren (en az 6 karakter)</label>
+    <input type="password" id="sifre1" autocomplete="new-password">
+    <label for="sifre2">Şifre tekrar</label>
+    <input type="password" id="sifre2" autocomplete="new-password">
+    <div class="satir"><button class="btn" id="kurBtn">Kaydet ve gir</button></div>
+  </section>
+
+  <!-- Giriş -->
+  <section id="giris" class="kart" hidden>
+    <h2>Giriş</h2>
+    <label for="sifre">Şifre</label>
+    <input type="password" id="sifre" autocomplete="current-password">
+    <div class="satir"><button class="btn" id="girBtn">Giriş yap</button><button class="btn ikinci" id="sifirlaBtn">Anahtarı sıfırla</button></div>
+  </section>
+
+  <!-- Panel -->
+  <main id="panel" hidden>
+    <nav class="sekmeler">
+      <button data-s="yazilar" class="on">Yazılar</button>
+      <button data-s="gorseller">Görseller</button>
+      <button data-s="indirmeler">İndirmeler</button>
+      <button data-s="kampanya">Kampanya şeridi</button>
+      <button data-s="istatistik">İstatistik</button>
+    </nav>
+
+    <section class="bolum on" id="s-yazilar">
+      <div class="kart">
+        <h2>Site yazıları</h2>
+        <p class="a">Değiştir, sonra Yayınla'ya bas. Değişiklik 1-2 dakika içinde sitede görünür.</p>
+        <div id="alanlar">Yükleniyor…</div>
+        <div class="satir"><button class="btn" id="yaziKaydet">Yayınla</button></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="s-gorseller">
+      <div class="kart">
+        <h2>Görseller</h2>
+        <p class="a">Bir görselin altındaki “Değiştir”e basıp yenisini seç; aynı yere yüklenir. Telefon ekran görüntüleri dikey olmalı.</p>
+        <div class="gorseller" id="gorseller"></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="s-indirmeler">
+      <div class="kart">
+        <h2>EROAİ APK</h2>
+        <p class="a">Yeni APK'yı seç ve yükle. Sitedeki “APK'yı indir” düğmesi otomatik olarak bu dosyaya bağlanır. En fazla 95 MB.</p>
+        <input type="file" id="apkDosya" accept=".apk,application/vnd.android.package-archive">
+        <label for="apkSurum">Sürüm yazısı (isteğe bağlı, düğmenin üstünde görünür)</label>
+        <input type="text" id="apkSurum" placeholder="Android için ücretsiz · sürüm 2.4">
+        <div class="cubuk" id="apkCubuk"><i></i></div>
+        <div class="satir"><button class="btn" id="apkYukle">APK'yı yükle ve yayınla</button></div>
+        <p class="a" id="apkDurum" style="margin-top:12px"></p>
+      </div>
+      <div class="kart">
+        <h2>SARI AI</h2>
+        <p class="a">SARI'nin kurulum dosyası her zaman en son sürümü indirir; burada yapman gereken bir şey yok. Yeni SARI sürümü çıkarınca SARI kendi güncelleme sistemiyle kullanıcılara ulaşır.</p>
+      </div>
+    </section>
+
+    <section class="bolum" id="s-kampanya">
+      <div class="kart">
+        <h2>Alttaki kampanya şeridi</h2>
+        <div class="anahtar"><input type="checkbox" id="seritAcik"><label for="seritAcik" style="margin:0;color:var(--yazi)">Şerit sitede görünsün</label></div>
+        <label for="seritUst">Üst küçük yazı</label>
+        <input type="text" id="seritUst">
+        <label for="seritYazi">Ana yazı</label>
+        <input type="text" id="seritYazi">
+        <label for="waNo">WhatsApp numarası (başında 90, boşluksuz)</label>
+        <input type="text" id="waNo" inputmode="numeric" placeholder="905xxxxxxxxx">
+        <label for="waMesaj">WhatsApp'ta hazır gelen mesaj (hediye için)</label>
+        <input type="text" id="waMesaj">
+        <div class="satir"><button class="btn" id="kampanyaKaydet">Yayınla</button></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="s-istatistik">
+      <div class="kart">
+        <h2>Ziyaretçi istatistikleri</h2>
+        <p class="a">Site istatistikleri için ücretsiz ve reklamsız <b>GoatCounter</b> kullanılır. Kaç kişi girdi, hangi ülkeden, telefondan mı bilgisayardan mı; ayrıca SARI indirme, APK indirme ve WhatsApp hediye tıklamaları ayrı ayrı sayılır.</p>
+        <ol>
+          <li><a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com/signup</a> adresinden ücretsiz hesap aç.</li>
+          <li>“Code” kısmına kısa bir ad yaz, örneğin <code>hesaphub</code>.</li>
+          <li>Aynı adı aşağı yaz ve Bağla'ya bas.</li>
+        </ol>
+        <label for="gcKod">GoatCounter kodu</label>
+        <input type="text" id="gcKod" placeholder="hesaphub">
+        <div class="satir"><button class="btn" id="gcKaydet">Bağla</button><a class="btn ikinci" id="gcAc" href="#" target="_blank" rel="noopener" hidden>İstatistikleri aç ↗</a></div>
+      </div>
+    </section>
+
+    <div class="satir"><button class="btn ikinci" id="cikis">Çıkış yap</button></div>
+  </main>
+</div>
+<div class="durum" id="durum" role="status"></div>
+
+<script>
+{
+const SAHIP='yamannerhan', DEPO='erhann', DAL='main', KOK='docs/';
+const API='https://api.github.com/repos/'+SAHIP+'/'+DEPO+'/contents/';
+const ANAHTAR='hesaphub-panel-v1';
+const GORSELLER=[['assets/sari.png','SARI logosu'],['assets/eroai.png','EROAİ logosu'],['assets/ero-dede.jpg','Ekran 1'],['assets/ero-karakter.jpg','Ekran 2'],['assets/ero-deli.jpg','Ekran 3'],['assets/ero-ozel.jpg','Ekran 4'],['assets/ero-menu.jpg','Ekran 5'],['assets/og.jpg','Paylaşım görseli (1200×630)']];
+let TOKEN=null, sayfa=null;
+const $=id=>document.getElementById(id);
+
+function bildir(m,tur){const d=$('durum');d.textContent=m;d.className='durum g '+(tur||'');clearTimeout(bildir.t);bildir.t=setTimeout(()=>d.className='durum',tur==='hata'?7000:4000);}
+
+// ---------- şifreleme ----------
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function anahtarUret(sifre,tuz){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(sifre),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:tuz,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function kilitle(metin,sifre){
+  const tuz=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await anahtarUret(sifre,tuz),new TextEncoder().encode(metin));
+  return {tuz:b64(tuz),iv:b64(iv),ct:b64(ct)};
+}
+async function ac(k,sifre){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(k.iv)},await anahtarUret(sifre,unb64(k.tuz)),unb64(k.ct));
+  return new TextDecoder().decode(pt);
+}
+function kayitli(){try{return JSON.parse(localStorage.getItem(ANAHTAR)||'null')}catch(e){return null}}
+
+// ---------- GitHub ----------
+async function gh(yol,secenek){
+  const r=await fetch(yol.startsWith('http')?yol:API+yol,Object.assign({headers:{Authorization:'Bearer '+TOKEN,Accept:'application/vnd.github+json'}},secenek||{}));
+  if(!r.ok){const t=await r.text();const e=new Error(r.status+' '+t.slice(0,160));e.durum=r.status;throw e;}
+  return r.status===204?null:r.json();
+}
+async function dosyaAl(yol){
+  const j=await gh(KOK+yol+'?ref='+DAL+'&t='+Date.now());
+  let icerik=j.content?new TextDecoder().decode(unb64(j.content.replace(/\n/g,''))):null;
+  return {sha:j.sha,icerik};
+}
+async function shaAl(yol){try{return (await gh(KOK+yol+'?ref='+DAL+'&t='+Date.now())).sha}catch(e){if(e.durum===404)return null;throw e}}
+function metinB64(m){const b=new TextEncoder().encode(m);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
+async function dosyaYaz(yol,b64icerik,sha,mesaj){
+  const govde={message:mesaj,content:b64icerik,branch:DAL};if(sha)govde.sha=sha;
+  return gh(KOK+yol,{method:'PUT',body:JSON.stringify(govde)});
+}
+function dosyaB64(f){return new Promise((ok,red)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=red;r.readAsDataURL(f);});}
+
+// ---------- sayfa (index.html) ----------
+async function sayfaYukle(){
+  const d=await dosyaAl('index.html');
+  sayfa={sha:d.sha,html:d.icerik,doc:new DOMParser().parseFromString(d.icerik,'text/html')};
+  return sayfa;
+}
+function serilestir(doc){
+  let h='<!DOCTYPE html>\n'+doc.documentElement.outerHTML;
+  return h;
+}
+async function sayfaKaydet(html,mesaj){
+  await dosyaYaz('index.html',metinB64(html),sayfa.sha,mesaj);
+  await sayfaYukle();
+}
+
+// ---------- arayüz ----------
+function alanlariCiz(){
+  const kutu=$('alanlar');kutu.textContent='';
+  sayfa.doc.querySelectorAll('[data-edit]').forEach(el=>{
+    const id='f_'+el.dataset.edit;
+    const l=document.createElement('label');l.htmlFor=id;l.textContent=el.dataset.label||el.dataset.edit;
+    const t=document.createElement(el.textContent.length>60?'textarea':'input');if(t.tagName==='INPUT')t.type='text';
+    t.id=id;t.value=el.textContent.trim();t.dataset.key=el.dataset.edit;
+    kutu.append(l,t);
+  });
+}
+function gorselleriCiz(){
+  const kutu=$('gorseller');kutu.textContent='';
+  GORSELLER.forEach(([yol,ad],i)=>{
+    const d=document.createElement('div');d.className='gorsel';
+    const img=document.createElement('img');img.src='../'+yol+'?t='+Date.now();img.alt=ad;
+    const s=document.createElement('div');s.textContent=ad;
+    const l=document.createElement('label');l.textContent='Değiştir';
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+    inp.onchange=async()=>{
+      const f=inp.files[0];if(!f)return;
+      if(f.size>8e6){bildir('Görsel 8 MB\'tan küçük olmalı.','hata');return;}
+      try{bildir('Yükleniyor…');const sha=await shaAl(yol);await dosyaYaz(yol,await dosyaB64(f),sha,'Panel: '+ad+' güncellendi');
+        img.src=URL.createObjectURL(f);bildir(ad+' yüklendi. 1-2 dk içinde sitede.','ok');}
+      catch(e){bildir('Yüklenemedi: '+e.message,'hata');}
+    };
+    l.append(inp);d.append(img,s,l);kutu.append(d);
+  });
+}
+function kampanyaCiz(){
+  const doc=sayfa.doc,s=doc.getElementById('serit');
+  $('seritAcik').checked=(s&&s.dataset.kampanya)!=='kapali';
+  const u=doc.querySelector('[data-edit="serit_ust"]'),y=doc.querySelector('[data-edit="serit_yazi"]');
+  $('seritUst').value=u?u.textContent:'';$('seritYazi').value=y?y.textContent:'';
+  const wa=doc.querySelector('a[href*="wa.me/"][data-goatcounter-click="hediye-whatsapp"]')||doc.querySelector('a[href*="wa.me/"]');
+  if(wa){const u2=new URL(wa.href);$('waNo').value=u2.pathname.replace(/\D/g,'');$('waMesaj').value=u2.searchParams.get('text')||'';}
+}
+function istatistikCiz(){
+  const m=sayfa.html.match(/data-goatcounter="https:\/\/([a-z0-9-]+)\.goatcounter\.com/);
+  if(m){$('gcKod').value=m[1];$('gcAc').href='https://'+m[1]+'.goatcounter.com';$('gcAc').hidden=false;}
+}
+async function paneliAc(){
+  $('kurulum').hidden=true;$('giris').hidden=true;$('panel').hidden=false;
+  try{await sayfaYukle();alanlariCiz();gorselleriCiz();kampanyaCiz();istatistikCiz();}
+  catch(e){bildir('Siteye bağlanılamadı: '+e.message,'hata');}
+}
+
+document.querySelectorAll('.sekmeler button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.sekmeler button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.bolum').forEach(x=>x.classList.toggle('on',x.id==='s-'+b.dataset.s));
+});
+
+function bekle(btn,fn){return async()=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}}}
+
+$('kurBtn').onclick=bekle($('kurBtn'),async()=>{
+  const t=$('token').value.trim(),s1=$('sifre1').value,s2=$('sifre2').value;
+  if(!t)return bildir('Erişim anahtarını yapıştır.','hata');
+  if(s1.length<6)return bildir('Şifre en az 6 karakter olmalı.','hata');
+  if(s1!==s2)return bildir('Şifreler aynı değil.','hata');
+  TOKEN=t;
+  try{const r=await gh('https://api.github.com/repos/'+SAHIP+'/'+DEPO);if(!r.permissions||!r.permissions.push)throw new Error('Bu anahtarın yazma izni yok (Contents: Read and write).');}
+  catch(e){TOKEN=null;return bildir('Anahtar çalışmadı: '+e.message,'hata');}
+  try{localStorage.setItem(ANAHTAR,JSON.stringify(await kilitle(t,s1)));}catch(e){}
+  $('token').value=$('sifre1').value=$('sifre2').value='';
+  bildir('Kuruldu, hoş geldin!','ok');paneliAc();
+});
+$('girBtn').onclick=bekle($('girBtn'),async()=>{
+  try{TOKEN=await ac(kayitli(),$('sifre').value);$('sifre').value='';paneliAc();}
+  catch(e){bildir('Şifre yanlış.','hata');}
+});
+$('sifre').addEventListener('keydown',e=>{if(e.key==='Enter')$('girBtn').click();});
+$('sifirlaBtn').onclick=()=>{try{localStorage.removeItem(ANAHTAR)}catch(e){};location.reload();};
+$('cikis').onclick=()=>{TOKEN=null;location.reload();};
+
+$('yaziKaydet').onclick=bekle($('yaziKaydet'),async()=>{
+  try{
+    await sayfaYukle();let degisen=0;
+    document.querySelectorAll('#alanlar [data-key]').forEach(t=>{
+      const el=sayfa.doc.querySelector('[data-edit="'+t.dataset.key+'"]');
+      if(el&&el.textContent.trim()!==t.value.trim()){el.textContent=t.value.trim();degisen++;}
+    });
+    if(!degisen)return bildir('Değişiklik yok.');
+    await sayfaKaydet(serilestir(sayfa.doc),'Panel: '+degisen+' yazı güncellendi');
+    bildir(degisen+' yazı yayınlandı. 1-2 dk içinde sitede.','ok');
+  }catch(e){bildir('Kaydedilemedi: '+e.message,'hata');}
+});
+
+$('apkYukle').onclick=bekle($('apkYukle'),async()=>{
+  const f=$('apkDosya').files[0];
+  if(!f)return bildir('Önce APK dosyasını seç.','hata');
+  if(f.size>95*1024*1024)return bildir('Dosya 95 MB\'tan büyük; GitHub kabul etmez.','hata');
+  const c=$('apkCubuk');c.style.display='block';c.firstElementChild.style.width='15%';
+  try{
+    $('apkDurum').textContent='Dosya hazırlanıyor ('+(f.size/1048576).toFixed(1)+' MB)…';
+    const veri=await dosyaB64(f);c.firstElementChild.style.width='35%';
+    $('apkDurum').textContent='Yükleniyor… Bu birkaç dakika sürebilir, sayfayı kapatma.';
+    const sha=await shaAl('indir/EROAI.apk');
+    await dosyaYaz('indir/EROAI.apk',veri,sha,'Panel: yeni EROAİ APK');c.firstElementChild.style.width='80%';
+    await sayfaYukle();
+    const a=sayfa.doc.getElementById('apkBtn');
+    a.setAttribute('href','indir/EROAI.apk');a.setAttribute('download','EROAI.apk');a.removeAttribute('onclick');a.removeAttribute('style');a.removeAttribute('target');
+    const y=sayfa.doc.querySelector('[data-edit="apk_yazi"]');if(y)y.textContent="EROAİ APK'yı indir";
+    const u=sayfa.doc.querySelector('[data-edit="apk_ust"]');if(u&&$('apkSurum').value.trim())u.textContent=$('apkSurum').value.trim();
+    const not=sayfa.doc.querySelector('.apk-not');
+    await sayfaKaydet(serilestir(sayfa.doc),'Panel: APK düğmesi bağlandı');
+    c.firstElementChild.style.width='100%';$('apkDurum').textContent='Tamam! APK yayında: hesaphub.online/indir/EROAI.apk';
+    bildir('APK yüklendi ve düğme bağlandı.','ok');alanlariCiz();
+  }catch(e){$('apkDurum').textContent='';bildir('APK yüklenemedi: '+e.message,'hata');}
+  finally{setTimeout(()=>{c.style.display='none';c.firstElementChild.style.width='0'},2500);}
+});
+
+$('kampanyaKaydet').onclick=bekle($('kampanyaKaydet'),async()=>{
+  try{
+    await sayfaYukle();const doc=sayfa.doc;
+    const s=doc.getElementById('serit');if(s)s.dataset.kampanya=$('seritAcik').checked?'acik':'kapali';
+    const u=doc.querySelector('[data-edit="serit_ust"]');if(u)u.textContent=$('seritUst').value.trim();
+    const y=doc.querySelector('[data-edit="serit_yazi"]');if(y)y.textContent=$('seritYazi').value.trim();
+    const no=$('waNo').value.replace(/\D/g,'');
+    if(no.length<10)return bildir('WhatsApp numarası eksik görünüyor.','hata');
+    const msj=$('waMesaj').value.trim();
+    doc.querySelectorAll('a[href*="wa.me/"]').forEach(a=>{
+      const url=new URL(a.href);
+      const hediye=a.dataset.goatcounterClick==='hediye-whatsapp'||a.dataset.goatcounterClick==='serit-whatsapp';
+      const yeni='https://wa.me/'+no+(hediye&&msj?'?text='+encodeURIComponent(msj):(url.search||''));
+      a.setAttribute('href',yeni);
+    });
+    await sayfaKaydet(serilestir(doc),'Panel: kampanya şeridi güncellendi');
+    bildir('Kampanya ayarları yayınlandı.','ok');alanlariCiz();
+  }catch(e){bildir('Kaydedilemedi: '+e.message,'hata');}
+});
+
+$('gcKaydet').onclick=bekle($('gcKaydet'),async()=>{
+  const kod=$('gcKod').value.trim().toLowerCase();
+  if(!/^[a-z0-9-]{2,40}$/.test(kod))return bildir('Kod sadece harf, rakam ve tire içermeli.','hata');
+  try{
+    await sayfaYukle();
+    const etiket='<!--istatistik--><script data-goatcounter="https://'+kod+'.goatcounter.com/count" async src="https://gc.zgo.at/count.js"><\/script><!--/istatistik-->';
+    let html=sayfa.html;
+    if(!/<!--istatistik-->[\s\S]*?<!--\/istatistik-->/.test(html))return bildir('Sitede istatistik yeri bulunamadı.','hata');
+    html=html.replace(/<!--istatistik-->[\s\S]*?<!--\/istatistik-->/,etiket);
+    await sayfaKaydet(html,'Panel: GoatCounter istatistik bağlandı');
+    $('gcAc').href='https://'+kod+'.goatcounter.com';$('gcAc').hidden=false;
+    bildir('İstatistik bağlandı. Ziyaretler birkaç dakika içinde görünmeye başlar.','ok');
+  }catch(e){bildir('Bağlanamadı: '+e.message,'hata');}
+});
+
+// başlangıç
+if(kayitli()){$('giris').hidden=false;$('sifre').focus();}else{$('kurulum').hidden=false;}
+}
+</script>
+</body>
+</html>

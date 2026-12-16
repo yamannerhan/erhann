@@ -217,6 +217,8 @@ footer .f2 a:hover{color:var(--yazi)}
 .serit a{display:block;font-family:var(--mono);font-size:clamp(14px,3.6vw,18px);font-weight:700;margin-top:3px}
 .serit a span{color:var(--mavi)}
 .serit button{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;color:#9aa;font-size:26px;width:40px;height:40px;cursor:pointer}
+.serit[data-kampanya="kapali"]{display:none}
+body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
 .kopyalandi{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--sari);color:#111;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;z-index:50;pointer-events:none}
 .kopyalandi.g{opacity:1;transform:translateX(-50%)}
 
@@ -268,8 +270,8 @@ footer .f2 a:hover{color:var(--yazi)}
   <div class="giris">
     <div class="kap">
       <div class="goz"><i></i></div>
-      <h1><span>Erhan Yaman</span></h1>
-      <p>Türkçe konuşan, Jarvis benzeri sesli yapay zeka asistanları geliştiriyorum. Bilgisayarın için SARI AI, telefonun için EROAİ; ikisi de ücretsiz.</p>
+      <h1><span data-edit="hero_baslik" data-label="Ana başlık">Erhan Yaman</span></h1>
+      <p data-edit="hero_yazi" data-label="Ana başlık altı yazı">Türkçe konuşan, Jarvis benzeri sesli yapay zeka asistanları geliştiriyorum. Bilgisayarın için SARI AI, telefonun için EROAİ; ikisi de ücretsiz.</p>
 
       <div class="baglar">
         <a class="bag" href="https://www.instagram.com/reha.ymn/" target="_blank" rel="noopener">
@@ -304,14 +306,14 @@ footer .f2 a:hover{color:var(--yazi)}
   <section id="projeler">
     <div class="kap">
       <h2 class="bb gor">Projeler</h2>
-      <p class="alt gor">Hepsi ücretsiz. SARI AI ve EROAİ kendi ücretsiz Gemini API anahtarınla çalışır.</p>
+      <p class="alt gor" data-edit="projeler_yazi" data-label="Projeler altı yazı">Hepsi ücretsiz. SARI AI ve EROAİ kendi ücretsiz Gemini API anahtarınla çalışır.</p>
 
       <div class="urunler">
         <!-- SARI -->
         <article class="urun gor" id="sari" style="--renk:var(--sari)">
           <div class="etiket"><em>Bilgisayar</em> · Windows 10 ve 11</div>
           <h3><img src="assets/sari.png" alt="SARI AI logosu">SARI AI</h3>
-          <p class="ac">Konuşarak bilgisayarına iş yaptırdığın Türkçe sesli yapay zeka asistanı; kendi Jarvis'in gibi. Sor, yazdır, belge hazırlat, web'de araştırt, e-postanı ve WhatsApp'ını yönettir.</p>
+          <p class="ac" data-edit="sari_aciklama" data-label="SARI AI açıklaması">Konuşarak bilgisayarına iş yaptırdığın Türkçe sesli yapay zeka asistanı; kendi Jarvis'in gibi. Sor, yazdır, belge hazırlat, web'de araştırt, e-postanı ve WhatsApp'ını yönettir.</p>
           <a class="neler" href="#sari-ozellik">SARI neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
 
           <div class="ekran" aria-hidden="true">
@@ -340,7 +342,7 @@ footer .f2 a:hover{color:var(--yazi)}
             <div class="ip">Başlat menüsüne <b>PowerShell</b> yaz, aç, bu satırı yapıştırıp Enter'a bas. Yönetici izni gerekmez; masaüstüne “SARI AI” kısayolu gelir.</div>
           </div>
 
-          <a class="btn dolu" href="SARI_Kurulum.bat" download>
+          <a class="btn dolu" href="SARI_Kurulum.bat" download data-goatcounter-click="indir-sari">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
             <span><b>Windows için indir</b><small>Windows 10 ve 11 · indirilen dosyaya çift tıkla, kurulum kendiliğinden başlar</small></span>
           </a>
@@ -358,7 +360,7 @@ footer .f2 a:hover{color:var(--yazi)}
         <article class="urun gor" id="eroai" style="--renk:var(--mavi)">
           <div class="etiket"><em>Telefon</em> · Android</div>
           <h3><img src="assets/eroai.png" alt="EROAİ logosu">EROAİ</h3>
-          <p class="ac">Telefonunda seninle sesli konuşan yapay zeka. Butona basmana gerek yok, konuşman yeterli. 15'ten fazla karakterden istediğini seç; her biri kendi sesiyle, kendi tarzıyla cevap verir.</p>
+          <p class="ac" data-edit="eroai_aciklama" data-label="EROAİ açıklaması">Telefonunda seninle sesli konuşan yapay zeka. Butona basmana gerek yok, konuşman yeterli. 15'ten fazla karakterden istediğini seç; her biri kendi sesiyle, kendi tarzıyla cevap verir.</p>
           <a class="neler" href="#eroai-ozellik">EROAİ neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
 
           <div class="galeri" tabindex="0" aria-label="EROAİ ekran görüntüleri">
@@ -370,13 +372,13 @@ footer .f2 a:hover{color:var(--yazi)}
           </div>
           <div class="gal-btn"><button data-yon="-1" aria-label="Önceki">‹</button><button data-yon="1" aria-label="Sonraki">›</button></div>
 
-          <a class="btn beyaz" id="apkBtn" href="#eroai" onclick="return false" style="opacity:.75;cursor:default">
+          <a class="btn beyaz" id="apkBtn" data-goatcounter-click="indir-apk" href="#eroai" onclick="return false" style="opacity:.75;cursor:default">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            <span><small>Android için ücretsiz</small><b>APK çok yakında</b></span>
+            <span><small data-edit="apk_ust" data-label="APK düğmesi üst yazı">Android için ücretsiz</small><b data-edit="apk_yazi" data-label="APK düğmesi yazısı">APK çok yakında</b></span>
           </a>
           <p class="apk-not">İndirdikten sonra dosyaya dokun. Telefon “bilinmeyen kaynak” uyarısı verirse bu kaynağa izin ver ve kur. Güncellemeler uygulamanın içinden gelir.</p>
-          <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
-            <span style="display:flex;align-items:center;gap:14px"><span style="font-size:30px">🎁</span><span><b>WhatsApp'tan yaz, hediyeyi kap!</b><small class="hs">Görüşünü ve ekran görüntülerini gönder, 3 ay sınırsız Premium senin olsun.</small></span></span>
+          <a class="btn hediye" data-goatcounter-click="hediye-whatsapp" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
+            <span style="display:flex;align-items:center;gap:14px"><span style="font-size:30px">🎁</span><span><b data-edit="hediye_baslik" data-label="Hediye kutusu başlığı">WhatsApp'tan yaz, hediyeyi kap!</b><small class="hs" data-edit="hediye_yazi" data-label="Hediye kutusu yazısı">Görüşünü ve ekran görüntülerini gönder, 3 ay sınırsız Premium senin olsun.</small></span></span>
             <span class="s">Yaz →</span>
           </a>
 
@@ -450,9 +452,9 @@ footer .f2 a:hover{color:var(--yazi)}
   </div>
 </footer>
 
-<div class="serit" id="serit">
-  <div class="u">EROAİ HEDİYESİ</div>
-  <a href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">WhatsApp’tan yaz, hediyeyi kap <span>→</span></a>
+<div class="serit" id="serit" data-kampanya="acik">
+  <div class="u" data-edit="serit_ust" data-label="Şerit üst yazı">EROAİ HEDİYESİ</div>
+  <a href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener" data-goatcounter-click="serit-whatsapp"><span data-edit="serit_yazi" data-label="Şerit ana yazı">WhatsApp’tan yaz, hediyeyi kap</span> <span>→</span></a>
   <button aria-label="Kapat" id="seritKapat">×</button>
 </div>
 <div class="kopyalandi" id="tost">Kopyalandı ✓</div>
@@ -503,5 +505,6 @@ footer .f2 a:hover{color:var(--yazi)}
   document.querySelectorAll('.gor').forEach(function(el){gozlem?gozlem.observe(el):el.classList.add('v')});
 })();
 </script>
+<!--istatistik--><!--/istatistik-->
 </body>
 </html>
