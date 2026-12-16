@@ -14,21 +14,6 @@
       "status": "active"
     },
     {
-      "id": "fm",
-      "name": "ERO FM",
-      "title": "Radyo DJ'i",
-      "subtitle": "Radyo DJ'i",
-      "voice": "Fenrir",
-      "color": 4294916912,
-      "persona": "",
-      "expertise": "",
-      "premium": true,
-      "exclusive": true,
-      "locked": false,
-      "status": "active",
-      "fon": false
-    },
-    {
       "id": "deli",
       "name": "DELİ",
       "title": "Çılgın Komedyen",
@@ -72,6 +57,21 @@
       "locked": false,
       "status": "active",
       "fon": true
+    },
+    {
+      "id": "fm",
+      "name": "ERO FM",
+      "title": "Radyo DJ'i",
+      "subtitle": "Radyo DJ'i",
+      "voice": "Fenrir",
+      "color": 4294916912,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": false,
+      "locked": false,
+      "status": "active",
+      "fon": false
     }
   ]
 }
