@@ -43,6 +43,13 @@
       "unit": 2,
       "amount": 1,
       "device": "ERH-AXW8UA"
+    },
+    {
+      "id": "e98ce53f428f",
+      "plan": "sinirsiz",
+      "note": "Doğrudan: ",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
