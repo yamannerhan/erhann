@@ -87,7 +87,9 @@
       "type": "kart",
       "chip": "erhan,lina,dede,doktor,sporcu,diyetisyen,falci,ogretmen,avukat,cocuk,teknoloji,furkan,uzman,deli,fm",
       "unit": 6,
-      "amount": 1
+      "amount": 1,
+      "device": "ERH-VMRMNS",
+      "owner": "NİSA"
     },
     {
       "id": "11db6c8c5c5b",
