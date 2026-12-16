@@ -57,6 +57,21 @@
       "locked": false,
       "status": "active",
       "fon": false
+    },
+    {
+      "id": "deli",
+      "name": "DELİ",
+      "title": "Çılgın Komedyen",
+      "subtitle": "Çılgın Komedyen",
+      "voice": "Puck",
+      "color": 4294916912,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": false,
+      "locked": false,
+      "status": "active",
+      "fon": true
     }
   ]
 }
