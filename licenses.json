@@ -86,6 +86,17 @@
       "note": "PC",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "447892c6d226",
+      "plan": "sinirsiz",
+      "note": "promo ERHAN-VSGA2V",
+      "status": "active",
+      "created": "2026-12-16",
+      "type": "kart",
+      "chip": "erhan,lina,dede,doktor,diyetisyen,sporcu,ogretmen,avukat,falci,cocuk,teknoloji,uzman,furkan,fm,deli",
+      "unit": 6,
+      "amount": 1
     }
   ]
 }
