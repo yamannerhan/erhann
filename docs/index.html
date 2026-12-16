@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="tr" data-tema="koyu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Erhan Yaman · SARI AI & EROAİ</title>
+<meta name="description" content="Erhan Yaman'ın yapay zeka uygulamaları: bilgisayar için SARI AI, telefon için EROAİ. Hepsi ücretsiz.">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" href="assets/favicon.ico">
+<link rel="apple-touch-icon" href="assets/sari.png">
+<style>
+:root{
+  --bg:#07080b; --bg2:#0c0e13; --kart:#0f1218; --kart2:#141821; --cizgi:#1d222c;
+  --yazi:#eef0f4; --soluk:#9aa1ad; --soluk2:#6b7280;
+  --sari:#ffc21a; --sari2:#ffd84d; --mavi:#39b8ff; --mavi2:#7fd3ff; --yesil:#2fd39a;
+  --r:28px; --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+[data-tema="acik"]{
+  --bg:#f5f4ef; --bg2:#ecebe4; --kart:#ffffff; --kart2:#f3f2ec; --cizgi:#e2e0d6;
+  --yazi:#14161a; --soluk:#5d6470; --soluk2:#8a909a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--yazi);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:96px;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.kap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* ---------- üst çubuk ---------- */
+.ust{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid color-mix(in srgb,var(--cizgi) 60%,transparent)}
+.ust .kap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.marka{display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.marka .goz{width:38px;height:38px}
+.ust nav{display:flex;gap:6px;align-items:center}
+.ust nav a.l{padding:8px 14px;border-radius:999px;color:var(--soluk);font-size:14px;font-weight:500}
+.ust nav a.l:hover{color:var(--yazi);background:var(--kart)}
+.tema-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--cizgi);background:transparent;color:var(--yazi);display:grid;place-items:center;cursor:pointer}
+.tema-btn svg{width:20px;height:20px}
+
+/* ---------- göz amblemi ---------- */
+.goz{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 50%,#1b2a33 0,#06090c 70%);box-shadow:0 0 0 1px #20303a inset}
+.goz::before{content:"";position:absolute;inset:12%;border-radius:50%;border:2px solid transparent;border-top-color:var(--sari);border-left-color:color-mix(in srgb,var(--sari) 40%,transparent);animation:don 6s linear infinite}
+.goz::after{content:"";position:absolute;inset:12%;border-radius:50%;border:2px solid transparent;border-bottom-color:var(--mavi);border-right-color:color-mix(in srgb,var(--mavi) 40%,transparent);animation:don 9s linear infinite reverse}
+.goz i{position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,var(--sari2) 55%,transparent 72%);box-shadow:0 0 18px 4px color-mix(in srgb,var(--sari) 55%,transparent);animation:nefes 3.2s ease-in-out infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+@keyframes nefes{50%{transform:scale(.82);opacity:.8}}
+
+/* ---------- giriş ---------- */
+.giris{position:relative;text-align:center;padding:72px 0 56px;overflow:hidden}
+.giris::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(600px 340px at 50% 22%,color-mix(in srgb,var(--sari) 16%,transparent),transparent 70%),
+  linear-gradient(var(--cizgi) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,var(--cizgi) 1px,transparent 1px) 0 0/48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 75%);opacity:.55;pointer-events:none}
+.giris .goz{width:190px;height:190px;margin:0 auto 36px}
+.giris h1{font-size:clamp(52px,12vw,112px);line-height:.95;letter-spacing:-.045em;font-weight:800;position:relative}
+.giris h1 span{background:linear-gradient(180deg,var(--yazi),color-mix(in srgb,var(--yazi) 70%,var(--bg)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.giris p{position:relative;color:var(--soluk);font-size:clamp(18px,3.4vw,22px);max-width:620px;margin:22px auto 0}
+
+/* ---------- bağlantı kartları ---------- */
+.baglar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px;position:relative}
+.bag{position:relative;background:var(--kart);border:1px solid var(--cizgi);border-radius:var(--r);padding:22px;text-align:left;transition:transform .2s,border-color .2s}
+.bag:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sari) 45%,var(--cizgi))}
+.bag .ik{width:54px;height:54px;border-radius:16px;background:var(--kart2);display:grid;place-items:center;margin-bottom:22px}
+.bag .ik svg{width:26px;height:26px}
+.bag b{display:block;font-size:20px;letter-spacing:-.01em}
+.bag small{color:var(--soluk);font-size:15px}
+.ok{position:absolute;top:22px;right:22px;width:20px;height:20px;color:var(--soluk)}
+
+/* ---------- bölümler ---------- */
+section{padding:56px 0}
+h2.bb{font-size:clamp(44px,9vw,72px);letter-spacing:-.045em;font-weight:800;line-height:1}
+.alt{color:var(--soluk);font-size:clamp(17px,3vw,20px);margin-top:14px;max-width:560px}
+.urunler{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:40px}
+.urun{background:var(--bg2);border:1px solid var(--cizgi);border-radius:34px;padding:30px;display:flex;flex-direction:column}
+.etiket{font-family:var(--mono);font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--soluk)}
+.etiket em{font-style:normal;color:var(--renk)}
+.urun h3{display:flex;align-items:center;gap:16px;font-size:clamp(48px,9vw,70px);letter-spacing:-.05em;font-weight:800;line-height:1;margin:18px 0 14px}
+.urun h3 img{width:64px;height:64px;border-radius:18px}
+.urun .ac{color:var(--soluk);font-size:clamp(17px,3vw,20px)}
+.urun .neler{display:inline-flex;align-items:center;gap:8px;color:var(--renk);font-size:19px;font-weight:600;margin-top:16px}
+.urun .neler svg{width:18px;height:18px}
+
+.ekran{margin:26px 0;border-radius:24px;border:1px solid var(--cizgi);background:#05070a;overflow:hidden;position:relative;aspect-ratio:16/10}
+
+/* SARI masaüstü önizleme */
+.pc{position:absolute;inset:0;display:grid;grid-template-columns:22% 1fr 26%;gap:2%;padding:4%;font-family:var(--mono);color:#cdb46a;font-size:clamp(6px,1.05vw,10px)}
+.pc .ust-s{position:absolute;top:2.5%;left:4%;right:4%;display:flex;justify-content:space-between;letter-spacing:.2em;font-size:.85em;color:#a38b44}
+.pc .ust-s b{color:var(--sari)}
+.pc .sol,.pc .sag{display:flex;flex-direction:column;gap:7%;padding-top:10%}
+.halka{width:70%;aspect-ratio:1;border-radius:50%;border:2px solid #3b2f10;border-top-color:var(--sari);display:grid;place-items:center;color:#fff;font-size:1.5em}
+.pc .k{border:1px solid #2c2410;border-radius:6px;padding:7%;line-height:1.6}
+.pc .k b{color:var(--sari);display:block;letter-spacing:.15em}
+.pc .orta{display:grid;place-items:center;position:relative}
+.orb{width:62%;aspect-ratio:1;border-radius:50%;position:relative}
+.orb::before,.orb::after{content:"";position:absolute;inset:0;border-radius:44% 56% 52% 48%;border:1.5px solid color-mix(in srgb,var(--sari) 60%,transparent);animation:don 12s linear infinite}
+.orb::after{inset:10%;border-color:color-mix(in srgb,var(--sari) 35%,transparent);animation-duration:8s;animation-direction:reverse}
+.orb i{position:absolute;inset:40%;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,var(--sari2) 50%,transparent 72%);box-shadow:0 0 40px 14px color-mix(in srgb,var(--sari) 40%,transparent);animation:nefes 3s ease-in-out infinite}
+.pc .soz{position:absolute;bottom:7%;left:0;right:0;text-align:center;color:#f0e6c8;font-family:system-ui;font-size:1.15em}
+
+/* EROAİ telefon önizleme */
+.tel-ekran{aspect-ratio:auto;padding:26px 10px 0;display:flex;justify-content:center;align-items:flex-end;gap:0;min-height:360px;background:radial-gradient(400px 260px at 50% 40%,color-mix(in srgb,var(--mavi) 14%,transparent),transparent),#05070a}
+.tel{width:44%;max-width:210px;aspect-ratio:9/17;border-radius:30px 30px 0 0;border:2px solid #232a36;border-bottom:none;background:#03050a;position:relative;padding:14% 8% 0;overflow:hidden;font-family:var(--mono);color:#89b9d6;font-size:clamp(7px,1.6vw,10px)}
+.tel.yan{width:36%;transform:translateY(8%);opacity:.75;z-index:0}
+.tel.yan.s{margin-right:-12%}.tel.yan.g{margin-left:-12%}
+.tel.orta-t{z-index:1;box-shadow:0 -10px 60px -10px color-mix(in srgb,var(--mavi) 35%,transparent)}
+.tel .ad{letter-spacing:.35em;font-weight:700;color:#e8f4ff}
+.tel .orb{width:78%;margin:22% auto 14%;--c:var(--mavi)}
+.tel .orb::before{border-color:color-mix(in srgb,var(--c) 70%,transparent)}
+.tel .orb::after{border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.tel .orb i{background:radial-gradient(circle,#fff 0 25%,var(--c) 52%,transparent 72%);box-shadow:0 0 30px 10px color-mix(in srgb,var(--c) 45%,transparent)}
+.tel .dur{text-align:center;letter-spacing:.3em;font-size:.85em;color:var(--c)}
+.tel .ms{text-align:center;color:#c7d6e2;font-family:system-ui;font-size:1em;margin-top:8%;line-height:1.4}
+
+/* butonlar */
+.btn{display:flex;align-items:center;gap:20px;padding:20px 26px;border-radius:24px;border:1px solid var(--cizgi);background:var(--kart);margin-top:14px;transition:transform .15s,filter .15s;cursor:pointer;width:100%;text-align:left;color:var(--yazi);font:inherit}
+.btn:hover{transform:translateY(-2px)}
+.btn svg{width:28px;height:28px;flex:none}
+.btn b{display:block;font-size:22px;letter-spacing:-.01em}
+.btn small{color:var(--soluk);font-size:16px}
+.btn.dolu{background:var(--renk);border-color:transparent;color:#111}
+.btn.dolu small{color:#2b2b2b}
+.btn.beyaz{background:#eef0f3;color:#0c0e12;border-color:transparent}
+.btn.beyaz small{color:#4b5260}
+.btn.hediye{background:linear-gradient(90deg,#2a2210,#1c180d);border:2px solid #8a6a1e;color:#fff;justify-content:space-between}
+.btn.hediye .s{color:var(--sari2);font-size:16px;font-weight:600}
+.not{background:var(--kart);border-radius:18px;padding:18px 22px;color:var(--soluk);font-size:16px;margin-top:4px}
+.not.mobil-not{display:none}
+
+/* hızlı kurulum */
+.komut{margin-top:16px;border:1px solid color-mix(in srgb,var(--sari) 35%,var(--cizgi));border-radius:20px;background:#0a0b0e;overflow:hidden}
+.komut .bas{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #1e2129;font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--sari)}
+.komut .bas button{font:600 13px system-ui;letter-spacing:0;background:var(--sari);color:#111;border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+.komut code{display:block;padding:16px;font-family:var(--mono);font-size:14px;color:#f4e6b8;word-break:break-all;line-height:1.6}
+.komut .ip{padding:0 16px 14px;color:#8d929c;font-size:13.5px}
+
+.ozellik{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.ozellik span{font-family:var(--mono);font-size:13.5px;padding:8px 13px;border-radius:12px;border:1px solid var(--cizgi);color:var(--soluk)}
+.ozellik span.a{background:var(--renk);color:#111;border-color:transparent}
+
+/* yardım */
+.yardim{background:var(--bg2);border:1px solid var(--cizgi);border-radius:34px;overflow:hidden;margin-top:34px}
+.yardim .ic{padding:30px}
+.yardim h3{font-size:clamp(28px,5.4vw,38px);letter-spacing:-.03em;line-height:1.1}
+.yardim .ic>p{color:var(--soluk);font-size:18px;margin-top:10px}
+.vid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.vk{position:relative;background:var(--kart);border:1px solid var(--cizgi);border-radius:24px;padding:22px}
+.vk .no{width:54px;height:54px;border-radius:50%;background:var(--sari);color:#111;font-weight:800;font-size:22px;display:grid;place-items:center;margin-bottom:22px}
+.vk b{font-size:21px;display:block}
+.vk small{color:var(--soluk);font-size:15.5px;display:block;margin-top:4px}
+.satir{display:flex;align-items:center;gap:20px;padding:24px 30px;border-top:1px solid var(--cizgi);position:relative}
+.satir:hover{background:var(--kart)}
+.satir .ik{width:56px;height:56px;border-radius:16px;background:var(--kart2);display:grid;place-items:center;flex:none}
+.satir .ik svg{width:26px;height:26px}
+.satir b{font-size:21px;display:block}
+.satir small{color:var(--soluk);font-size:16.5px}
+.satir .ok{position:static;margin-left:auto;flex:none}
+
+footer{border-top:1px solid var(--cizgi);margin-top:40px;padding:34px 0 20px;color:var(--soluk)}
+footer .f1{display:flex;align-items:center;gap:14px;font-size:17px}
+footer .f1 .goz{width:34px;height:34px}
+footer .f2{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:20px;font-size:15px}
+footer .f2 a:hover{color:var(--yazi)}
+
+/* alt şerit */
+.serit{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0b1118;border-top:1px solid #1d3442;text-align:center;padding:12px 56px calc(12px + env(safe-area-inset-bottom));color:#fff}
+.serit .u{font-family:var(--mono);color:var(--sari);letter-spacing:.3em;font-size:13px;font-weight:700}
+.serit a{display:block;font-family:var(--mono);font-size:clamp(14px,3.6vw,18px);font-weight:700;margin-top:3px}
+.serit a span{color:var(--mavi)}
+.serit button{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;color:#9aa;font-size:26px;width:40px;height:40px;cursor:pointer}
+.kopyalandi{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--sari);color:#111;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;z-index:50;pointer-events:none}
+.kopyalandi.g{opacity:1;transform:translateX(-50%)}
+
+/* görünme animasyonu */
+.gor{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.gor.v{opacity:1;transform:none}
+
+@media (max-width:900px){
+  .urunler{grid-template-columns:1fr}
+  .baglar{grid-template-columns:1fr 1fr}
+  .vid{grid-template-columns:1fr 1fr}
+  .vid .vk:first-child{grid-column:1/-1}
+}
+@media (max-width:640px){
+  .kap{width:calc(100% - 32px)}
+  .ust nav a.l{display:none}
+  .giris{padding-top:48px}
+  .giris .goz{width:150px;height:150px}
+  .urun{padding:24px;border-radius:28px}
+  .yardim .ic{padding:24px}
+  .satir{padding:22px 24px}
+  .bag{padding:18px}
+  .vk{padding:18px}
+}
+@media (pointer:coarse) and (max-width:900px){
+  .not.mobil-not{display:block}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="ust">
+  <div class="kap">
+    <a href="#" class="marka"><span class="goz"><i></i></span>Erhan Yaman</a>
+    <nav>
+      <a class="l" href="#projeler">Projeler</a>
+      <a class="l" href="#yardim">Yardım</a>
+      <button class="tema-btn" id="tema" aria-label="Tema değiştir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="giris">
+    <div class="kap">
+      <div class="goz"><i></i></div>
+      <h1><span>Erhan Yaman</span></h1>
+      <p>Yapay zeka asistanları geliştiriyorum. Bilgisayarın için SARI AI, telefonun için EROAİ — ikisi de ücretsiz.</p>
+
+      <div class="baglar">
+        <a class="bag" href="https://github.com/yamannerhan" target="_blank" rel="noopener">
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14 4l-4 16"/></svg></div>
+          <b>GitHub</b><small>yamannerhan</small>
+        </a>
+        <a class="bag" href="https://wa.me/905369585490?text=Merhaba%2C%20SARI%20AI%20%2F%20EROA%C4%B0%20hakk%C4%B1nda%20yaz%C4%B1yorum." target="_blank" rel="noopener">
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.6Z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.6l1.2-1.2 2 .8-.4 1.8c-3.6.3-8.3-4.2-8-8l1.8-.4.8 2Z"/></svg></div>
+          <b>WhatsApp</b><small>Destek hattı</small>
+        </a>
+        <a class="bag" href="#sari">
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+          <b>SARI AI</b><small>Bilgisayar</small>
+        </a>
+        <a class="bag" href="#eroai">
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+          <b>EROAİ</b><small>Telefon</small>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <section id="projeler">
+    <div class="kap">
+      <h2 class="bb gor">Projeler</h2>
+      <p class="alt gor">Hepsi ücretsiz. SARI AI ve EROAİ kendi ücretsiz Gemini API anahtarınla çalışır.</p>
+
+      <div class="urunler">
+        <!-- SARI -->
+        <article class="urun gor" id="sari" style="--renk:var(--sari)">
+          <div class="etiket"><em>Bilgisayar</em> · Windows 10 ve 11</div>
+          <h3><img src="assets/sari.png" alt="SARI AI logosu">SARI AI</h3>
+          <p class="ac">Konuşarak bilgisayarına iş yaptırdığın sesli asistan. Sor, yazdır, belge hazırlat, web'de araştırt.</p>
+          <a class="neler" href="#sari-ozellik">SARI neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+
+          <div class="ekran" aria-hidden="true">
+            <div class="pc">
+              <div class="ust-s"><span><b>SARI</b> &nbsp;DİNLİYOR</span><span>● MİKROFON AÇIK &nbsp; AYARLAR &nbsp; <b id="saat1">10:24</b></span></div>
+              <div class="sol">
+                <div class="halka" id="saat2">10:24</div>
+                <div class="k"><b>SİSTEM</b>CPU %14<br>RAM %47<br>DİSK %38</div>
+                <div class="k"><b>ZAMANLAYICI</b>ÇAY · 03:39</div>
+              </div>
+              <div class="orta"><div class="orb"><i></i></div></div>
+              <div class="sag">
+                <div class="k"><b>HAVA</b>18° İstanbul<br>parçalı bulutlu</div>
+                <div class="k"><b>TAKVİM</b>09:30 Ekip toplantısı<br>13:00 Öğle yemeği</div>
+                <div class="k"><b>ANIMSATICI</b>12:00 Bitkileri sula<br>17:10 Fatura öde</div>
+              </div>
+              <div class="soz" id="sariSoz">Yarın İstanbul parçalı bulutlu, 14 ile 21 derece arası.</div>
+            </div>
+          </div>
+
+          <div class="not mobil-not">SARI bir bilgisayar uygulaması. Kurmak için bu sayfayı bilgisayarında aç.</div>
+
+          <div class="komut">
+            <div class="bas">⚡ HIZLI KURULUM <button data-kopya="komut1">Kopyala</button></div>
+            <code id="komut1">irm https://raw.githubusercontent.com/yamannerhan/erhann/main/docs/kur.ps1 | iex</code>
+            <div class="ip">Başlat menüsüne <b>PowerShell</b> yaz, aç, bu satırı yapıştırıp Enter'a bas. Yönetici izni gerekmez; masaüstüne “SARI AI” kısayolu gelir.</div>
+          </div>
+
+          <a class="btn dolu" href="https://raw.githubusercontent.com/yamannerhan/erhann/main/update/SARI_acik_kaynak.zip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            <span><b>Windows için indir (ZIP)</b><small>Windows 10 ve 11 · içindeki RUN.bat ile aç</small></span>
+          </a>
+          <a class="btn" href="https://github.com/yamannerhan/erhann/releases/latest" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
+            <span><b>Sürüm notları</b><small><span id="surum">Güncellemeler uygulama içinden otomatik gelir</span></small></span>
+          </a>
+
+          <div class="ozellik" id="sari-ozellik">
+            <span class="a">Sesli komut</span><span>Türkçe kadın sesi</span><span>Gmail</span><span>WhatsApp</span><span>Akıllı arama</span><span>İndirim takibi</span><span>Belge hazırlama</span><span>Zamanlı görev</span><span>Telefondan kontrol</span><span>Ollama desteği</span>
+          </div>
+        </article>
+
+        <!-- EROAİ -->
+        <article class="urun gor" id="eroai" style="--renk:var(--mavi)">
+          <div class="etiket"><em>Telefon</em> · Android</div>
+          <h3><img src="assets/eroai.png" alt="EROAİ logosu">EROAİ</h3>
+          <p class="ac">Telefonunda konuşan asistan: soru sor, sohbet et, karakterini seç. “Eroeyay” diye okunur.</p>
+          <a class="neler" href="#eroai-ozellik">EROAİ neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+
+          <div class="ekran tel-ekran" aria-hidden="true">
+            <div class="tel yan s" style="--c:#ffb648"><div class="ad">LİNA</div><div class="orb" style="--c:#ffb648"><i></i></div><div class="dur" style="--c:#ffb648">DİNLİYOR</div><div class="ms">Bonjour! Bugün hangi dili çalışalım?</div></div>
+            <div class="tel orta-t" style="--c:var(--mavi)"><div class="ad">EROAİ</div><div class="orb"><i></i></div><div class="dur">DİNLİYOR</div><div class="ms" id="eroSoz">Sistemlerim hazır, seni dinliyorum.</div></div>
+            <div class="tel yan g" style="--c:#ff5a6a"><div class="ad">DEDE</div><div class="orb" style="--c:#ff5a6a"><i></i></div><div class="dur" style="--c:#ff5a6a">KONUŞUYOR</div><div class="ms">Gel evlat, sana bir hikâye anlatayım...</div></div>
+          </div>
+
+          <a class="btn beyaz" href="https://github.com/yamannerhan/andro-d/releases/latest" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <span><small>Android için ücretsiz</small><b>APK'yı indir</b></span>
+          </a>
+          <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hakk%C4%B1nda%20g%C3%B6r%C3%BC%C5%9F%C3%BCm%C3%BC%20yazmak%20istiyorum." target="_blank" rel="noopener">
+            <span style="display:flex;align-items:center;gap:14px"><span style="font-size:30px">🎁</span><b>3 ay Premium hediye</b></span>
+            <span class="s">Görüşünü yaz</span>
+          </a>
+
+          <div class="ozellik" id="eroai-ozellik">
+            <span class="a">Sürekli dinleme</span><span>Doğal ses</span><span>ERHAN</span><span>LİNA · dil</span><span>DEDE · hikâye</span><span>Premium uzmanlar</span><span>Uygulama içi güncelleme</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="yardim">
+    <div class="kap">
+      <h2 class="bb gor">Yardım</h2>
+      <div class="yardim gor">
+        <div class="ic">
+          <h3>Kurulum ve Gemini API anahtarı</h3>
+          <p>Üç adımda hazırsın; API anahtarı ücretsiz.</p>
+          <div class="vid">
+            <div class="vk"><div class="no">1</div><b>Kur</b><small>SARI için Hızlı Kurulum satırını çalıştır, EROAİ için APK'yı indir.</small></div>
+            <a class="vk" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg><div class="no">2</div><b>Anahtar al</b><small>Google AI Studio'dan ücretsiz API anahtarı oluştur.</small></a>
+            <div class="vk"><div class="no">3</div><b>Yapıştır</b><small>İlk açılışta anahtarı yapıştır. Güncellemelerde tekrar sorulmaz.</small></div>
+          </div>
+        </div>
+        <a class="satir" href="https://wa.me/905369585490?text=Merhaba%2C%20SARI%20AI%20ile%20ilgili%20bir%20sorun%20bildirmek%20istiyorum." target="_blank" rel="noopener">
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></div>
+          <span><b>Sorun bildir</b><small>SARI AI için WhatsApp'tan yaz</small></span>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="satir" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20i%C3%A7in%20bir%20%C3%B6nerim%20var." target="_blank" rel="noopener">
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></div>
+          <span><b>Sorun bildir · Öneri yap</b><small>EROAİ için kısa mesaj</small></span>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="satir" href="https://github.com/yamannerhan" target="_blank" rel="noopener">
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/></svg></div>
+          <span><b>Topluluk</b><small>Duyurular ve kaynak kod · GitHub</small></span>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="satir" href="mailto:erhanyaman.tr@gmail.com">
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div>
+          <span><b>Destek e-postası</b><small>erhanyaman.tr@gmail.com</small></span>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="kap">
+    <div class="f1"><span class="goz"><i></i></span>© 2026 Erhan Yaman</div>
+    <div class="f2">
+      <a href="#sari">SARI AI · Bilgisayar</a>
+      <a href="#eroai">EROAİ · Android</a>
+      <a href="https://github.com/yamannerhan" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<div class="serit" id="serit">
+  <div class="u">HEDİYE PREMİUM</div>
+  <a href="#eroai">Görüşünü yaz, 3 ay Premium kazan <span>→</span></a>
+  <button aria-label="Kapat" id="seritKapat">×</button>
+</div>
+<div class="kopyalandi" id="tost">Kopyalandı ✓</div>
+
+<script>
+(function(){
+  var kok=document.documentElement;
+  try{var t=localStorage.getItem('ey-tema');if(t)kok.dataset.tema=t;}catch(e){}
+  document.getElementById('tema').onclick=function(){
+    kok.dataset.tema=kok.dataset.tema==='acik'?'koyu':'acik';
+    try{localStorage.setItem('ey-tema',kok.dataset.tema);}catch(e){}
+  };
+  try{if(sessionStorage.getItem('ey-serit')==='0')document.getElementById('serit').style.display='none';}catch(e){}
+  document.getElementById('seritKapat').onclick=function(){
+    document.getElementById('serit').style.display='none';document.body.style.paddingBottom='0';
+    try{sessionStorage.setItem('ey-serit','0');}catch(e){}
+  };
+
+  // kopyala
+  var tost=document.getElementById('tost');
+  document.querySelectorAll('[data-kopya]').forEach(function(b){
+    b.onclick=function(){
+      var m=document.getElementById(b.dataset.kopya).textContent.trim();
+      var bitti=function(){tost.classList.add('g');setTimeout(function(){tost.classList.remove('g')},1500)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(m).then(bitti,eski)}else eski();
+      function eski(){var t=document.createElement('textarea');t.value=m;document.body.appendChild(t);t.select();try{document.execCommand('copy');bitti()}catch(e){}t.remove();}
+    };
+  });
+
+  // saat
+  function saat(){var d=new Date(),s=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    document.getElementById('saat1').textContent=s;document.getElementById('saat2').textContent=s;}
+  saat();setInterval(saat,15000);
+
+  // dönen cümleler
+  function dondur(id,liste){var el=document.getElementById(id),i=0;setInterval(function(){
+    el.style.transition='opacity .4s';el.style.opacity=0;
+    setTimeout(function(){i=(i+1)%liste.length;el.textContent=liste[i];el.style.opacity=1},400)},4200)}
+  dondur('sariSoz',['Yarın İstanbul parçalı bulutlu, 14 ile 21 derece arası.','Gelen kutunda 3 yeni e-posta var, özetleyeyim mi?','Kaza tutanağını hazırladım, İndir düğmesine bas.','Gebze 1+1 kiralıkta en ucuz 5 ilanı listeledim.']);
+  dondur('eroSoz',['Sistemlerim hazır, seni dinliyorum.','Yarın İstanbul\'da hava kapalı, 16-21 derece.','Saat 10\'da randevun var, hatırlatırım.']);
+
+  // sürüm bilgisi
+  fetch('https://raw.githubusercontent.com/yamannerhan/erhann/main/update/latest.json').then(function(r){return r.json()}).then(function(j){
+    if(j&&j.build)document.getElementById('surum').textContent='Son sürüm: '+j.build+' · güncellemeler otomatik';
+  }).catch(function(){});
+
+  // görünme
+  var gozlem='IntersectionObserver' in window?new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('v');gozlem.unobserve(x.target)}})},{threshold:.12}):null;
+  document.querySelectorAll('.gor').forEach(function(el){gozlem?gozlem.observe(el):el.classList.add('v')});
+})();
+</script>
+</body>
+</html>
