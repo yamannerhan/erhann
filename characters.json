@@ -26,7 +26,7 @@
       "exclusive": true,
       "locked": false,
       "status": "active",
-      "fon": true
+      "fon": false
     }
   ]
 }
