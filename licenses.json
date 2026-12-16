@@ -77,6 +77,17 @@
       "amount": 1,
       "device": "ERH-AXW8UA",
       "owner": "Erhan"
+    },
+    {
+      "id": "d0ce03e96033",
+      "plan": "sinirsiz",
+      "note": "promo NISA",
+      "status": "active",
+      "created": "2026-12-16",
+      "type": "kart",
+      "chip": "erhan,lina,dede,doktor,sporcu,diyetisyen,falci,ogretmen,avukat,cocuk,teknoloji,furkan,uzman,deli,fm",
+      "unit": 6,
+      "amount": 1
     }
   ]
 }
