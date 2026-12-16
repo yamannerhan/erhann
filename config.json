@@ -2,23 +2,27 @@
   "whatsapp": "905369585490",
   "waText": "Merhaba, EROAİ hakkında yazıyorum.",
   "note": "",
+  "pinned": {
+    "title": "🎁 3 ay sınırsız Premium hediye!",
+    "body": "EROAİ hakkındaki görüşünü ve önerilerini birkaç cümleyle yaz, 5 yıldız ver ekran görüntüleriyle birlikte WhatsApp'tan bize gönder; 3 aylık sınırsız Premium kodunu hediye edelim."
+  },
   "plans": [
     {
       "id": "haftalik",
       "name": "Haftalık Premium",
-      "price": "250 TL",
+      "price": "100 TL",
       "desc": "7 gün boyunca tüm Premium karakterler ve özellikler"
     },
     {
       "id": "aylik",
       "name": "Aylık Premium",
-      "price": "800 TL",
+      "price": "350 TL",
       "desc": "30 gün boyunca tüm Premium karakterler ve özellikler"
     },
     {
       "id": "yillik",
       "name": "Yıllık Premium",
-      "price": "8.000 TL",
+      "price": "2,000",
       "desc": "365 gün boyunca tüm Premium karakterler ve özellikler"
     }
   ]
