@@ -1,6 +1,6 @@
 """BrowserManager: SARI'nin arka plan Instagram izleyicisi icin BAGIMSIZ Playwright/Chromium motoru.
 
-sari_browser.py'daki SariBrowser'dan KASITLI olarak AYRIDIR: o, kullanicinin KENDI kurulu
+eroai_browser.py'daki SariBrowser'dan KASITLI olarak AYRIDIR: o, kullanicinin KENDI kurulu
 Chrome/Edge'ine CDP ile baglanir (gorunur, etkilesimli, tek seferlik gorevler icin). Burasi ise
 Kullanicinin zaten kurulu Chrome/Edge'ini (Playwright'in `launch_persistent_context`'i ile, ayri bir
 "playwright install chromium" indirmesi GEREKTIRMEDEN) SARI'ya ozel, kullanicinin normal tarayici
@@ -59,7 +59,7 @@ class BrowserManager:
         eder. HICBIR SEY baslatmaz.
 
         TASARIM NOTU: Playwright'in KENDI indirdigi Chromium yerine kullanicinin zaten kurulu Chrome/
-        Edge'i (ayni sari_browser.find_browser() yardimcisi) kullanilir — boylece kuruluma ~150MB'lik
+        Edge'i (ayni eroai_browser.find_browser() yardimcisi) kullanilir — boylece kuruluma ~150MB'lik
         ayri bir "playwright install chromium" indirmesi EKLENMEZ. Ikisi de Chromium tabanlidir (spec
         'Chromium tabanlı bağımsız tarayıcı' istiyor); SARI'nin KENDI, AYRI userDataDir'i kullanildigi
         icin kullanicinin GUNLUK Chrome profiline yine de DOKUNULMAZ."""
@@ -68,9 +68,9 @@ class BrowserManager:
         except Exception:
             self.error = "playwright paketi kurulu degil (pip install playwright)"
             return False, self.error
-        from . import sari_browser
+        from . import eroai_browser
 
-        probe = sari_browser.SariBrowser()
+        probe = eroai_browser.SariBrowser()
         if not probe.available():
             self.error = probe.error or "Chrome/Edge bulunamadi."
             return False, self.error

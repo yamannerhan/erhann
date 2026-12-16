@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.16-72",
-  "notes": "Build -72: Kullanici istegi uzerine hata veren TUM ChatGPT tarayici baglantilari (izole profil, kendi Chrome'um -- Playwright/CDP tabanli) kaldirildi. Artik SADECE ChatGPT masaustu uygulamasi yontemi var (tarayici otomasyonu yok, bot tespiti yasanmaz)."
+  "build": "2026.12.16-74",
+  "notes": "Build -73: SARI -> EROAI tam marka degisimi tamamlandi (ad, klasor/dosya adlari, ayar dosyalari); Sade Mod kaldirildi; API/OAuth tabanli eski 'ana beyin' ChatGPT secimi tamamen kaldirildi (artik SADECE Gemini/Ollama yazili sohbette, ChatGPT masaustu-uygulamasi yontemiyle baglanilir); tema rengi maviye cevrildi. Ayrica iki GERCEK guvenlik/fonksiyon hatasi bulunup duzeltildi: gizli anahtar dosyasi eski adla yazilip kurulum paketinden dislanmiyordu, otomatik guncelleme eski dosya adini ariyordu. Build -74: Indirim Takipcisi ve Emlak kategorisi kullanici istegiyle tamamen kaldirildi; sesli (Live) baglanti icin GERCEK bir 'surekli baglanti hatasi' bulunup duzeltildi (artik sabit model adina degil, anahtarin gercekten erisebildigi canli modele otomatik gecis yapiliyor)."
 }

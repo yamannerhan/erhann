@@ -19,7 +19,6 @@ _PRICE = re.compile(r"(\d[\d.,]{2,})\s?(?:TL|₺|TRY)\b", re.I)
 CATEGORY_SITES: dict[str, list[str]] = {
     "telefon": ["akakce.com", "cimri.com", "hepsiburada.com", "trendyol.com", "vatanbilgisayar.com", "incehesap.com"],
     "elektronik": ["akakce.com", "cimri.com", "hepsiburada.com", "trendyol.com", "vatanbilgisayar.com", "mediamarkt.com.tr", "teknosa.com", "incehesap.com"],
-    "emlak": ["sahibinden.com", "hepsiemlak.com", "emlakjet.com", "zingat.com"],
     "oto": ["sahibinden.com", "arabam.com", "vavacars.com", "otokoc.com.tr"],
     "market": ["migros.com.tr", "carrefoursa.com", "a101.com.tr", "sokmarket.com.tr", "getir.com", "macrocenter.com.tr", "metro-tr.com"],
     "yemek": ["yemeksepeti.com", "getir.com", "trendyol.com"],
@@ -34,7 +33,6 @@ CATEGORY_SITES: dict[str, list[str]] = {
     "uluslararasi": ["amazon.com", "ebay.com", "aliexpress.com", "etsy.com", "temu.com"],
     "genel": [],
     # eski adlar (geriye donuk uyumluluk)
-    "ev": ["sahibinden.com", "hepsiemlak.com", "emlakjet.com", "zingat.com"],
     "araba": ["sahibinden.com", "arabam.com", "vavacars.com", "otokoc.com.tr"],
 }
 

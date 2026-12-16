@@ -61,11 +61,11 @@ def rule_extract(r: dict, grup: str, q: SearchQuery) -> Listing:
     if m:
         oda = f"{m.group(1)}+{m.group(2)}"
     iller, ilceler, mahalleler, _ = locations.detect_locations(f"{title} {content} {url.replace('-', ' ')}")
-    durum = _condition(tf) if q.kategori != "Emlak" else ("—")
+    durum = _condition(tf)
     garanti = "Var" if re.search(r"garantili|\d+\s*yil garanti|resmi distributor|turkiye garantili", tf) else "Bilinmiyor"
     return Listing(
         baslik=title[:160] or url, url=url, kaynak=domain_of(url), fiyat=fiyat,
-        kargo=_shipping(tf) if q.kategori != "Emlak" else "—",
+        kargo=_shipping(tf),
         satici=domain_of(url), il=iller[0] if iller else "", ilce=ilceler[0] if ilceler else "",
         mahalle=mahalleler[0] if mahalleler else "", oda=oda, durum=durum, garanti=garanti,
         ozet=re.sub(r"\s+", " ", r.get("content") or "")[:260],

@@ -1,9 +1,8 @@
 """AKILLI AYIKLAYICI
 Tek kutuya yazılan serbest metni arama kriterlerine ayırır.
 
-  "kocaeli çayırova gebze şekerpınar 2+1 yada 1+1 10 bin ile 20 bin arası kiralık ev"
-     -> kategori=Emlak, islem=Kiralık, odalar=[1+1, 2+1], fiyat 10000-20000,
-        il=[Kocaeli], ilceler=[Çayırova, Gebze], mahalleler=[Şekerpınar]
+  "15-25 bin arası 2. el bmw 3 serisi"
+     -> kategori=Otomobil ve motosiklet, fiyat 15000-25000, marka=bmw
 
 Önce kural tabanlı ayıklayıcı çalışır (anında, internetsiz). Gemini anahtarı varsa
 Gemini de çalışır; iki sonuç birleştirilir ve konumlar sözlükle doğrulanır.
@@ -15,8 +14,6 @@ from . import locations, gemini
 
 # --- kategori anahtar kelimeleri (katlanmış) ---
 KATEGORI_KELIME = [
-    ("Emlak", ["ev", "daire", "kiralik", "satilik", "rezidans", "villa", "mustakil", "apart",
-               "studyo", "konut", "arsa", "dukkan", "ofis", "emlak", "oda"]),
     ("Otomobil ve motosiklet", ["araba", "otomobil", "arac", "motosiklet", "motor", "suv", "sedan",
                                 "hatchback", "renault", "fiat", "toyota", "volkswagen", "vw", "bmw",
                                 "mercedes", "audi", "ford", "opel", "hyundai", "honda", "peugeot",
@@ -193,8 +190,6 @@ def parse_rules(text: str) -> SearchQuery:
         q.durum = "Sıfır"
 
     q.kategori = _kategori(tf)
-    if q.odalar and q.kategori == "Genel":
-        q.kategori = "Emlak"
 
     # Ürün/başlık: kalan anlamlı kelimeler
     low = tr_lower(raw)
@@ -205,19 +200,14 @@ def parse_rules(text: str) -> SearchQuery:
     words = [w for w in re.split(r"[\s,/]+", "".join(keep)) if w]
     urun = [_stem(w) for w in words]
     urun = [w for w in urun if w and fold(w) not in DOLGU and not re.fullmatch(r"[\W_]+", w)]
-    if q.kategori == "Emlak":
-        tip = next((w for w in urun if w in ("daire", "villa", "rezidans", "mustakil", "arsa",
-                                              "dukkan", "ofis", "apart", "studyo")), "daire")
-        q.urun = {"mustakil": "müstakil ev", "dukkan": "dükkan", "studyo": "stüdyo"}.get(tip, tip)
-    else:
-        q.urun = " ".join(urun).strip()
-        for mk in MARKALAR:
-            if re.search(r"\b" + mk + r"\b", fold(q.urun)):
-                q.marka = "Apple" if mk == "iphone" else tr_title(mk)
-                break
-        mm = re.search(r"\b(\d{1,4}\s*(?:pro max|pro|plus|ultra|max|mini|fe|lite)?)\b", fold(q.urun))
-        if mm and q.marka:
-            q.model = mm.group(1).strip()
+    q.urun = " ".join(urun).strip()
+    for mk in MARKALAR:
+        if re.search(r"\b" + mk + r"\b", fold(q.urun)):
+            q.marka = "Apple" if mk == "iphone" else tr_title(mk)
+            break
+    mm = re.search(r"\b(\d{1,4}\s*(?:pro max|pro|plus|ultra|max|mini|fe|lite)?)\b", fold(q.urun))
+    if mm and q.marka:
+        q.model = mm.group(1).strip()
     return q
 
 
@@ -287,7 +277,5 @@ def merge(q: SearchQuery, g: dict) -> SearchQuery:
             q.mahalleler.append(name)
     if isinstance(g.get("adet"), int) and 0 < g["adet"] <= 100 and q.adet == 30:
         q.adet = g["adet"]
-    if q.kategori == "Emlak" and q.urun.lower() in ("ev", "evler", "konut", "kiralık ev", "satılık ev", ""):
-        q.urun = "daire"
     q.ayiklayan = "Gemini + Kural"
     return q

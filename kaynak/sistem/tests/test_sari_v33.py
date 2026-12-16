@@ -51,7 +51,7 @@ def test_voice_rename_and_resolve(cfg):
 
 
 def test_voice_api_applies_instantly(cfg):
-    from sari_ui import api
+    from eroai_ui import api
 
     calls = []
 
@@ -77,7 +77,7 @@ def test_live_tools_set_and_rename_voice(cfg):
 
 
 def test_weather_turkish():
-    from sari_ui.server import weather_tr
+    from eroai_ui.server import weather_tr
 
     assert weather_tr("176", "Patchy rain nearby") == "Yer yer yağmur"
     assert weather_tr("9999", "Sunny") == "Sunny".capitalize()
@@ -85,7 +85,7 @@ def test_weather_turkish():
 
 
 def test_cursor_badge_logic():
-    from sari_ui.cursor_badge import CursorBadge, should_show
+    from eroai_ui.cursor_badge import CursorBadge, should_show
 
     assert should_show("LISTENING", True) and should_show("SPEAKING", False)
     assert should_show("LISTENING", False)
@@ -96,15 +96,15 @@ def test_cursor_badge_logic():
 
 
 def test_winstyle_colorref():
-    from sari_ui import winstyle
+    from eroai_ui import winstyle
 
     assert winstyle.colorref((1, 2, 3)) == (3 << 16) | (2 << 8) | 1
     assert winstyle.style_hwnd(0) is False
 
 
 def test_logo_assets_and_ui_html():
-    web = ROOT / "sari_ui" / "web"
-    ico = (web / "assets" / "sari.ico").read_bytes()
+    web = ROOT / "eroai_ui" / "web"
+    ico = (web / "assets" / "eroai.ico").read_bytes()
     assert ico[:4] == b"\x00\x00\x01\x00" and ico[4] >= 6
     html = (web / "index.html").read_text(encoding="utf-8")
     assert 'rel="icon"' in html
@@ -121,7 +121,7 @@ def test_transcript_chunks_join_without_breaking_words():
 def test_installer_files():
     root = ROOT.parent
     kur = (root / "kurulum" / "sihirbaz.ps1").read_text(encoding="utf-8")
-    assert "CurrentVersion\\Uninstall\\SARI" in kur and "UninstallString" in kur and "ERHAN YAMAN" in kur
+    assert "CurrentVersion\\Uninstall\\EROAI" in kur and "UninstallString" in kur and "ERHAN YAMAN" in kur
     assert (root / "kurulum" / "kaldir.ps1").exists()
 
 
@@ -149,7 +149,7 @@ def test_auto_approve_all_overrides_always_ask(monkeypatch):
 
 
 def test_geoloc_and_permissions():
-    from sari_ui import geoloc
+    from eroai_ui import geoloc
 
     assert geoloc.parse_coords("40.8,29.4") == (40.8, 29.4) and geoloc.parse_coords("YOK:Denied:Disabled") is None
     ids = {i["id"] for i in geoloc.permission_status()}
@@ -181,12 +181,12 @@ def test_single_file_setup_builds_and_embeds_everything(tmp_path):
         assert q not in ps, "PowerShell akilli tirnagi kod tirnagi sayar"
     z = zipfile.ZipFile(io.BytesIO(base64.b64decode(t.split("#PAYLOAD:")[1].strip())))
     names = z.namelist()
-    assert "sistem/main.py" in names and "kurulum/sari.ico" in names and "kurulum/kaldir.ps1" in names
+    assert "sistem/main.py" in names and "kurulum/eroai.ico" in names and "kurulum/kaldir.ps1" in names
     assert not any(n.startswith("sistem/tests") or "__pycache__" in n for n in names)
 
 
 def test_media_action_parsing():
-    from desktop_control.sari_browser import parse_media
+    from desktop_control.eroai_browser import parse_media
 
     assert parse_media("ses_kis") == ("volume_down", None) and parse_media("volume_30") == ("volume", 30)
     assert parse_media("seek_10") == ("seek", 10) and parse_media("geri_10") == ("seek", -10)
@@ -195,11 +195,11 @@ def test_media_action_parsing():
 
 
 def test_web_tools_declared_and_dispatch_without_browser(monkeypatch):
-    from desktop_control import sari_browser, toolset
+    from desktop_control import eroai_browser, toolset
     from desktop_control.context import ToolContext
 
     assert "web_media" in toolset.LIVE_TOOL_NAMES and "web_click" in toolset.AGENT_TOOL_NAMES
-    monkeypatch.setattr(sari_browser, "get", lambda: None)
+    monkeypatch.setattr(eroai_browser, "get", lambda: None)
     r = toolset.dispatch(ToolContext(), "web_look", {})
     assert "kullanilamiyor" in r.text
 
@@ -225,7 +225,7 @@ def test_own_browser_real_page_control(tmp_path):
     srv = socketserver.TCPServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     os.environ["SARI_BROWSER_ARGS"] = "--no-sandbox --disable-gpu"
-    from desktop_control.sari_browser import SariBrowser
+    from desktop_control.eroai_browser import SariBrowser
 
     b = SariBrowser(exe=exe, profile=str(tmp_path / "prof"), port=9455, headless=True)
     try:
@@ -244,14 +244,14 @@ def test_shortcut_icon_uses_new_logo(tmp_path, monkeypatch):
 
     monkeypatch.setattr(make_shortcut, "ICON_DIR", tmp_path)
     p = make_shortcut.generate_ico()
-    assert p and p.name == "SARI_2026.ico" and p.read_bytes()[:4] == b"\x00\x00\x01\x00"
+    assert p and p.name == "EROAI_2026.ico" and p.read_bytes()[:4] == b"\x00\x00\x01\x00"
 
 
 def test_youtube_skips_already_played(monkeypatch, tmp_path):
-    from desktop_control import sari_browser
+    from desktop_control import eroai_browser
 
-    monkeypatch.setattr(sari_browser, "SariBrowser", sari_browser.SariBrowser)
-    b = sari_browser.SariBrowser(exe="x", port=1)
+    monkeypatch.setattr(eroai_browser, "SariBrowser", eroai_browser.SariBrowser)
+    b = eroai_browser.SariBrowser(exe="x", port=1)
     store = {}
     monkeypatch.setattr(b, "_played", lambda: dict(store))
     monkeypatch.setattr(b, "_save_played", lambda d: store.update(d))
@@ -311,7 +311,7 @@ def test_alert_window_detection():
 def test_theme_and_visibility_options(tmp_path, monkeypatch):
     monkeypatch.setenv("SARI_DATA_DIR", str(tmp_path))
     from desktop_control import settings
-    from sari_ui import customize
+    from eroai_ui import customize
 
     settings._cache = None
     assert customize.parse_theme("neon temasina gec") == "neon"
@@ -335,9 +335,9 @@ def test_theme_and_visibility_options(tmp_path, monkeypatch):
 def test_hideable_ids_match_js():
     import re
     from pathlib import Path
-    from sari_ui import customize
+    from eroai_ui import customize
 
-    js = (Path(__file__).resolve().parent.parent / "sari_ui" / "web" / "app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parent.parent / "eroai_ui" / "web" / "app.js").read_text(encoding="utf-8")
     block = js[js.index("const HIDEABLE"):js.index("window.HIDEABLE")]
     ids = set(re.findall(r"^\s*(?:\w+:\[.*?\]\s*,?\s*)+", block, re.M) and re.findall(r"(\b[a-z]+):\['", block))
     assert ids == set(customize.HIDEABLE_IDS)
@@ -347,10 +347,10 @@ def test_hideable_ids_match_js():
 
 def test_badge_always_on_and_in_screenshots():
     from pathlib import Path
-    from sari_ui.cursor_badge import should_show, is_busy
+    from eroai_ui.cursor_badge import should_show, is_busy
 
     assert should_show("LISTENING", False) and is_busy("SPEAKING", False) and not is_busy("LISTENING", False)
-    src = (Path(__file__).resolve().parent.parent / "sari_ui" / "cursor_badge.py").read_text(encoding="utf-8")
+    src = (Path(__file__).resolve().parent.parent / "eroai_ui" / "cursor_badge.py").read_text(encoding="utf-8")
     assert "SetWindowDisplayAffinity(" not in src.split('"""', 2)[2]
 
 
@@ -416,7 +416,7 @@ def test_gemini_image_and_chat_image(tmp_path, monkeypatch):
 
 
 def test_chat_show_image_event():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
     import os, tempfile
     ui = SariUI(launch=False, dev=True, port=0)
     f = tempfile.NamedTemporaryFile(suffix=".png", delete=False); f.write(b"\x89PNG"); f.close()
@@ -459,7 +459,7 @@ def test_system_tweaks_flow(monkeypatch):
 
 
 def test_sysdetail_and_attach_image(tmp_path, monkeypatch):
-    from sari_ui import api, sysinfo
+    from eroai_ui import api, sysinfo
     lines = sysinfo.detail_lines({"board": {"Manufacturer": "MSI", "Product": "B550"}, "ram": [{"GB": 8, "Type": "DDR4", "Speed": 3200, "Manufacturer": "Crucial", "PartNumber": "BL8G32C16U4B"}],
                                   "refresh": {"current_hz": 165, "max_hz": 165}})
     flat = str(lines)
@@ -488,9 +488,9 @@ def test_pc_care_and_screen_watch(monkeypatch):
 def test_badge_not_stuck_top_left_and_browser_background():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
-    b = (root / "sari_ui" / "cursor_badge.py").read_text(encoding="utf-8")
+    b = (root / "eroai_ui" / "cursor_badge.py").read_text(encoding="utf-8")
     assert "root.withdraw()" in b and "-4000" in b and "root.geometry(f\"+{x}+{y}\")" in b
-    sb = (root / "desktop_control" / "sari_browser.py").read_text(encoding="utf-8")
+    sb = (root / "desktop_control" / "eroai_browser.py").read_text(encoding="utf-8")
     assert "Target.createTarget" in sb and "shown_default" not in sb and "wShowWindow = 4" in sb
     assert "if show or _wants_front" in sb
 
@@ -500,7 +500,7 @@ def test_wizard_prefers_py312_and_validates_key():
     w = (Path(__file__).resolve().parent.parent.parent / "kurulum" / "sihirbaz.ps1").read_text(encoding="utf-8-sig")
     assert "Py-Bul @('3.12', '3.11')" in w and "--prefer-binary" in w
     assert "generativelanguage.googleapis.com/v1beta/models" in w and "reddedildi" in w
-    from sari_ui import api
+    from eroai_ui import api
     assert callable(api.check_gemini_key)
 
 
@@ -513,9 +513,9 @@ def test_wizard_speech_and_launch_diagnostics():
     b = (root / "BASLAT.ps1").read_text(encoding="utf-8-sig")
     assert "trap {" in b and "ProcessStartInfo" in b and "SesTr" in w and "Goster-Hata" in b
     m = (root / "sistem" / "main.py").read_text(encoding="utf-8")
-    assert "Takili kalmis eski SARI" in m
+    assert "Takili kalmis eski EROAI" in m
     pu = (root / "sistem" / "actions" / "platform_utils.py").read_text(encoding="utf-8")
-    assert "sari_log.txt" in pu
+    assert "eroai_log.txt" in pu
 
 
 # ───────── build -17: Gmail, zamanlayici, profil, ogretici, gorev renkleri ─────────
@@ -657,7 +657,7 @@ def test_task_categories_and_parallel():
 
 
 def test_api_profile_mail_tts(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
 
     class UI:
         _media = {}
@@ -693,7 +693,7 @@ def test_api_profile_mail_tts(monkeypatch):
 def test_onboarding_ui_and_wizard_voice_files():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent.parent
-    web = root / "sistem" / "sari_ui" / "web"
+    web = root / "sistem" / "eroai_ui" / "web"
     ob = (web / "onboard.js").read_text(encoding="utf-8")
     for k in ("Öğreticiyi atla", "id=\"obSkip\"", "Hoş geldin patron", "profile_set", "mail_connect", "tts"):
         assert k in ob, k
@@ -702,7 +702,7 @@ def test_onboarding_ui_and_wizard_voice_files():
     w = (root / "kurulum" / "sihirbaz.ps1").read_text(encoding="utf-8-sig")
     assert "gemini-2.5-flash-preview-tts" in w and "$script:GKey = $ak" in w and "SoundPlayer" in w
     y = (root / "kurulum" / "yap_setup.py").read_text(encoding="utf-8")
-    assert "sari_gizli.json" in y and "sari_profil.json" in y
+    assert "eroai_gizli.json" in y and "eroai_profil.json" in y
 
 
 # ───────── build -18: hizli yol, tekrar engeli, regedit, hava durumu, fps ─────────
@@ -744,11 +744,11 @@ def test_registry_tool_declared_and_guarded(ctx):
 def test_ui_assets_fps_weather_language():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
-    js = (root / "sari_ui" / "web" / "app.js").read_text(encoding="utf-8")
+    js = (root / "eroai_ui" / "web" / "app.js").read_text(encoding="utf-8")
     assert "' FPS · '" in js and "hzMeasured" in js and "set_refresh" in js and "wx-" in js and "w.shadowBlur = 6" not in js
-    css = (root / "sari_ui" / "web" / "style.css").read_text(encoding="utf-8")
+    css = (root / "eroai_ui" / "web" / "style.css").read_text(encoding="utf-8")
     assert "wx-rain" in css and "@keyframes wxrain" in css
-    srv = (root / "sari_ui" / "server.py").read_text(encoding="utf-8")
+    srv = (root / "eroai_ui" / "server.py").read_text(encoding="utf-8")
     assert "--disable-frame-rate-limit" not in srv and "--disable-gpu-vsync" not in srv and '"region"' in srv
     mn = (root / "main.py").read_text(encoding="utf-8")
     assert "[DIL KURALI]" in mn and "recent_tasks_text" in mn
@@ -797,14 +797,14 @@ def test_browser_window_state_verifies_via_cdp():
 def test_extensions_and_chrome_priority():
     import json
     from pathlib import Path
-    from desktop_control import browser_boost, sari_browser
+    from desktop_control import browser_boost, eroai_browser
 
     b = browser_boost.bundled_boost()
     man = json.loads((b / "manifest.json").read_text(encoding="utf-8"))
     assert man["manifest_version"] == 3 and man["content_scripts"][0]["world"] == "MAIN"
     js = (b / "youtube.js").read_text(encoding="utf-8")
     assert "setPlaybackQualityRange" in js and "ytp-skip-ad-button" in js
-    src = Path(sari_browser.__file__).read_text(encoding="utf-8")
+    src = Path(eroai_browser.__file__).read_text(encoding="utf-8")
     assert "--load-extension=" in src and "DisableLoadExtensionCommandLineSwitch" in src
     assert src.index('"Google" / "Chrome"') < src.index('"Microsoft" / "Edge"')       # Chrome oncelikli
     assert str(b) in browser_boost.extension_paths()

@@ -1,9 +1,9 @@
-"""SARI Smart Search entegrasyonu: kullanicinin verdigi 'SARI_Smart_Search' paketini (sari_search/)
-sarar. Serbest metinden kriter ayiklar (fiyat araligi, konum, oda sayisi, marka/model vb.) ve
-Tavily/Firecrawl ile coklu site taramasi yapar; ozellikle EMLAK/ARAC gibi konum+fiyat araligi
+"""EROAI Smart Search entegrasyonu: kullanicinin verdigi 'EROAI_Smart_Search' paketini (sari_search/)
+sarar. Serbest metinden kriter ayiklar (fiyat araligi, konum, marka/model vb.) ve
+Tavily/Firecrawl ile coklu site taramasi yapar; ozellikle ARAC gibi konum+fiyat araligi
 gerektiren karmasik aramalarda price_research'ten daha yetenekli bir ayiklayicidir.
 
-API anahtarlari SARI'nin KENDI Ayarlar'indan (app_config: tavily_api_key, firecrawl_api_key,
+API anahtarlari EROAI'nin KENDI Ayarlar'indan (app_config: tavily_api_key, firecrawl_api_key,
 gemini_api_key) okunur — price_research ile AYNI anahtarlar, ayrica girmeye gerek yok
 (bkz. sari_search/config.py).
 """

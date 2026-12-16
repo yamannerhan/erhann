@@ -1,5 +1,5 @@
 """Sohbetten CIKTI uretimi: gorsel (Gemini), belge (Word/PDF), ses (Gemini TTS). Dosya sohbette karta konur, INDIR dugmesi olur ve
-Belgelerim\\SARI_Cikti altina kaydedilir."""
+Belgelerim\\EROAI_Cikti altina kaydedilir."""
 from __future__ import annotations
 
 import re
@@ -11,7 +11,12 @@ from .context import ToolResult
 
 
 def out_dir(sub: str) -> Path:
-    d = Path.home() / "Documents" / "SARI_Cikti" / sub
+    base = Path.home() / "Documents"
+    d = base / "EROAI_Cikti"
+    eski = base / "SARI_Cikti"
+    if not d.exists() and eski.exists():
+        d = eski  # eski kurulumdan kalan ciktilari kaybetme
+    d = d / sub
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -75,37 +80,19 @@ def make_image(ctx, prompt: str, name: str = "") -> ToolResult:
     ui = getattr(ctx, "ui", None)
     if ui is not None and hasattr(ui, "write_log"):
         try:
-            ui.write_log("SARI: Görsel oluşturuluyor…")
+            ui.write_log("EROAI: Görsel oluşturuluyor…")
         except Exception:  # noqa: BLE001
             pass
-
-    try:
-        from . import settings
-        ana_beyin = str(settings.get("ai_provider_mode") or "otomatik").strip().lower()
-    except Exception:  # noqa: BLE001
-        ana_beyin = "otomatik"
 
     data = None
     src = ""
     errs: list[str] = []
 
-    if ana_beyin == "chatgpt":
-        try:
-            from . import chatgpt_oauth
-            data, info = chatgpt_oauth.make_image(prompt)
-        except Exception as e:  # noqa: BLE001
-            data, info = None, f"{type(e).__name__}: {e}"
-        if data:
-            src = "ChatGPT"
-        else:
-            errs.append(f"ChatGPT: {str(info)[:160]}")
-
-    if not data:
-        data, info = _gemini_image(prompt)
-        if data:
-            src = "Gemini"
-        else:
-            errs.append(f"Gemini: {str(info)[:160]}")
+    data, info = _gemini_image(prompt)
+    if data:
+        src = "Gemini"
+    else:
+        errs.append(f"Gemini: {str(info)[:160]}")
 
     if not data:
         data, info2 = _pollinations(prompt)
@@ -365,7 +352,7 @@ def make_audio(ctx, text: str, name: str = "") -> ToolResult:
     text = (text or "").strip()
     if not text:
         return ToolResult("Hata: seslendirilecek metin yok.")
-    from sari_ui import api
+    from eroai_ui import api
 
     ui0 = getattr(ctx, "ui", None)
     if ui0 is not None and hasattr(ui0, "write_log"):

@@ -92,10 +92,10 @@ def browser_control(action: str, url: str = None, query: str = None) -> str:
             return "YouTube icin arama sorgusu belirtilmedi."
 
         try:        # SARI'nin kendi tarayicisi: daha once acilan videoyu atlar, ayni videoyu iki kez acmaz
-            from desktop_control import sari_browser
+            from desktop_control import eroai_browser
 
-            if sari_browser.enabled():
-                _b = sari_browser.get()
+            if eroai_browser.enabled():
+                _b = eroai_browser.get()
                 if _b:
                     return _b.youtube_search(query, True)
         except Exception:

@@ -1,9 +1,9 @@
 """
-SariUI: JarvisUI (Tk) ile ayni yuzeyi sunan, web tabanli SARI v3.0 PRO arayuzu.
+EroaiUI: JarvisUI (Tk) ile ayni yuzeyi sunan, web tabanli EROAI v3.0 PRO arayuzu.
 
   * Yerel sunucu 127.0.0.1 uzerinde calisir; rastgele belirtec (cerez) + Host/Origin kontrolu
     ile baska sitelerin/sureclerin API'yi cagirmasi engellenir.
-  * Arayuz bir Edge/Chrome "uygulama penceresi" (--app) icinde acilir; pencere kapaninca SARI kapanir.
+  * Arayuz bir Edge/Chrome "uygulama penceresi" (--app) icinde acilir; pencere kapaninca EROAI kapanir.
   * Olaylar SSE ile (/events), komutlar POST /api/<ad> ile gider.
 """
 
@@ -75,7 +75,7 @@ class Bus:
 class _RootShim:
     """main.py / manager.py'nin Tk 'root' ile yaptigi cagrilar icin ince katman."""
 
-    def __init__(self, ui: "SariUI"):
+    def __init__(self, ui: "EroaiUI"):
         self._ui = ui
 
     def mainloop(self):
@@ -118,7 +118,7 @@ class _RootShim:
 # ═════════════════════════ HTTP ═════════════════════════
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    ui: "SariUI" = None  # type: ignore
+    ui: "EroaiUI" = None  # type: ignore
 
     def log_message(self, *a):  # sessiz
         return
@@ -133,7 +133,7 @@ class _Handler(BaseHTTPRequestHandler):
             return True
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")
-            if k == "sari_k" and secrets.compare_digest(v, self.ui.token):
+            if k == "eroai_k" and secrets.compare_digest(v, self.ui.token):
                 return True
         return False
 
@@ -166,9 +166,9 @@ class _Handler(BaseHTTPRequestHandler):
             extra = {}
             if not self.ui.dev:
                 if qk and secrets.compare_digest(qk, self.ui.token):
-                    extra["Set-Cookie"] = f"sari_k={self.ui.token}; Path=/; HttpOnly; SameSite=Strict"
+                    extra["Set-Cookie"] = f"eroai_k={self.ui.token}; Path=/; HttpOnly; SameSite=Strict"
                 elif not self._cookie_ok():
-                    return self._send(403, "SARI: yetkisiz erişim.".encode("utf-8"), "text/plain; charset=utf-8")
+                    return self._send(403, "EROAI: yetkisiz erişim.".encode("utf-8"), "text/plain; charset=utf-8")
             html = (customize.overlay_file("index.html") or (WEB_DIR / "index.html")).read_bytes()
             return self._send(200, html, "text/html; charset=utf-8", extra)
         if path.startswith("/api/"):
@@ -259,7 +259,7 @@ class _Server(ThreadingHTTPServer):
     request_queue_size = 128          # cok istek/yenileme aninda baglanti reddedilmesin
 
 
-# ═════════════════════════ SariUI ═════════════════════════
+# ═════════════════════════ EroaiUI ═════════════════════════
 _WX_TR = {
     "113": "Açık", "116": "Parçalı bulutlu", "119": "Bulutlu", "122": "Kapalı", "143": "Puslu", "248": "Sisli", "260": "Yoğun sis",
     "176": "Yer yer yağmur", "263": "Çisenti", "266": "Çisenti", "293": "Hafif yağmur", "296": "Hafif yağmur", "299": "Yağmurlu",
@@ -281,7 +281,7 @@ def weather_tr(code, fallback: str = "") -> str:
     return f if f and not f.isascii() else (f.capitalize() if f else "—")
 
 
-class SariUI:
+class EroaiUI:
     def __init__(self, launch: bool = True, dev: bool = False, port: int = 0):
         from app_config import has_gemini_api_key
 
@@ -374,7 +374,7 @@ class SariUI:
         if not exe:
             import webbrowser
 
-            print("[SARI] Edge/Chrome bulunamadi; varsayilan tarayicida aciliyor:", self.url)
+            print("[EROAI] Edge/Chrome bulunamadi; varsayilan tarayicida aciliyor:", self.url)
             webbrowser.open(self.url)
             return
         sw, sh = 1920, 1080
@@ -399,7 +399,7 @@ class SariUI:
                 "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion,Translate,IntensiveWakeUpThrottling,TabFreeze,msSleepingTabs,SleepingTabs",
                 "--overscroll-history-navigation=0", "--autoplay-policy=no-user-gesture-required",
                 "--enable-gpu-rasterization", "--ignore-gpu-blocklist", "--enable-zero-copy"]       # dikey senkron ACIK: tavan = monitor Hz, takilma yok
-        print(f"[SARI] Arayuz penceresi aciliyor: {exe}")
+        print(f"[EROAI] Arayuz penceresi aciliyor: {exe}")
         try:
             subprocess.Popen(args, creationflags=_NOWIN if IS_WIN else 0)
             if IS_WIN:
@@ -408,9 +408,9 @@ class SariUI:
                     ico = Path(__file__).resolve().parent / "web" / "assets" / "sari.ico"
                     winstyle.style_when_ready(self._find_hwnds, str(ico))
                 except Exception as e:
-                    print("[SARI] Baslik cubugu boyanamadi:", e)
+                    print("[EROAI] Baslik cubugu boyanamadi:", e)
         except Exception as e:
-            print("[SARI] Pencere acilamadi:", e)
+            print("[EROAI] Pencere acilamadi:", e)
 
     def _find_hwnds(self) -> list[int]:
         if not IS_WIN:
@@ -467,14 +467,14 @@ class SariUI:
             return False
 
     def _watch_clients(self):
-        """Pencere kapaninca (SSE baglantisi bitince) SARI'yi kapat."""
+        """Pencere kapaninca (SSE baglantisi bitince) EROAI'yi kapat."""
         while not self._quit.is_set():
             time.sleep(1.0)
             b = self.bus
             if self._is_hidden():
-                continue                       # gizli modda pencere gorunmez; SARI dinlemeye devam eder
+                continue                       # gizli modda pencere gorunmez; EROAI dinlemeye devam eder
             if b.ever_connected and b.count() == 0 and b.empty_since and time.time() - b.empty_since > 12 and not self.dev:
-                print("[SARI] Arayuz penceresi kapandi; SARI kapaniyor.")
+                print("[EROAI] Arayuz penceresi kapandi; EROAI kapaniyor.")
                 self.quit()
                 return
 
@@ -519,7 +519,7 @@ class SariUI:
 
     def init_badge(self):
         """Fare rozetini baslatir (Windows + Tk varsa). Ayar: cursor_badge."""
-        if os.environ.get("SARI_UI", "").lower() == "tk":
+        if os.environ.get("EROAI_UI", os.environ.get("SARI_UI", "")).lower() == "tk":
             return
         try:
             from desktop_control import settings
@@ -530,7 +530,7 @@ class SariUI:
             self.badge.set_active(True)
             self.badge.start()
         except Exception as e:
-            print("[SARI] Imlec rozeti baslatilamadi:", e)
+            print("[EROAI] Imlec rozeti baslatilamadi:", e)
 
     def set_api_status(self, ok):
         self.api_ok = ok
@@ -588,10 +588,10 @@ class SariUI:
         else:
             # DUZELTME (kullanici bildirimi: ChatGPT/Ollama 'ana beyin' modunda cevaplar
             # sohbet BALONU icinde degil, soluk bir sistem notu gibi gorunuyordu): etiketten
-            # sonra "SARI (ChatGPT modu — ...): cevap" gibi parantezli bir not gelince ":"
+            # sonra "EROAI (ChatGPT modu — ...): cevap" gibi parantezli bir not gelince ":"
             # hemen "sari" ardindan gelmedigi icin yukaridaki TAM eslesme calismiyordu. Burada
             # ilk ":" oncesindeki basligi al, parantez kismini at, geriye kalan tek kelimeyi
-            # ayni etiket haritasina bak — eslesirse GERCEK SARI/kullanici balonu olarak goster.
+            # ayni etiket haritasina bak — eslesirse GERCEK EROAI/kullanici balonu olarak goster.
             if ":" in t:
                 head, _, rest = t.partition(":")
                 base = head.strip().split("(")[0].strip().lower()
@@ -730,7 +730,7 @@ class SariUI:
         return store.rename_conversation(conv_id, title)
 
     def write_debug(self, text: str, level: str = "INFO"):
-        print(f"[SARI:{level}] {text}")
+        print(f"[EROAI:{level}] {text}")
 
     def mark_user_activity(self, active: bool = True):
         return None
@@ -767,7 +767,7 @@ class SariUI:
     def toggle_pause(self):
         self.paused = not self.paused
         self.set_state("PAUSED" if self.paused else "THINKING")
-        self.write_log("SYS: SARI duraklatıldı." if self.paused else "SYS: SARI devam ediyor...")
+        self.write_log("SYS: EROAI duraklatıldı." if self.paused else "SYS: EROAI devam ediyor...")
         if self.on_pause_toggle:
             threading.Thread(target=self.on_pause_toggle, args=(self.paused,), daemon=True).start()
 
@@ -899,3 +899,6 @@ class SariUI:
                     "feels": cur.get("FeelsLikeC"), "hum": cur.get("humidity"), "wind": cur.get("windspeedKmph")}
         except Exception:
             return None
+
+
+SariUI = EroaiUI  # eski ad: geriye donuk uyumluluk (testler ve harici kod icin)

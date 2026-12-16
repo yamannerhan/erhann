@@ -248,7 +248,7 @@ def is_installed(app_id: str) -> bool:
 
 def _step(ctx, title: str, state: str = "calisiyor") -> None:
     """Build -55: GOREV KARTI. ctx gercek bir ToolContext (step alani var) OLABILIR ya da
-    sari_ui/api.py'nin kullandigi hafif SimpleNamespace(task_id=None) (step YOK) OLABILIR;
+    eroai_ui/api.py'nin kullandigi hafif SimpleNamespace(task_id=None) (step YOK) OLABILIR;
     ikisinde de GUVENLE calisir, cagirmak ZORUNLU degildir."""
     fn = getattr(ctx, "step", None)
     if callable(fn):

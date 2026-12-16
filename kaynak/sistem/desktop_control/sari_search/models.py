@@ -3,7 +3,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 
 KATEGORILER = [
-    "Emlak", "Telefon ve tablet", "Bilgisayar ve donanım", "Televizyon ve elektronik",
+    "Telefon ve tablet", "Bilgisayar ve donanım", "Televizyon ve elektronik",
     "Beyaz eşya", "Mobilya ve ev eşyası", "Mutfak aletleri", "Otomobil ve motosiklet",
     "Giyim ve aksesuar", "Spor ve oyun", "Genel",
 ]
@@ -19,7 +19,7 @@ class SearchQuery:
     urun: str = ""                 # aranacak başlık: "iphone 17 pro max", "daire"
     marka: str = ""
     model: str = ""
-    islem: str = "—"               # Kiralık / Satılık (emlak, araç)
+    islem: str = "—"               # Kiralık / Satılık (araç vb.)
     odalar: list = field(default_factory=list)       # ["1+1", "2+1"]
     fiyat_min: float | None = None
     fiyat_max: float | None = None
@@ -45,7 +45,7 @@ class SearchQuery:
 class Listing:
     baslik: str
     url: str
-    kaynak: str                    # alan adı: hepsiemlak.com
+    kaynak: str                    # alan adı: hepsiburada.com
     fiyat: float | None = None
     kargo: str = "Bilinmiyor"      # "Ücretsiz", "49,90 TL", "Bilinmiyor"
     satici: str = ""

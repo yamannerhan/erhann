@@ -1,4 +1,4 @@
-"""sari.ico -> Go icin Windows kaynak nesnesi (rsrc_windows_amd64.syso): exe'ye ikon gomer."""
+"""eroai.ico -> Go icin Windows kaynak nesnesi (rsrc_windows_amd64.syso): exe'ye ikon gomer."""
 import struct, sys
 
 def build(ico_path, out_path):

@@ -141,7 +141,7 @@ def test_main_wires_vad_config_barge_and_interrupt():
 import json
 import pathlib
 
-WEB = pathlib.Path("sari_ui/web")
+WEB = pathlib.Path("eroai_ui/web")
 
 
 def test_no_duplicate_window_buttons_or_pro_labels():
@@ -149,12 +149,12 @@ def test_no_duplicate_window_buttons_or_pro_labels():
     assert 'id="wMin"' not in html and 'id="wMax"' not in html and 'class="winctl"' not in html   # yalnizca Windows'un kendi dugmeleri
     assert "pill pro" not in html
     assert html.count("PRO") == 1                                                               # surum yazisi tek yerde
-    assert "<title>SARI</title>" in html
+    assert "<title>EROAI</title>" in html
     assert "wMin" not in (WEB / "app.js").read_text(encoding="utf-8")
 
 
 def test_hidden_mode_keeps_running(monkeypatch):
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     settings.set_value("hidden_mode", True)
     assert SariUI._is_hidden() is True
@@ -188,7 +188,7 @@ def test_manager_does_not_unhide_ui_in_hidden_mode():
 
 
 def test_ui_overlay_edit_restore_and_validation(tmp_path):
-    from sari_ui import customize
+    from eroai_ui import customize
 
     reloads = []
     customize.set_reload_callback(lambda: reloads.append(1))
@@ -210,8 +210,8 @@ def test_ui_overlay_edit_restore_and_validation(tmp_path):
 
 
 def test_overlay_served_and_auto_reverted_on_js_error(tmp_path):
-    from sari_ui import customize
-    from sari_ui.server import SariUI
+    from eroai_ui import customize
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=True)
     try:
@@ -221,7 +221,7 @@ def test_overlay_served_and_auto_reverted_on_js_error(tmp_path):
         c = http.client.HTTPConnection("127.0.0.1", u.port, timeout=5)
         c.request("GET", "/style.css")
         assert b"--bg:#0a1a2a;" in c.getresponse().read()                       # degisiklik sunuldu
-        ck = {"Cookie": f"sari_k={u.token}"}
+        ck = {"Cookie": f"eroai_k={u.token}"}
         c = http.client.HTTPConnection("127.0.0.1", u.port, timeout=5)
         c.request("POST", "/api/ui_error", body=json.dumps({"msg": "SyntaxError"}), headers=ck)
         assert json.loads(c.getresponse().read())["reverted"] is True           # hata → otomatik geri
@@ -235,14 +235,14 @@ def test_overlay_served_and_auto_reverted_on_js_error(tmp_path):
 
 
 def test_ui_error_does_not_revert_when_no_recent_edit():
-    from sari_ui import customize
+    from eroai_ui import customize
 
     assert customize.report_js_error("x") is False
 
 
 def test_ui_tools_through_dispatch(ctx):
     from desktop_control import toolset
-    from sari_ui import customize
+    from eroai_ui import customize
 
     r = toolset.dispatch(ctx, "ui_read", {"file": "index.html", "lines": 3})
     assert "satir 1-3" in r.text
@@ -266,7 +266,7 @@ def test_set_ui_option_weather_and_accent(ctx):
 
 
 def test_accent_palette_matches_javascript():
-    from sari_ui import customize
+    from eroai_ui import customize
 
     js = (WEB / "app.js").read_text(encoding="utf-8")
     for name, cols in customize.ACCENTS.items():
@@ -274,7 +274,7 @@ def test_accent_palette_matches_javascript():
 
 
 def test_weather_uses_configured_city(monkeypatch):
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
     import requests
 
     settings.set_value("weather_city", "Izmir")

@@ -66,19 +66,5 @@
    "oyun"
   ],
   "kaynak": "ortak"
- },
- {
-  "id": "7ab757b74e38",
-  "konu": "Kiralık ev/ilan arama",
-  "icerik": "sahibinden.com, hepsiemlak, emlakjet gibi sitelerde arama: filtreleri (il/ilçe, oda sayısı 1+1/2+1, fiyat) sırayla doldur, listeyi tara, ilgi çekenleri not al (adres/fiyat/m2/link). Çok sayfa taranacaksa ilerlemeyi aralıklarla sesli özetle ('şu ana kadar X ilan baktım, Y tanesi uygun'). Site yavaşlatma/doğrulama isterse buna saygı göster, zorlama. Çok uzarsa kullanıcıya nereye kadar geldiğini söyle, devam isteyip istemediğini sor.",
-  "anahtar": [
-   "kiralık",
-   "ev",
-   "emlak",
-   "sahibinden",
-   "ilan",
-   "daire"
-  ],
-  "kaynak": "ortak"
  }
 ]

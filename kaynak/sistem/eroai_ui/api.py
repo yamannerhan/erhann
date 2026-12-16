@@ -1,4 +1,4 @@
-"""SARI arayuz API'si: her fonksiyon (ui, veri) -> dict. Sahte basari mesaji uretmez."""
+"""EROAI arayuz API'si: her fonksiyon (ui, veri) -> dict. Sahte basari mesaji uretmez."""
 
 from __future__ import annotations
 
@@ -114,9 +114,6 @@ def setting(ui, d):
             v = "chrome"
         settings.set_value("browser_choice", v)
         msg = f"SARI'nin kendi tarayicisi artik {'Chrome' if v == 'chrome' else 'Edge'} ile acilmaya calisacak (Windows'un varsayilan tarayicisi DEGISMEDI)."
-    elif key == "ui_simple_mode":
-        settings.set_value("ui_simple_mode", bool(val))
-        msg = "Sade mod açık." if val else "Sade mod kapalı."
     elif key == "ai_provider_mode":
         from desktop_control import ai_status
 
@@ -570,50 +567,6 @@ def ext_install(ui, d):
     return {"ok": True, "message": msg, "items": gh_extensions.list_installed()}
 
 
-# ── Indirim takipcisi (urun/kategori bazli, arka planda ~30 dk'da bir tarama) ──
-def indirim_list(ui, d):
-    from desktop_control import discount_tracker
-
-    return {"ok": True, "items": discount_tracker.items()}
-
-
-def indirim_add(ui, d):
-    from desktop_control import discount_tracker
-
-    msg = discount_tracker.add(str(d.get("ad", "")), str(d.get("tag", "")))
-    ok = not msg.startswith("Hata") and "zaten" not in msg
-    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
-
-
-def indirim_remove(ui, d):
-    from desktop_control import discount_tracker
-
-    msg = discount_tracker.remove(str(d.get("id", "")))
-    return {"ok": "cikarildi" in msg, "message": msg, "items": discount_tracker.items()}
-
-
-def indirim_tag_add(ui, d):
-    from desktop_control import discount_tracker
-
-    msg = discount_tracker.tag_add(str(d.get("id", "")), str(d.get("tag", "")))
-    ok = "eklendi" in msg
-    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
-
-
-def indirim_tag_remove(ui, d):
-    from desktop_control import discount_tracker
-
-    msg = discount_tracker.tag_remove(str(d.get("id", "")), str(d.get("tag", "")))
-    ok = "kaldirildi" in msg
-    return {"ok": ok, "message": msg, "items": discount_tracker.items()}
-
-
-def indirim_check_now(ui, d):
-    from desktop_control import discount_tracker
-
-    ozet, hits = discount_tracker.check_all()
-    return {"ok": True, "message": ozet, "hits": hits, "items": discount_tracker.items()}
-
 
 def ext_run(ui, d):
     from desktop_control import gh_extensions
@@ -861,57 +814,8 @@ def follow_list(ui, d):
     return {"ok": True, "items": screen_follow.list_active()}
 
 
-def chatgpt_status(ui, d):
-    from desktop_control import chatgpt_oauth, settings
-    s = chatgpt_oauth.status()
-    s["ok"] = True
-    s["is_main_brain"] = (settings.get("ai_provider_mode") == "chatgpt")
-    return s
-
-
-def chatgpt_connect_bg(ui, d):
-    """OAuth akisini ARKA PLANDA baslatir (tarayicida giris + kullanici onayi dakikalar surebilir)."""
-    import threading
-    from desktop_control import chatgpt_oauth
-
-    def run():
-        msg = chatgpt_oauth.connect()
-        ui.write_log("SYS: " + msg)
-
-    threading.Thread(target=run, daemon=True, name="sari-chatgpt-connect").start()
-    return {"ok": True, "message": "ChatGPT girişi için tarayıcı açılıyor; bittiğinde sohbette haber verilecek."}
-
-
-def chatgpt_disconnect(ui, d):
-    from desktop_control import chatgpt_oauth
-    return {"ok": True, "message": chatgpt_oauth.disconnect()}
-
-
-def chatgpt_test_bg(ui, d):
-    import threading
-    from desktop_control import chatgpt_oauth
-
-    def run():
-        msg = chatgpt_oauth.test()
-        ui.write_log("SYS: " + msg)
-
-    threading.Thread(target=run, daemon=True, name="sari-chatgpt-test").start()
-    return {"ok": True, "message": "Bağlantı testi başlatıldı; sonuç sohbette görünecek."}
-
-
-def chatgpt_set_api_key(ui, d):
-    from desktop_control import chatgpt_oauth
-    key = str(d.get("key", "") or "")
-    msg = chatgpt_oauth.set_api_key(key)
-    return {"ok": not msg.lower().startswith("hata"), "message": msg}
-
-
-def chatgpt_clear_api_key(ui, d):
-    from desktop_control import chatgpt_oauth
-    return {"ok": True, "message": chatgpt_oauth.clear_api_key()}
-
-
-# ── ChatGPT TARAYICI (Build -66) — API/OAuth motorundan AYRI, GERCEK bir web oturumu ──────────
+# ── ChatGPT (Build -73'te EROAI, eski API/OAuth 'ana beyin' yolu tamamen kaldirildi;
+#    tek ChatGPT baglantisi artik masaustu-uygulama tabanli chatgpt_web_* asagida) ──────────
 
 def chatgpt_web_status(ui, d):
     from desktop_control import chatgpt_browser
@@ -983,8 +887,8 @@ def set_main_brain(ui, d):
 def app_restart(ui, d):
     import threading
     from desktop_control import updater
-    threading.Thread(target=updater.restart, daemon=True, name="sari-restart").start()
-    return {"ok": True, "message": "SARI yeniden başlatılıyor..."}
+    threading.Thread(target=updater.restart, daemon=True, name="eroai-restart").start()
+    return {"ok": True, "message": "EROAI yeniden başlatılıyor..."}
 
 
 def ig_list(ui, d):
@@ -1695,11 +1599,9 @@ HANDLERS = {n: f for n, f in globals().items() if callable(f) and not n.startswi
     "net_test", "open_url", "set_refresh", "profile_get", "profile_set", "mail_connect", "mail_disconnect", "license_status", "license_set", "license_clear", "update_repo_set", "update_check", "update_apply", "remote_status", "remote_set", "remote_regen", "schedule_list", "tts", "onboarding_done", "sysdetail", "attach_image", "attach_doc", "plugins", "playbooks", "ui_error", "ui_option", "ui_restore", "research_keys",
     "ext_list", "ext_search", "ext_install", "ext_run", "ext_remove", "ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates", "provider_status", "ollama_install_bg", "ollama_model_bg",
     "software_categories", "software_category_apps", "software_search", "software_upgrades", "software_history", "software_install_bg", "software_uninstall_bg", "software_upgrade_bg",
-    "follow_list", "chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
-    "chatgpt_set_api_key", "chatgpt_clear_api_key", "chatgpt_web_status", "chatgpt_web_connect_bg",
+    "follow_list", "chatgpt_web_status", "chatgpt_web_connect_bg",
     "chatgpt_web_send_bg", "chatgpt_web_close", "set_main_brain", "app_restart",
-    "ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop",
-    "indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"}}
+    "ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop"}}
 
 
 # Lisans yoksa/bittiyse ayarlari degistiren cagrilar kapali (lisans ve guncelleme cagrilari acik)

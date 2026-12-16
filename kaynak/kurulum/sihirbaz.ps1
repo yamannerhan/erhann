@@ -1,15 +1,15 @@
-﻿# SARI Kurulum Sihirbazi — animasyonlu, tamamen Turkce. Yonetici izni GEREKMEZ.
-# Bu dosya SARI_Kurulum.bat icine gomulur (kurulum\yap_setup.py ile); $global:SariPayload = base64 zip.
+﻿# EROAI Kurulum Sihirbazi — animasyonlu, tamamen Turkce. Yonetici izni GEREKMEZ.
+# Bu dosya EROAI_Kurulum.bat icine gomulur (kurulum\yap_setup.py ile); $global:EroaiPayload = base64 zip.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.Windows.Forms.Application]::EnableVisualStyles()
-Add-Type -Namespace SariWin -Name Kabuk -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
+Add-Type -Namespace EroaiWin -Name Kabuk -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
 
 $SURUM = '3.0 PRO'
-$script:Hedef = Join-Path $env:LOCALAPPDATA 'Programs\SARI'
+$script:Hedef = Join-Path $env:LOCALAPPDATA 'Programs\EROAI'
 $script:Faz = 'hos'
 $script:GecisT = 0.0
 $script:Aci = 0.0
@@ -21,8 +21,8 @@ $script:Hata = ''
 $script:Kurulan = ''
 $rnd = New-Object System.Random
 
-if (-not $global:SariPayload) { [System.Windows.Forms.MessageBox]::Show('Kurulum verisi bulunamadı. Dosya bozulmuş olabilir; yeniden indirin.', 'SARI Kurulum') | Out-Null; exit 1 }
-$zipBytes = [Convert]::FromBase64String($global:SariPayload)
+if (-not $global:EroaiPayload) { [System.Windows.Forms.MessageBox]::Show('Kurulum verisi bulunamadı. Dosya bozulmuş olabilir; yeniden indirin.', 'EROAI Kurulum') | Out-Null; exit 1 }
+$zipBytes = [Convert]::FromBase64String($global:EroaiPayload)
 $zipStream = New-Object System.IO.MemoryStream(, $zipBytes)
 $zip = New-Object System.IO.Compression.ZipArchive($zipStream, [System.IO.Compression.ZipArchiveMode]::Read)
 
@@ -33,7 +33,7 @@ if ($vEntry) {
     if ($vt -match 'BUILD\s*=\s*"([^"]+)"') { $build = $Matches[1] }
 }
 $logo = $null
-$lEntry = $zip.GetEntry('kurulum/sari.png')
+$lEntry = $zip.GetEntry('kurulum/eroai.png')
 if ($lEntry) {
     $ms = New-Object System.IO.MemoryStream; $st = $lEntry.Open(); $st.CopyTo($ms); $st.Close()
     $logo = [System.Drawing.Image]::FromStream($ms)
@@ -60,7 +60,7 @@ for ($i = 0; $i -lt 34; $i++) {
 
 # ---------- form ----------
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'SARI Kurulum'
+$form.Text = 'EROAI Kurulum'
 $form.FormBorderStyle = 'None'
 $form.StartPosition = 'CenterScreen'
 $form.ClientSize = New-Object System.Drawing.Size(760, 480)
@@ -71,7 +71,7 @@ $form.ShowInTaskbar = $true
 $flags = [System.Reflection.BindingFlags]'Instance,NonPublic'
 [System.Windows.Forms.Control].GetProperty('DoubleBuffered', $flags).SetValue($form, $true, $null)
 try {
-    $ie = $zip.GetEntry('kurulum/sari.ico')
+    $ie = $zip.GetEntry('kurulum/eroai.ico')
     if ($ie) { $ims = New-Object System.IO.MemoryStream; $ist = $ie.Open(); $ist.CopyTo($ims); $ist.Close(); $ims.Position = 0; $form.Icon = New-Object System.Drawing.Icon($ims) }
 } catch {}
 
@@ -121,10 +121,10 @@ $cMasa = New-Object System.Windows.Forms.CheckBox
 $cMasa.Text = 'Masaüstüne kısayol oluştur'; $cMasa.Checked = $true; $cMasa.Location = New-Object System.Drawing.Point(290, 225); $cMasa.Size = New-Object System.Drawing.Size(440, 28)
 $cMasa.ForeColor = $yazi; $cMasa.BackColor = [System.Drawing.Color]::Transparent; $form.Controls.Add($cMasa)
 $cOto = New-Object System.Windows.Forms.CheckBox
-$cOto.Text = 'Windows açılınca SARI otomatik başlasın'; $cOto.Checked = $false; $cOto.Location = New-Object System.Drawing.Point(290, 258); $cOto.Size = New-Object System.Drawing.Size(440, 28)
+$cOto.Text = 'Windows açılınca EROAI otomatik başlasın'; $cOto.Checked = $false; $cOto.Location = New-Object System.Drawing.Point(290, 258); $cOto.Size = New-Object System.Drawing.Size(440, 28)
 $cOto.ForeColor = $yazi; $cOto.BackColor = [System.Drawing.Color]::Transparent; $form.Controls.Add($cOto)
 $cBaslat = New-Object System.Windows.Forms.CheckBox
-$cBaslat.Text = 'SARI''yı şimdi başlat'; $cBaslat.Checked = $true; $cBaslat.Location = New-Object System.Drawing.Point(290, 330); $cBaslat.Size = New-Object System.Drawing.Size(440, 28)
+$cBaslat.Text = 'EROAI''yı şimdi başlat'; $cBaslat.Checked = $true; $cBaslat.Location = New-Object System.Drawing.Point(290, 330); $cBaslat.Size = New-Object System.Drawing.Size(440, 28)
 $cBaslat.ForeColor = $yazi; $cBaslat.BackColor = [System.Drawing.Color]::Transparent; $form.Controls.Add($cBaslat)
 $cSes = New-Object System.Windows.Forms.CheckBox
 $cSes.Text = 'Sesli anlatım'; $cSes.Checked = $true; $cSes.Location = New-Object System.Drawing.Point(290, 395); $cSes.Size = New-Object System.Drawing.Size(420, 24)
@@ -134,17 +134,17 @@ $script:Ses = $null; $script:SesTr = $false
 # Gemini dogal ses (anahtar dogrulaninca): arka planda uretilir ve calinir; olmazsa Windows sesine duser.
 $script:GKey = ''
 $script:GKilit = New-Object object
-[AppDomain]::CurrentDomain.SetData('sari_gen', 0)
+[AppDomain]::CurrentDomain.SetData('eroai_gen', 0)
 $script:GSesBlok = {
     param($anahtar, $metin, $kilit, $nesil)
-    function Gunluk($s) { try { Add-Content -Path (Join-Path $env:TEMP 'sari_kurulum_ses.txt') -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $s) -Encoding UTF8 } catch {} }
+    function Gunluk($s) { try { Add-Content -Path (Join-Path $env:TEMP 'eroai_kurulum_ses.txt') -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $s) -Encoding UTF8 } catch {} }
     [System.Threading.Monitor]::Enter($kilit)
     try {
-        if ([AppDomain]::CurrentDomain.GetData('sari_gen') -ne $nesil) { return }
+        if ([AppDomain]::CurrentDomain.GetData('eroai_gen') -ne $nesil) { return }
         try {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             # Model adi surume gore degisebildigi icin once hesabin TTS modellerini bul, sonra sirayla dene.
-            $modeller = [AppDomain]::CurrentDomain.GetData('sari_ttsmodel')
+            $modeller = [AppDomain]::CurrentDomain.GetData('eroai_ttsmodel')
             if (-not $modeller) {
                 $modeller = @()
                 try {
@@ -153,7 +153,7 @@ $script:GSesBlok = {
                 } catch { Gunluk ('model listesi alinamadi: ' + $_.Exception.Message) }
                 $modeller = @($modeller | Sort-Object { if ($_ -match 'flash') { 0 } else { 1 } })
                 if ($modeller.Count -eq 0) { $modeller = @('gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts') }
-                [AppDomain]::CurrentDomain.SetData('sari_ttsmodel', $modeller)
+                [AppDomain]::CurrentDomain.SetData('eroai_ttsmodel', $modeller)
             }
             $pcm = $null
             foreach ($mdl in $modeller) {
@@ -174,9 +174,9 @@ $script:GSesBlok = {
             $bw.Write([Text.Encoding]::ASCII.GetBytes('RIFF')); $bw.Write([int](36 + $pcm.Length)); $bw.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
             $bw.Write([int]16); $bw.Write([int16]1); $bw.Write([int16]1); $bw.Write([int]24000); $bw.Write([int]48000); $bw.Write([int16]2); $bw.Write([int16]16)
             $bw.Write([Text.Encoding]::ASCII.GetBytes('data')); $bw.Write([int]$pcm.Length); $bw.Write($pcm); $bw.Flush(); $ms.Position = 0
-            if ([AppDomain]::CurrentDomain.GetData('sari_gen') -ne $nesil) { return }
+            if ([AppDomain]::CurrentDomain.GetData('eroai_gen') -ne $nesil) { return }
             $sp = New-Object System.Media.SoundPlayer($ms)
-            [AppDomain]::CurrentDomain.SetData('sari_sp', $sp)
+            [AppDomain]::CurrentDomain.SetData('eroai_sp', $sp)
             $sp.PlaySync()
         } catch { Gunluk ('beklenmeyen hata: ' + $_.Exception.Message) }
     } finally { [System.Threading.Monitor]::Exit($kilit) }
@@ -184,16 +184,16 @@ $script:GSesBlok = {
 function Soyle([string]$m, [bool]$temizle = $false) {
     if (-not $cSes.Checked) { return }
     if ($temizle) {
-        [AppDomain]::CurrentDomain.SetData('sari_gen', ([int][AppDomain]::CurrentDomain.GetData('sari_gen') + 1))
-        try { $eski = [AppDomain]::CurrentDomain.GetData('sari_sp'); if ($eski) { $eski.Stop() } } catch {}
+        [AppDomain]::CurrentDomain.SetData('eroai_gen', ([int][AppDomain]::CurrentDomain.GetData('eroai_gen') + 1))
+        try { $eski = [AppDomain]::CurrentDomain.GetData('eroai_sp'); if ($eski) { $eski.Stop() } } catch {}
         try { if ($script:Ses) { $script:Ses.SpeakAsyncCancelAll() } } catch {}
     }
     # Yabancı sözcükler İngilizce okunmasın: Türkçe okunuşla değiştir
-    $m = $m -replace 'Python', 'Paytın' -replace 'API', 'ey pi ay' -replace 'Gemini', 'Cemini' -replace 'SARI', 'Sarı' -replace 'ERHAN YAMAN', 'Erhan Yaman'
+    $m = $m -replace 'Python', 'Paytın' -replace 'API', 'ey pi ay' -replace 'Gemini', 'Cemini' -replace 'EROAI', 'Eroai' -replace 'ERHAN YAMAN', 'Erhan Yaman'
     if ($script:GKey) {
         try {
             $ps = [powershell]::Create()
-            [void]$ps.AddScript($script:GSesBlok.ToString()).AddArgument($script:GKey).AddArgument($m).AddArgument($script:GKilit).AddArgument([int][AppDomain]::CurrentDomain.GetData('sari_gen'))
+            [void]$ps.AddScript($script:GSesBlok.ToString()).AddArgument($script:GKey).AddArgument($m).AddArgument($script:GKilit).AddArgument([int][AppDomain]::CurrentDomain.GetData('eroai_gen'))
             [void]$ps.BeginInvoke()
             return
         } catch {}
@@ -202,8 +202,8 @@ function Soyle([string]$m, [bool]$temizle = $false) {
 }
 $bGez.Add_Click({
     $d = New-Object System.Windows.Forms.FolderBrowserDialog
-    $d.Description = 'SARI''nın kurulacağı klasörü seçin'
-    if ($d.ShowDialog() -eq 'OK') { $kutu.Text = Join-Path $d.SelectedPath 'SARI' }
+    $d.Description = 'EROAI''nın kurulacağı klasörü seçin'
+    if ($d.ShowDialog() -eq 'OK') { $kutu.Text = Join-Path $d.SelectedPath 'EROAI' }
 })
 $bX = New-Object System.Windows.Forms.Label
 $bX.Text = '✕'; $bX.ForeColor = $soluk; $bX.BackColor = [System.Drawing.Color]::Transparent; $bX.Font = $fKalin; $bX.AutoSize = $false
@@ -226,11 +226,11 @@ function Faz-Ayarla($f) {
     $bIleri.Enabled = $true
     switch ($f) { 'hos' { $bIleri.Text = 'İleri ›' } 'sec' { $bIleri.Text = 'İleri ›' } 'api' { $bIleri.Text = 'Kur' } 'bit' { $bIleri.Text = 'Bitir'; $script:TikT = 0.0 } 'hata' { $bIleri.Text = 'Kapat'; $bIleri.Visible = $true } }
     switch ($f) {
-        'hos' { Soyle 'Merhaba, hoş geldiniz. Ben SARI, kişisel yapay zekâ asistanınız. ERHAN YAMAN tarafından tasarlandım ve geliştirildim. Kurulumu birlikte yapacağız. Devam etmek için İleri düğmesine basın.' $true }
+        'hos' { Soyle 'Merhaba, hoş geldiniz. Ben EROAI, kişisel yapay zekâ asistanınız. ERHAN YAMAN tarafından tasarlandım ve geliştirildim. Kurulumu birlikte yapacağız. Devam etmek için İleri düğmesine basın.' $true }
         'sec' { Soyle 'Önce kurulum klasörünü ve kısayol seçeneklerini seçin. Hazırsanız İleri deyin.' $true }
         'api' { Soyle 'Şimdi Gemini API anahtarınızı yapıştırın. İleri dediğinizde anahtarı Google üzerinden kontrol edeceğim. İsterseniz boş bırakıp ilk açılışta da girebilirsiniz.' $true }
         'kur' { Soyle 'Kurulum başlıyor. Dosyalar kopyalanacak, Python ve gerekli paketler kurulacak, sonra kısayollar oluşturulacak. Birkaç dakika sürebilir, lütfen bekleyin.' $true }
-        'bit' { Soyle 'Kurulum başarıyla tamamlandı. SARI kullanıma hazır. Masaüstündeki S simgesine tıklayarak beni açabilirsiniz. ERHAN YAMAN tarafından üretildim. İyi kullanımlar.' $true }
+        'bit' { Soyle 'Kurulum başarıyla tamamlandı. EROAI kullanıma hazır. Masaüstündeki simgeye tıklayarak beni açabilirsiniz. ERHAN YAMAN tarafından üretildim. İyi kullanımlar.' $true }
         'hata' { Soyle 'Kurulum başarısız oldu. Ekrandaki hata mesajını okuyup bana ya da geliştiriciye iletebilirsiniz.' $true }
     }
     $form.Invalidate()
@@ -271,7 +271,7 @@ $form.Add_Paint({
     if ($logo) { $g.DrawImage($logo, [single]($cx - 62), [single]($cy - 62), [single]124, [single]124) }
     # ad
     $fmt = New-Object System.Drawing.StringFormat; $fmt.Alignment = 'Center'
-    $g.DrawString('SARI', $fBuyuk, (New-Object System.Drawing.SolidBrush($altin)), [System.Drawing.RectangleF]::new(0, 292, 250, 56), $fmt)
+    $g.DrawString('EROAI', $fBuyuk, (New-Object System.Drawing.SolidBrush($altin)), [System.Drawing.RectangleF]::new(0, 292, 250, 56), $fmt)
     $g.DrawString("Kişisel Yapay Zekâ Asistanı", $fKucuk, (New-Object System.Drawing.SolidBrush($soluk)), [System.Drawing.RectangleF]::new(0, 350, 250, 20), $fmt)
     $g.DrawString("Tasarım: ERHAN YAMAN", $fKucuk, (New-Object System.Drawing.SolidBrush($soluk)), [System.Drawing.RectangleF]::new(0, 370, 250, 20), $fmt)
     $g.DrawString("v$SURUM  •  yapı $build", $fKucuk, (New-Object System.Drawing.SolidBrush((Renk 255 120 115 100))), [System.Drawing.RectangleF]::new(0, 440, 250, 20), $fmt)
@@ -285,8 +285,8 @@ $form.Add_Paint({
     $x0 = 290 + $ox
     switch ($script:Faz) {
         'hos' {
-            $g.DrawString('SARI Kurulumuna Hoş Geldiniz', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
-            $g.DrawString("Bu sihirbaz SARI'yı bilgisayarınıza kuracak.`n`n   ✦  Başlat Menüsü ve Masaüstü kısayolu`n   ✦  Denetim Masası'nda SARI kaydı`n   ✦  Yönetici izni gerekmez`n   ✦  Ayarlarınız güncellemede korunur`n`nDevam etmek için İleri'ye tıklayın.", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 260))
+            $g.DrawString('EROAI Kurulumuna Hoş Geldiniz', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
+            $g.DrawString("Bu sihirbaz EROAI'yı bilgisayarınıza kuracak.`n`n   ✦  Başlat Menüsü ve Masaüstü kısayolu`n   ✦  Denetim Masası'nda EROAI kaydı`n   ✦  Yönetici izni gerekmez`n   ✦  Ayarlarınız güncellemede korunur`n`nDevam etmek için İleri'ye tıklayın.", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 260))
         }
         'sec' {
             $g.DrawString('Kurulum Seçenekleri', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
@@ -295,11 +295,11 @@ $form.Add_Paint({
         }
         'api' {
             $g.DrawString('Gemini API Anahtarı', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
-            $g.DrawString("SARI'nın sesi ve zekâsı Google Gemini ile çalışır. Anahtarını buraya yapıştır; kurulum bitince SARI doğrudan açılır.", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 56))
-            $g.DrawString("Anahtarı ücretsiz almak için: aistudio.google.com/apikey`nAnahtar yalnızca bu bilgisayarda saklanır, kimseyle paylaşılmaz. Boş bırakırsan SARI ilk açılışta sorar.", $fKucuk, $bSol, [System.Drawing.RectangleF]::new($x0, 235, 440, 80))
+            $g.DrawString("EROAI'nın sesi ve zekâsı Google Gemini ile çalışır. Anahtarını buraya yapıştır; kurulum bitince EROAI doğrudan açılır.", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 56))
+            $g.DrawString("Anahtarı ücretsiz almak için: aistudio.google.com/apikey`nAnahtar yalnızca bu bilgisayarda saklanır, kimseyle paylaşılmaz. Boş bırakırsan EROAI ilk açılışta sorar.", $fKucuk, $bSol, [System.Drawing.RectangleF]::new($x0, 235, 440, 80))
         }
         'kur' {
-            $g.DrawString('SARI Kuruluyor...', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
+            $g.DrawString('EROAI Kuruluyor...', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
             $g.DrawString($script:Durum, $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 130, 440, 40))
             $g.DrawString(('%' + [int]$script:Gosterilen), $fYuzde, $bBas, [System.Drawing.PointF]::new($x0, 190))
             # ilerleme cubugu
@@ -322,7 +322,7 @@ $form.Add_Paint({
         }
         'bit' {
             $g.DrawString('Kurulum Tamamlandı', $fBaslik, $bBas, [System.Drawing.PointF]::new($x0, 70))
-            $g.DrawString("SARI başarıyla kuruldu.`n`n   ✦  Başlat Menüsü ve Masaüstünde SARI kısayolu var`n   ✦  Denetim Masası > Programlar ve Özellikler'de görünür`n   ✦  Gemini API anahtarını ilk açılışta arayüz ister", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 170))
+            $g.DrawString("EROAI başarıyla kuruldu.`n`n   ✦  Başlat Menüsü ve Masaüstünde EROAI kısayolu var`n   ✦  Denetim Masası > Programlar ve Özellikler'de görünür`n   ✦  Gemini API anahtarını ilk açılışta arayüz ister", $fMetin, $bYaz, [System.Drawing.RectangleF]::new($x0, 125, 440, 170))
             # animasyonlu onay isareti (sol sahnede, logonun altinda degil: sag ust)
             $tt = [Math]::Min(1.0, $script:TikT)
             $penT = New-Object System.Drawing.Pen((Renk 255 55 224 106), 5.0); $penT.StartCap = 'Round'; $penT.EndCap = 'Round'; $penT.LineJoin = 'Round'
@@ -385,7 +385,7 @@ function Kur {
     Soyle 'Dosyalar kopyalanıyor.'
     New-Item -ItemType Directory -Force -Path $hedef | Out-Null
 
-    $korunan = @('sistem/config/', 'sistem/data/', '.env', 'erhan_desktop.db', 'sari_settings.json', 'api_keys.json')
+    $korunan = @('sistem/config/', 'sistem/data/', '.env', 'erhan_desktop.db', 'eroai_settings.json', 'sari_settings.json', 'api_keys.json')
     $girdiler = @($zip.Entries | Where-Object { $_.Name -ne '' })
     $n = $girdiler.Count; $i = 0
     foreach ($e in $girdiler) {
@@ -424,7 +424,7 @@ function Kur {
     $sade = {
         param($exe, $argler, $metin, $y0, $y1, $log)
         $script:Durum = $metin
-        $out = Join-Path $env:TEMP 'sari_kurulum_cikti.txt'; $err = Join-Path $env:TEMP 'sari_kurulum_hata.txt'
+        $out = Join-Path $env:TEMP 'eroai_kurulum_cikti.txt'; $err = Join-Path $env:TEMP 'eroai_kurulum_hata.txt'
         Remove-Item $out, $err -Force -ErrorAction SilentlyContinue
         # cmd /c ile calistir: cikti dosyalara yazilir, pencere acilmaz, cikis kodu guvenilir okunur.
         $komut = '/c ""' + $exe + '" ' + ($argler -join ' ') + ' > "' + $out + '" 2> "' + $err + '""'
@@ -507,7 +507,7 @@ function Kur {
             $kritik = @($basarisiz | Where-Object { $b = $_.ToLower(); ($zorunlu | Where-Object { $b.StartsWith($_.ToLower()) }).Count -gt 0 })
             if (($kritik.Count -gt 0) -and -not (& $importTam)) {
                 $ayrinti = ''
-                try { $ayrinti = ((Get-Content (Join-Path $env:TEMP 'sari_kurulum_hata.txt') -Tail 4 -ErrorAction SilentlyContinue) + (Get-Content (Join-Path $env:TEMP 'sari_kurulum_cikti.txt') -Tail 2 -ErrorAction SilentlyContinue) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }) -join ' | ' } catch {}
+                try { $ayrinti = ((Get-Content (Join-Path $env:TEMP 'eroai_kurulum_hata.txt') -Tail 4 -ErrorAction SilentlyContinue) + (Get-Content (Join-Path $env:TEMP 'eroai_kurulum_cikti.txt') -Tail 2 -ErrorAction SilentlyContinue) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }) -join ' | ' } catch {}
                 if ($ayrinti.Length -gt 330) { $ayrinti = $ayrinti.Substring(0, 330) + '...' }
                 throw ('Şu paketler kurulamadı: ' + ($kritik -join ', ') + "`nİnternet bağlantınızı kontrol edip kurulumu yeniden çalıştırın.`n`nAyrıntı: " + $ayrinti)
             }
@@ -518,15 +518,15 @@ function Kur {
 
     Soyle 'Paketler hazır. Kısayollar oluşturuluyor.'
     Adim 90 'Simge hazırlanıyor...'
-    $ico = Join-Path $hedef 'SARI_simge_2026.ico'          # yeni dosya adi → Windows eski simgeyi onbellekten kullanmaz
-    Copy-Item (Join-Path $hedef 'kurulum\sari.ico') $ico -Force
+    $ico = Join-Path $hedef 'EROAI_simge_2026.ico'          # yeni dosya adi → Windows eski simgeyi onbellekten kullanmaz
+    Copy-Item (Join-Path $hedef 'kurulum\eroai.ico') $ico -Force
 
     Adim 92 'Eski kısayollar temizleniyor...'
     $masa = [Environment]::GetFolderPath('Desktop')
     $masaOrtak = [Environment]::GetFolderPath('CommonDesktopDirectory')
     $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
     foreach ($d in @($masa, $masaOrtak, $menu)) {
-        foreach ($ad in @('SARI*.lnk', 'JARVIS*.lnk', 'ERHAN*.lnk')) {
+        foreach ($ad in @('EROAI*.lnk', 'SARI*.lnk', 'JARVIS*.lnk', 'ERHAN*.lnk')) {
             Get-ChildItem -Path $d -Filter $ad -ErrorAction SilentlyContinue | ForEach-Object { try { Remove-Item $_.FullName -Force } catch {} }
         }
     }
@@ -541,20 +541,20 @@ function Kur {
         $k.WorkingDirectory = $hedef
         $k.IconLocation = "$ico,0"
         $k.WindowStyle = 7
-        $k.Description = 'SARI - Kişisel Yapay Zekâ Asistanı (Tasarım: ERHAN YAMAN)'
+        $k.Description = 'EROAI - Kişisel Yapay Zekâ Asistanı (Tasarım: ERHAN YAMAN)'
         $k.Save()
     }
-    & $kisayol (Join-Path $menu 'SARI.lnk')
-    if ($masaustu) { & $kisayol (Join-Path $masa 'SARI.lnk') }
-    if ($otoBaslat) { & $kisayol (Join-Path $menu 'Startup\SARI.lnk') }
+    & $kisayol (Join-Path $menu 'EROAI.lnk')
+    if ($masaustu) { & $kisayol (Join-Path $masa 'EROAI.lnk') }
+    if ($otoBaslat) { & $kisayol (Join-Path $menu 'Startup\EROAI.lnk') }
 
     Adim 97 'Denetim Masası kaydı yapılıyor...'
-    $anahtar = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SARI'
+    $anahtar = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\EROAI'
     New-Item -Path $anahtar -Force | Out-Null
     $boyut = [int]((Get-ChildItem $hedef -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1KB)
     $kaldir = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $hedef 'kaldir.ps1') + '"'
     $deg = @{
-        DisplayName = 'SARI - Kişisel Yapay Zekâ Asistanı'; DisplayVersion = "$SURUM ($build)"; Publisher = 'ERHAN YAMAN'
+        DisplayName = 'EROAI - Kişisel Yapay Zekâ Asistanı'; DisplayVersion = "$SURUM ($build)"; Publisher = 'ERHAN YAMAN'
         DisplayIcon = $ico; InstallLocation = $hedef; UninstallString = $kaldir; QuietUninstallString = "$kaldir -Sessiz"
         Comments = 'Gemini Live tabanlı sesli bilgisayar asistanı'
     }
@@ -567,7 +567,7 @@ function Kur {
     try { Remove-Item (Join-Path $env:LOCALAPPDATA 'IconCache.db') -Force -ErrorAction SilentlyContinue } catch {}
     try { Start-Process 'ie4uinit.exe' -ArgumentList '-ClearIconCache' -WindowStyle Hidden -Wait } catch {}
     try { Start-Process 'ie4uinit.exe' -ArgumentList '-show' -WindowStyle Hidden -Wait } catch {}
-    try { [SariWin.Kabuk]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero) } catch {}
+    try { [EroaiWin.Kabuk]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero) } catch {}
     Adim 100 'Tamamlandı.'
 }
 
@@ -578,13 +578,13 @@ $bIleri.Add_Click({
         'hos' { Faz-Ayarla 'sec' }
         'sec' {
             $h = $kutu.Text.Trim()
-            if (-not $h) { [System.Windows.Forms.MessageBox]::Show('Lütfen bir kurulum klasörü seçin.', 'SARI Kurulum') | Out-Null; return }
+            if (-not $h) { [System.Windows.Forms.MessageBox]::Show('Lütfen bir kurulum klasörü seçin.', 'EROAI Kurulum') | Out-Null; return }
             Faz-Ayarla 'api'
         }
         'api' {
             $h = $kutu.Text.Trim()
             $ak = $kApi.Text.Trim()
-            if ($ak -and (($ak.Length -lt 20) -or ($ak -match '\s'))) { [System.Windows.Forms.MessageBox]::Show('Anahtar geçersiz görünüyor (en az 20 karakter, boşluksuz). Boş bırakıp ilk açılışta da girebilirsin.', 'SARI Kurulum') | Out-Null; return }
+            if ($ak -and (($ak.Length -lt 20) -or ($ak -match '\s'))) { [System.Windows.Forms.MessageBox]::Show('Anahtar geçersiz görünüyor (en az 20 karakter, boşluksuz). Boş bırakıp ilk açılışta da girebilirsin.', 'EROAI Kurulum') | Out-Null; return }
             if ($ak) {
                 $bIleri.Text = 'Doğrulanıyor...'; $bIleri.Enabled = $false; [System.Windows.Forms.Application]::DoEvents()
                 $gecerli = $null
@@ -598,14 +598,14 @@ $bIleri.Add_Click({
                     if ($dk -eq 400 -or $dk -eq 401 -or $dk -eq 403) { $gecerli = $false }
                 }
                 $bIleri.Text = 'Kur'; $bIleri.Enabled = $true
-                if ($gecerli -eq $true) { $script:GKey = $ak; Soyle 'Anahtarın doğrulandı, harika! Ben SARI. Beni Erhan Yaman tasarladı. Şimdi kurulumu başlatıyorum, birkaç dakika sürecek, sen rahatla.' $true }
+                if ($gecerli -eq $true) { $script:GKey = $ak; Soyle 'Anahtarın doğrulandı, harika! Ben EROAI. Beni Erhan Yaman tasarladı. Şimdi kurulumu başlatıyorum, birkaç dakika sürecek, sen rahatla.' $true }
                 if ($gecerli -eq $false) {
                     Soyle 'Anahtar doğrulanamadı. Başarısız. Lütfen anahtarı kontrol edin.' $true
-                    [System.Windows.Forms.MessageBox]::Show('Bu anahtar Google tarafından reddedildi. Anahtarı aistudio.google.com/apikey adresinden yeniden kopyalayıp yapıştırın.', 'SARI Kurulum') | Out-Null
+                    [System.Windows.Forms.MessageBox]::Show('Bu anahtar Google tarafından reddedildi. Anahtarı aistudio.google.com/apikey adresinden yeniden kopyalayıp yapıştırın.', 'EROAI Kurulum') | Out-Null
                     return
                 }
                 if ($null -eq $gecerli) {
-                    $c = [System.Windows.Forms.MessageBox]::Show('Anahtar şu an doğrulanamadı (internet yok olabilir). Yine de kaydedilsin mi? SARI ilk açılışta tekrar dener.', 'SARI Kurulum', 'YesNo')
+                    $c = [System.Windows.Forms.MessageBox]::Show('Anahtar şu an doğrulanamadı (internet yok olabilir). Yine de kaydedilsin mi? EROAI ilk açılışta tekrar dener.', 'EROAI Kurulum', 'YesNo')
                     if ($c -ne 'Yes') { return }
                 }
             }

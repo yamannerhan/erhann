@@ -10,7 +10,7 @@ import pytest
 from desktop_control import power_tools, safety, settings, store, toolset
 from desktop_control.context import ToolContext
 
-WEB = Path(__file__).resolve().parent.parent / "sari_ui" / "web"
+WEB = Path(__file__).resolve().parent.parent / "eroai_ui" / "web"
 
 
 # ── Tam Kontrol ─────────────────────────────────────────────────────────────
@@ -222,7 +222,7 @@ def test_js_node_syntax():
 # ── Web arayuzu: sunucu ve guvenlik ────────────────────────────────────────
 @pytest.fixture
 def ui():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     u.api_key_ready = True
@@ -242,8 +242,8 @@ def _req(u, method, path, body=None, headers=None):
 def test_server_requires_token_and_host(ui):
     assert _req(ui, "GET", "/")[0] == 403                                    # belirteç yok
     st, body, cookie = _req(ui, "GET", f"/?k={ui.token}")
-    assert st == 200 and b"v3.0 PRO" in body and b"<title>SARI</title>" in body and "sari_k=" in cookie and "HttpOnly" in cookie
-    ck = {"Cookie": f"sari_k={ui.token}"}
+    assert st == 200 and b"v3.0 PRO" in body and b"<title>EROAI</title>" in body and "eroai_k=" in cookie and "HttpOnly" in cookie
+    ck = {"Cookie": f"eroai_k={ui.token}"}
     assert _req(ui, "POST", "/api/about", {}, {})[0] == 403                  # cerezsiz API
     assert _req(ui, "POST", "/api/about", {}, ck)[0] == 200
     assert _req(ui, "POST", "/api/about", {}, {**ck, "Origin": "http://evil.example"})[0] == 403
@@ -253,7 +253,7 @@ def test_server_requires_token_and_host(ui):
 
 
 def test_server_api_flow(ui):
-    ck = {"Cookie": f"sari_k={ui.token}"}
+    ck = {"Cookie": f"eroai_k={ui.token}"}
     call = lambda n, d=None: json.loads(_req(ui, "POST", f"/api/{n}", d or {}, ck)[1])
     assert call("nonexistent")["ok"] is False
     assert call("scenarios", {"action": "add", "name": "T", "goal": "G"})["ok"]
@@ -278,7 +278,7 @@ def test_server_api_flow(ui):
 
 
 def test_files_api_and_find(ui, tmp_path):
-    ck = {"Cookie": f"sari_k={ui.token}"}
+    ck = {"Cookie": f"eroai_k={ui.token}"}
     d = tmp_path / "klasor"
     d.mkdir()
     (d / "rapor.txt").write_text("x")

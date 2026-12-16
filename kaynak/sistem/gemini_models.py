@@ -72,7 +72,8 @@ def list_usable(client, kind: str = "agent", force: bool = False) -> list[str]:
         ranked = []
     if not ranked:
         ranked = list(STATIC_FALLBACK)
-    env_model = os.environ.get("SARI_AGENT_MODEL", "").strip() or os.environ.get("ERHAN_AGENT_MODEL", "").strip()
+    env_model = (os.environ.get("EROAI_AGENT_MODEL", "").strip() or os.environ.get("SARI_AGENT_MODEL", "").strip()
+                 or os.environ.get("ERHAN_AGENT_MODEL", "").strip())
     if kind == "agent" and env_model:
         ranked = [env_model] + [m for m in ranked if m != env_model]
     with _lock:
@@ -81,27 +82,59 @@ def list_usable(client, kind: str = "agent", force: bool = False) -> list[str]:
 
 
 def is_model_missing(exc: Exception) -> bool:
-    """404 / emekli / desteklenmeyen model hatasi mi? (Bu durumda siradaki model denenir.)"""
+    """404 / emekli / desteklenmeyen model hatasi mi? (Bu durumda siradaki model denenir.)
+    Live API (WebSocket) hatalari HTTP 404 yerine 1007/1008 kapanis koduyla gelebilir; bu
+    yuzden sadece HTTP kodu/duz '404' metnine degil, Google'in tipik model-bulunamadi
+    ifadelerine (bidiGenerateContent/generateContent icin desteklenmiyor, kapali/izin verilmemis
+    model vb.) de bakiyoruz."""
     msg = str(exc).lower()
     code = getattr(exc, "code", None)
-    return (code == 404 or "not_found" in msg or "no longer available" in msg
+    return (code == 404 or code == 1008 or "not_found" in msg or "no longer available" in msg
             or "is not found" in msg or "not supported for generatecontent" in msg
-            or "permission_denied" in msg and "model" in msg)
+            or "not supported for bidigeneratecontent" in msg
+            or ("1008" in msg and ("model" in msg or "allowlist" in msg or "access" in msg))
+            or ("permission_denied" in msg and "model" in msg))
 
 
 def find_live_model(client, current: str = "") -> str:
-    """Sesli (Live) oturum icin erisilebilen native-audio modelini bulur (model emekli olduysa)."""
+    """Sesli (Live) oturum icin erisilebilen bir modeli bulur (model emekli olduysa ya da hic
+    hedef alinmadiysa). Google Live API'de model adlandirmasi zamanla degisiyor (ornegin
+    eskiden hep 'native-audio' gecerken, sonraki nesillerde sadece '-live' gecebiliyor); bu
+    yuzden sabit bir ad parcasina guvenmek yerine ANCAK gercekten bidiGenerateContent
+    destekleyen modelleri API'den CANLI sorgulayip en iyisini seciyoruz."""
     try:
         cands = []
         for m in client.models.list():
             name = str(m.name)
+            low = name.replace("models/", "").lower()
+            if not low.startswith("gemini-"):
+                continue
+            if any(x in low for x in ("tts", "image", "embedding", "aqa", "imagen", "veo",
+                                       "robotics", "computer-use", "gemma", "learnlm", "banana", "lyria")):
+                continue
             actions = getattr(m, "supported_actions", None) or []
-            if "native-audio" in name and ("bidiGenerateContent" in actions or not actions):
+            is_live = "bidiGenerateContent" in actions or (
+                not actions and ("native-audio" in low or "-live" in low or low.endswith("live") or "dialog" in low))
+            if is_live:
                 cands.append(name)
-        cands.sort(key=lambda n: (0 if n.endswith("-latest") else 1, "preview" in n, n))
+
+        def _k(n: str):
+            nl = n.lower()
+            audio_kind = 0 if "native-audio" in nl else (1 if ("-live" in nl or nl.endswith("live")) else 2)
+            dated = 1 if re.search(r"-\d{2}-\d{4}$", nl) else 0
+            preview = 1 if "preview" in nl else 0
+            return (audio_kind, dated, preview, -_version(nl), nl)
+
+        cands.sort(key=_k)
         for c in cands:
-            if c != current and f"models/{c.replace('models/', '')}" != current:
-                return c if c.startswith("models/") else f"models/{c}"
+            cc = c if c.startswith("models/") else f"models/{c}"
+            if cc != current and c != current:
+                return cc
+        # Tek aday varsa ve zaten 'current' ile ayniysa yine de onu dondur (en azindan
+        # GERCEKTEN erisilebilir oldugu dogrulanmis olur; sonsuz 'bulunamadi' dongusunden iyidir).
+        if cands:
+            c = cands[0]
+            return c if c.startswith("models/") else f"models/{c}"
     except Exception:
         pass
     return ""

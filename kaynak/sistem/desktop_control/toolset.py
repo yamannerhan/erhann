@@ -76,7 +76,7 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
     _decl("list_background", "Bu oturumdaki arka plan islemlerini listele."),
     _decl("system_info", "Sistem bilgisi: battery|cpu|ram|disk|time|date|network|all.", {"query": (S, "sorgu")}),
     # ── Dosyalar ───────────────────────────────────────────────────────────
-    _decl("list_dir", "Klasor icerigi.", {"path": (S, "yol; goreli yollar SARI_Projeler'e gore")}),
+    _decl("list_dir", "Klasor icerigi.", {"path": (S, "yol; goreli yollar EROAI_Projeler'e gore")}),
     _decl("read_file", "Metin dosyasi oku.", {"path": (S, "yol"), "max_chars": (I, "en fazla karakter"), "start_line": (I, "baslangic satiri")}, ["path"]),
     _decl("write_file", "Dosya yaz/olustur (ust klasorler otomatik). Mevcut dosya uzerine yazma onay ister.",
           {"path": (S, "yol"), "content": (S, "icerik"), "mode": (S, "overwrite | append | create")}, ["path", "content"]),
@@ -274,23 +274,16 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "Yalnizca Windows'ta calisir, bunu acikca soyle. Basarisiz bir kurulumu ASLA basariliymis gibi anlatma, gercek hata mesajini ilet.",
           {"kind": (S, "kategoriler|kategori|ara|kur|kaldir|guncelle|guncellemeler|gecmis"),
            "app_id": (S, "winget ID veya arama/kategori metni"), "name": (S, "goruntulenen program adi (istege bagli)")}, []),
-    _decl("chatgpt", "CHATGPT HESAP BAGLANTISI: kullanici 'chatgpt'e baglan/hesabimi bagla' derse kind=bagla cagir — bu GERCEK bir "
-          "'Sign in with ChatGPT' OAuth akisini baslatir (sistem tarayicisini acar, kullanici kendi ChatGPT hesabiyla giris yapar); "
-          "SONUCU AYNEN ilet (basarili/basarisiz, bulunursa gercek hata metni). kind=durum — bagli mi, API anahtari mi kayitli gosterir. "
-          "kind=test — GERCEK bir mini istek atip baglantinin calisip calismadigini dogrular (kozmetik degil). kind=baglantiyi_kes — "
-          "baglantiyi siler. kind=anahtar_kaydet (key) — API anahtari KAYDETMEK icin (ucretli, plan kullanimindan FARKLI); kullanici "
-          "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
-          "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
-          {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
     _decl("chatgpt_web", "CHATGPT'nin RESMI MASAUSTU UYGULAMASINI (API/OAuth DEGIL, tarayici otomasyonu da DEGIL) kullanir — kullanicinin "
-          "'ChatGPT ile normal kullanici gibi baglan' istegi icin (Build -66, Build -72'de masaustu uygulamasina gecildi: Playwright/tarayici "
-          "tabanli iki eski yontem GERCEK kullanici hatalari -- baglanti kopmasi, zaman asimi, bot tespiti -- nedeniyle kaldirildi). "
-          "kind=baglan — uygulama acilir/one getirilir, kullanici KENDI chatgpt.com hesabiyla GIRIS yapar (SARI parola/2FA KODU YAZMAZ); "
+          "'ChatGPT ile normal kullanici gibi baglan' istegi icin (Build -66, Build -72'de masaustu uygulamasina gecildi, Build -73'te eski "
+          "API/OAuth 'ana beyin' ChatGPT baglantisi tamamen kaldirildi: Playwright/tarayici tabanli iki eski yontem ve OAuth yontemi "
+          "GERCEK kullanici hatalari -- baglanti kopmasi, zaman asimi, bot tespiti -- nedeniyle kaldirildi; su an TEK ChatGPT baglantisi budur). "
+          "kind=baglan — uygulama acilir/one getirilir, kullanici KENDI chatgpt.com hesabiyla GIRIS yapar (EROAI parola/2FA KODU YAZMAZ); "
           "SONUCU AYNEN ilet. kind=durum — uygulama acik mi, oturum gecerli mi GERCEKTEN (UI Automation ile) kontrol eder. kind=dogrula — "
           "oturumun hala gecerli olup olmadigini dogrular. kind=gonder (text) — yazi kutusuna YAZAR, GERCEK cevabi bekler ve okur, AYNEN "
           "ilet (uydurma/kisaltma YAPMA; cevap UI Automation agacindan okunamazsa durust hata doner); oturum yoksa once kind=baglan onerilir. "
           "Kod icerirse SOHBETTE goster ve dosyaya kaydedip CALISTIRMADAN ONCE kullaniciya SOR (bu arac kendisi dosya yazmaz/calistirmaz — "
-          "write_file/run_command ayrica ve her zamanki onay kurallarina tabi cagrilir). kind=kapat — SARI'nin baglanti/izleme durumunu "
+          "write_file/run_command ayrica ve her zamanki onay kurallarina tabi cagrilir). kind=kapat — EROAI'nin baglanti/izleme durumunu "
           "sifirlar (uygulamanin kendisi KAPATILMAZ, kullanicinin kendi programidir).",
           {"kind": (S, "baglan|durum|dogrula|gonder|kapat"), "text": (S, "gonder icin ChatGPT'ye yazilacak mesaj"),
            "timeout": (I, "gonder icin en fazla bekleme saniyesi (varsayilan 90)")}, []),
@@ -366,31 +359,16 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "hepsiburada, sahibinden, arabam gibi siteler otomatik dahil edilir). 'su urunun en ucuzunu tum sitelerde bul', 'arka planda arastir, bana sonra "
           "listele' gibi isteklerde kullan — run_computer_task icinde cagir ki gercekten arka planda, kullaniciyi bekletmeden calissin. Sonuc hem sohbete hem "
           "KALICI NOT DEFTERINE yazilir. Hicbir API anahtari girilmemisse CALISMAZ ve kullaniciya hangi (ucretsiz) servisin anahtarini Ayarlar'a girmesi "
-          "gerektigini soyler (SARI hesap acamaz/anahtar alamaz) — o durumda compare_listings (ekrandan, tek tek site) alternatifini kullan.",
-          {"query": (S, "aranacak urun/ilan, ornek 'iphone 15 128gb'"), "category": (S, "telefon|elektronik|emlak|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel (varsayilan genel)"),
+          "gerektigini soyler (EROAI hesap acamaz/anahtar alamaz) — o durumda compare_listings (ekrandan, tek tek site) alternatifini kullan.",
+          {"query": (S, "aranacak urun/ilan, ornek 'iphone 15 128gb'"), "category": (S, "telefon|elektronik|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel (varsayilan genel)"),
            "max_price": (I, "ust fiyat siniri (istege bagli)")}, ["query"]),
-    _decl("smart_search", "AKILLI ILAN/URUN ARAMA (SARI Smart Search): serbest metinden kriterleri (konum, fiyat araligi, oda sayisi, marka/model, sifir/ikinci el) "
-          "KENDI AYIKLAR ve Tavily/Firecrawl ile coklu site tarar; ozellikle EMLAK/ARAC gibi 'gebze 1+1 kiralik 10-20 bin' tarzi KARMASIK, cok kriterli "
+    _decl("smart_search", "AKILLI ILAN/URUN ARAMA (EROAI Smart Search): serbest metinden kriterleri (konum, fiyat araligi, marka/model, sifir/ikinci el) "
+          "KENDI AYIKLAR ve Tavily/Firecrawl ile coklu site tarar; ozellikle ARAC gibi '15-25 bin arasi 2. el bmw 3 serisi' tarzi KARMASIK, cok kriterli "
           "aramalarda price_research'ten daha guclu bir ayiklayicidir (basit 'en ucuz telefon' gibi aramalarda price_research yeterlidir). "
           "run_computer_task icinde cagir (arka planda calissin). Ayni API anahtarlarini (Tavily/Firecrawl) price_research ile PAYLASIR, ayrica anahtar girilmez; "
           "hicbiri yoksa CALISMAZ ve kullaniciya hangi servisin anahtarina ihtiyac oldugunu soyler.",
-          {"text": (S, "serbest metin arama/tarif, ornek 'kocaeli gebze sekerpinar 1+1 kiralik 10-20 bin'"),
+          {"text": (S, "serbest metin arama/tarif, ornek '15-25 bin arasi 2. el bmw 3 serisi'"),
            "max_price": (I, "ust fiyat siniri (istege bagli, metinde zaten varsa gerekmez)")}, ["text"]),
-    _decl("indirim_takip", "INDIRIM TAKIPCISI: kullanicinin belirttigi urun/aramayi SARI acikken ~30 dakikada bir arka planda tarar; onceki en dusuk "
-          "fiyatin belirgin altina dusen ya da acik 'indirim/kampanya' ifadesiyle cikan sonuclari SESLI haber verir. TEK bir magaza degil, urunun "
-          "etiketine (kategorisine) gore BIRDEN FAZLA magaza/site taranir (price_research ile ayni kategori listesi: elektronik, tekstil, mutfak/market, "
-          "mobilya, kozmetik vb.) ve indirimi bulan TUM magazalar siralanir. kind=ekle (ad, tag) yeni urun takibe al (tag bos birakilabilir -> genel arama); "
-          "kind=sil (id) takipten cikar; kind=liste takip edilenleri goster; kind=etiket_ekle / kind=etiket_sil (id, tag) bir urune etiket ekle/kaldir "
-          "(etiket eklenince o kategorinin siteleri de taranmaya baslar); kind=simdi_kontrol_et hemen (30 dk beklemeden) tüm listeyi tarar ve sonucu dondurur "
-          "(kullanici 'simdi kontrol et' derse ya da Uygulamalar panelinden elle calistirilinca budur). Ayni API anahtarlarini (Tavily/Brave/SerpApi/Firecrawl) "
-          "price_research ile PAYLASIR, ayrica anahtar girilmez; hicbiri yoksa calismaz. Durustluk: resmi bir 'fiyat gecmisi' servisi DEGILDIR, sezgisel bir "
-          "karsilastirmadir; SARI KAPALIYKEN tarama YAPILMAZ, tekrar acilinca kaldigi yerden devam eder.",
-          {"kind": (S, "ekle|sil|liste|etiket_ekle|etiket_sil|simdi_kontrol_et"), "ad": (S, "ekle icin: takip edilecek urun/arama adi"),
-           "tag": (S, "kategori etiketi: telefon|elektronik|emlak|oto|market|yemek|mobilya|tekstil|kozmetik|insaat|evcilhayvan|kitap|spor|bebek|uluslararasi|genel"),
-           "id": (S, "sil/etiket_ekle/etiket_sil icin: urunun kimligi (liste cikisinda [t...] seklinde gorunur)")}, ["kind"]),
-    _decl("ui_mode", "ARAYUZ MODU: kullanici 'sade moda gec/arayuzu sadelestir/sade arayuz' derse kind=sade; 'normal moda don/eski arayuze don' derse kind=normal cagir. "
-          "Sade modda tum paneller (yan menu, CPU/RAM, hava durumu, gorevler, sohbet gecmisi) gizlenir, yalniz orta logo + dinleme durumu + yazi kutusu kalir.",
-          {"kind": (S, "sade|normal|durum")}, ["kind"]),
     _decl("github_extension", "GITHUB EKLENTI MAGAZASI: arama, kurulum, calistirma, devre disi birakma/etkinlestirme, kaldirma+geri yukleme, guncelleme. "
           "kind=ara (query ile GitHub'da acik kaynak proje arar, yildiz/dil/aciklama ile listeler — kullaniciya HANGISINI istedigini SOR, tahmin etme), "
           "kind=kur (repo='owner/repo' veya github linki; ONAY ister, sadece INDIRIR, OTOMATIK CALISTIRMAZ; on-guvenlik taramasindan gecer, Uygulamalar panelinde simgesiyle gorunur), "
@@ -435,7 +413,7 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
     _decl("download", "DOSYA INDIR: kind=file (url, dest=klasor, filename): dogrudan baglanti ve Google Drive linkleri otomatik indirilir (devam/dogrulama, exe/zip icin Defender taramasi). "
           "Mega, Turbobit, Rapidgator, MediaFire, WeTransfer, Dropbox gibi dosya sitelerinde: kind=prepare (indirme klasoru) -> web_open -> indir dugmesi (web_click) -> kind=wait. "
           "Captcha/bekleme/premium engelleri ASILMAZ (ask_user ile kullaniciya sor). Korsan/crack/keygen indirmez. kind=info baglanti turunu soyler.",
-          {"kind": (S, "file | info | prepare | wait | folder"), "url": (S, "baglanti"), "dest": (S, "hedef klasor (bos = Indirilenler/SARI_Indirilenler)"),
+          {"kind": (S, "file | info | prepare | wait | folder"), "url": (S, "baglanti"), "dest": (S, "hedef klasor (bos = Indirilenler/EROAI_Indirilenler)"),
            "filename": (S, "dosya adi (istege bagli)"), "timeout": (I, "wait icin saniye")}, ["kind"]),
     _decl("browser_setup", "TARAYICIYI HAZIRLA: kind = status | install_chrome (resmi winget ile Chrome kur, ONAY ister) | install_extensions "
           "(reklam engelleme uBlock Origin Lite + YouTube otomatik HD/reklam atlama eklentilerini hazirlar ve tarayiciyi yeniler) | all | "
@@ -476,7 +454,7 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
            "notes": (S, "tasarim kararlari: renk paleti, yazi tipi, yerlesim, oneriler")}, ["project", "html"]),
     _decl("design_approve", "Kullanici taslagi ONAYLADIKTAN sonra cagir; onayli tasarimi kaydeder. Uretim bu taslagi birebir izler.",
           {"project": (S, "proje adi/yolu"), "version": (I, "taslak surumu (bos=son)"), "note": (S, "kullanicinin istedigi ek degisiklikler")}, ["project"]),
-    _decl("project_list", "SARI_Projeler klasorundeki projeleri, TAM YOLLARIYLA listele (kullanici 'projeler nerede' derse)."),
+    _decl("project_list", "EROAI_Projeler klasorundeki projeleri, TAM YOLLARIYLA listele (kullanici 'projeler nerede' derse)."),
     _decl("project_show", "Bir projenin yolunu ve dosya agacini goster; klasoru Dosya Gezgini'nde ac. Proje duzeltme/inceleme oncesi kullan.",
           {"project": (S, "proje adi veya yolu"), "open_folder": (B, "Gezgin'de ac (varsayilan true)")}, ["project"]),
     _decl("task_complete", "Gorev BITTIGINDE cagir. Once sonucu gercekten kontrol et (dosya var mi, komut hatasiz mi, ekranda gorunuyor mu).",
@@ -577,7 +555,7 @@ LIVE_TOOL_DECLARATIONS: list[dict] = [
     _decl("clear_computer_history", "Kullanici ISTERSE gorev gecmisi ve islem kayitlarini siler.",
           {"include_notes": (B, "ajanin kalici notlarini da sil")}),
 ]
-LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "ui_mode", "indirim_takip", "surum_bilgisi", "guncelleme", "software_center", "screen_follow")]
+LIVE_TOOL_DECLARATIONS += [d for d in AGENT_TOOL_DECLARATIONS if d["name"] in ("mail", "schedule", "profile", "web_window", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain", "make_image", "make_document", "make_audio", "deliver_zip", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers", "github_extension", "surum_bilgisi", "guncelleme", "software_center", "screen_follow")]
 LIVE_TOOL_NAMES = {d["name"] for d in LIVE_TOOL_DECLARATIONS}
 
 
@@ -649,11 +627,11 @@ WEB_TOOLS = {"web_open", "web_look", "web_click", "web_type", "web_keys", "web_s
 
 
 def _web(ctx: ToolContext, name: str, a: dict) -> ToolResult:
-    from . import sari_browser
+    from . import eroai_browser
 
-    b = sari_browser.get()
+    b = eroai_browser.get()
     if b is None:
-        return ToolResult("SARI tarayicisi kullanilamiyor (" + (sari_browser.SariBrowser().error or "playwright/Edge/Chrome eksik") +
+        return ToolResult("SARI tarayicisi kullanilamiyor (" + (eroai_browser.SariBrowser().error or "playwright/Edge/Chrome eksik") +
                           "). Eski yontemler: chrome_open_url, youtube_control, click_element.")
     try:
         if name == "web_open":
@@ -900,7 +878,7 @@ def _call(ctx: ToolContext, name: str, a: dict):
     if name == "youtube_search":
         return power_tools.youtube_search(ctx, a["query"], bool(a.get("play_first", False)))
     if name in ("ui_read", "ui_edit", "ui_restore", "set_ui_option"):
-        from sari_ui import customize
+        from eroai_ui import customize
 
         try:
             if name == "ui_read":
@@ -959,12 +937,6 @@ def _call(ctx: ToolContext, name: str, a: dict):
 
         kind = str(a.get("kind", "liste")).strip().lower()
         return screen_follow.run(ctx, kind, a)
-
-    if name == "chatgpt":
-        from . import chatgpt_oauth
-
-        kind = str(a.get("kind", "durum")).strip().lower()
-        return chatgpt_oauth.run(ctx, kind, a)
 
     if name == "chatgpt_web":
         from . import chatgpt_browser
@@ -1121,21 +1093,6 @@ def _call(ctx: ToolContext, name: str, a: dict):
         from app_config import save_app_config
         save_app_config({field: key})
         return ToolResult(f"{svc} anahtari kaydedildi.")
-    if name == "ui_mode":
-        from . import settings as _settings
-
-        kind = str(a.get("kind", "durum")).strip().lower()
-        if kind in ("sade", "basit", "minimal"):
-            _settings.set_value("ui_simple_mode", True)
-        elif kind in ("normal", "tam", "geri"):
-            _settings.set_value("ui_simple_mode", False)
-        if getattr(ctx, "ui", None):
-            try:
-                ctx.ui.push_settings()
-            except Exception:
-                pass
-        on = bool(_settings.get("ui_simple_mode"))
-        return ToolResult("Sade arayuz acik." if on else "Normal (tam) arayuz acik.")
     if name == "github_extension":
         from . import gh_extensions
         return ToolResult(gh_extensions.run(ctx, str(a.get("kind", "ara")), a))
@@ -1155,9 +1112,6 @@ def _call(ctx: ToolContext, name: str, a: dict):
     if name == "smart_search":
         from . import smart_search_tool
         return smart_search_tool.run(ctx, str(a.get("text", "")), float(a.get("max_price") or 0))
-    if name == "indirim_takip":
-        from . import discount_tracker
-        return ToolResult(discount_tracker.run(str(a.get("kind", "")), a))
     if name == "media_control":
         from . import media_tools
         return ToolResult(media_tools.run(str(a.get("action", "")), str(a.get("app", "")), str(a.get("value", "")), int(a.get("steps") or 0)))

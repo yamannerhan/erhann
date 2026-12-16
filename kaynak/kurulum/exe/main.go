@@ -1,4 +1,4 @@
-// SARI Kurulum — tek dosyalik .exe: gomulu sihirbaz + paket; gecici klasore acip PowerShell sihirbazini gizli pencerede calistirir.
+// EROAI Kurulum — tek dosyalik .exe: gomulu sihirbaz + paket; gecici klasore acip PowerShell sihirbazini gizli pencerede calistirir.
 package main
 
 import (
@@ -20,12 +20,12 @@ func msg(text string) {
 	u32 := syscall.NewLazyDLL("user32.dll")
 	p := u32.NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(text)
-	c, _ := syscall.UTF16PtrFromString("SARI Kurulum")
+	c, _ := syscall.UTF16PtrFromString("EROAI Kurulum")
 	p.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x10)
 }
 
 func main() {
-	dir, err := os.MkdirTemp("", "SARI_Kurulum_")
+	dir, err := os.MkdirTemp("", "EROAI_Kurulum_")
 	if err != nil {
 		msg("Gecici klasor olusturulamadi: " + err.Error())
 		return
@@ -36,7 +36,7 @@ func main() {
 		msg("Paket yazilamadi: " + err.Error())
 		return
 	}
-	head := "$global:SariPayload = [IO.File]::ReadAllText('" + pay + "')\r\n"
+	head := "$global:EroaiPayload = [IO.File]::ReadAllText('" + pay + "')\r\n"
 	script := append([]byte{0xEF, 0xBB, 0xBF}, []byte(head)...)
 	script = append(script, wizard...)
 	ps := filepath.Join(dir, "sihirbaz.ps1")

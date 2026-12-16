@@ -136,10 +136,10 @@ def navigate(url: str, new_tab: bool = False, prefer: str = "") -> str:
     Varsayilan: SARI'nin kendi tarayicisi (hizli, DOM ile kontrol); kullanilamazsa gunluk tarayici + klavye yontemi."""
     if not prefer:
         try:
-            from . import sari_browser
+            from . import eroai_browser
 
-            if sari_browser.enabled():
-                b = sari_browser.get()
+            if eroai_browser.enabled():
+                b = eroai_browser.get()
                 if b:
                     return "[SARI tarayicisi] " + b.open(url, new_tab)
         except Exception:

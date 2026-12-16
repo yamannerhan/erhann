@@ -145,7 +145,7 @@ foreach ($u in $q.Updates) {
 }
 "BITTI|Surucu kurulumu tamamlandi ($total adet). Bazi suruculer icin bilgisayarin yeniden baslatilmasi gerekebilir."
 """
-        log = os.path.join(tempfile.gettempdir(), "sari_surucu_kurulum.txt")
+        log = os.path.join(tempfile.gettempdir(), "eroai_surucu_kurulum.txt")
         _async_elevated(script, log)
         _watch_progress_log(ctx, log)
         return "Surucu kurulumu arka planda basladi; her surucunun adimi ve yuzdesi sohbette canli gorunecek."
@@ -155,7 +155,7 @@ foreach ($u in $q.Updates) {
         # Build -65: artik sadece "log dosyasini kendin oku" denmiyor; bir baslangic adim karti
         # gosteriliyor ve tamamlaninca ayri bir kart + sohbet mesajiyla GERCEKTEN haber veriliyor.
         ctx.step("Sistem dosyasi onarimi basladi (sfc + DISM, 10-30 dk surebilir)", "calisiyor", 0)
-        log = os.path.join(tempfile.gettempdir(), "sari_sistem_onarim.txt")
+        log = os.path.join(tempfile.gettempdir(), "eroai_sistem_onarim.txt")
         _async_elevated("sfc /scannow; DISM /Online /Cleanup-Image /RestoreHealth; "
                         "'BITTI|Sistem dosyasi onarimi tamamlandi.'", log)
         _watch_progress_log(ctx, log, timeout=2400)
@@ -174,7 +174,7 @@ foreach ($u in $q.Updates) {
             steps.append(f"winget install --id {pid} -e --silent --accept-package-agreements --accept-source-agreements | Out-Null")
             steps.append(f'"SONUC|{pid}|kod $LASTEXITCODE"')
         script = "\n".join(steps) + '\n"BITTI|Calisma zamani kurulumu tamamlandi (kod 0 / -1978335189 = zaten kurulu)."'
-        log = os.path.join(tempfile.gettempdir(), "sari_calisma_zamani_kurulum.txt")
+        log = os.path.join(tempfile.gettempdir(), "eroai_calisma_zamani_kurulum.txt")
         _async_elevated(script, log)
         _watch_progress_log(ctx, log)
         return "Calisma zamani kurulumu arka planda basladi; her paketin adimi ve yuzdesi sohbette canli gorunecek."
@@ -196,7 +196,7 @@ foreach ($u in $q.Updates) {
         safety.gate(tid, "pc_care", {"kind": k, "arg": arg}, safety.Risk(safety.CONFIRM, "virus taramasi"),
                     f"Microsoft Defender {mode} baslatilacak" + (f" ({path})" if path else "") + " (yonetici izni gerekir).")
         ctx.step(f"{mode} baslatildi (Microsoft Defender)" + (f" — {path}" if path else ""), "calisiyor", 0)
-        log = os.path.join(tempfile.gettempdir(), "sari_virus_tarama.txt")
+        log = os.path.join(tempfile.gettempdir(), "eroai_virus_tarama.txt")
         sc = (f"Start-MpScan -ScanType {mode}" + (f" -ScanPath '{path}'" if path else "") +
               "; 'BITTI|Tarama tamamlandi; tehdit varsa pc_care kind=virus_status ile GERCEK listeyi gor.'"
               "; Get-MpThreat | ForEach-Object { 'TEHDIT: ' + $_.ThreatName }")

@@ -70,9 +70,9 @@ def find(name: str):
 
 
 def _browser_exe() -> str | None:
-    from . import browser_boost, sari_browser
+    from . import browser_boost, eroai_browser
 
-    return browser_boost.chrome_path() or sari_browser.find_browser()
+    return browser_boost.chrome_path() or eroai_browser.find_browser()
 
 
 def open_site_as_app(url: str) -> str:

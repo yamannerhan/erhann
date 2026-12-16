@@ -159,18 +159,18 @@ def setup(ctx, kind: str) -> str:
         return install_chrome(ctx)
     if kind in ("install_extensions", "extensions"):
         msg = download_ubol() if not (ubol_dir() / "manifest.json").is_file() else "uBlock Origin Lite zaten indirilmis."
-        from . import sari_browser
+        from . import eroai_browser
 
-        sari_browser.restart()
+        eroai_browser.restart()
         return msg + "\nSARI Hizlandirici hazir. Tarayici yeniden baslatilacak; eklentiler bir sonraki acilista yuklenir.\n" + status()
     if kind == "all":
         return "\n".join([install_chrome(ctx), setup(ctx, "install_extensions")])
     if kind in ("use_chrome", "use_edge"):
-        from . import settings, sari_browser
+        from . import settings, eroai_browser
 
         choice = "chrome" if kind == "use_chrome" else "edge"
         settings.set_value("browser_choice", choice)
-        exe = sari_browser.find_browser()
+        exe = eroai_browser.find_browser()
         ad = "Chrome" if choice == "chrome" else "Edge"
         if exe and (("msedge" in exe.lower()) == (choice == "edge")):
             return f"SARI'nin kendi tarayicisi artik {ad} ile acilacak (Windows'un varsayilan tarayicisi DEGISMEDI). Bulunan: {exe}"

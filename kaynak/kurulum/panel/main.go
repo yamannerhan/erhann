@@ -1,4 +1,4 @@
-// SARI Yonetici paneli (v2): GitHub'a DOGRUDAN (REST API) baglanir; git, gh, depo klasoru GEREKMEZ.
+// EROAI Yonetici paneli (v2): GitHub'a DOGRUDAN (REST API) baglanir; git, gh, depo klasoru GEREKMEZ.
 // Tek seferlik: GitHub'da token olustur -> panele yapistir. Sonra anahtar uret/iptal/sil ve surum yayinla.
 package main
 
@@ -45,8 +45,8 @@ var embeddedKey []byte
 const ownerKeyID = "49ea356270ad"
 
 type Config struct {
-	Repo string `json:"repo"`
-	Sari string `json:"sari"`
+	Repo  string `json:"repo"`
+	Eroai string `json:"eroai"`
 }
 
 type Key struct {
@@ -110,17 +110,17 @@ func loadToken() {
 
 // ---------- ayar ----------
 func loadCfg() {
-	cfgDir = filepath.Join(os.Getenv("APPDATA"), "SARI_Yonetici")
+	cfgDir = filepath.Join(os.Getenv("APPDATA"), "EROAI_Yonetici")
 	if os.Getenv("APPDATA") == "" {
 		h, _ := os.UserHomeDir()
-		cfgDir = filepath.Join(h, ".sari_yonetici")
+		cfgDir = filepath.Join(h, ".eroai_yonetici")
 	}
 	os.MkdirAll(cfgDir, 0o700)
 	kp := filepath.Join(cfgDir, "lisans_gizli.key")
 	if _, err := os.Stat(kp); err != nil {
 		os.WriteFile(kp, embeddedKey, 0o600)
 	}
-	cfg = Config{Repo: "yamannerhan/erhann", Sari: filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "SARI")}
+	cfg = Config{Repo: "yamannerhan/erhann", Eroai: filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "EROAI")}
 	if b, err := os.ReadFile(filepath.Join(cfgDir, "ayar.json")); err == nil {
 		json.Unmarshal(b, &cfg)
 	}
@@ -147,7 +147,7 @@ func ghDo(method, path string, body any) (int, []byte, error) {
 	req.Header.Set("Authorization", "Bearer "+ghTok)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	req.Header.Set("User-Agent", "SARI-Yonetici")
+	req.Header.Set("User-Agent", "EROAI-Yonetici")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -202,7 +202,7 @@ func ensureRepo() error {
 		return fmt.Errorf("depo denetlenemedi (%d)", code)
 	}
 	name := cfg.Repo[strings.Index(cfg.Repo, "/")+1:]
-	code, b, _ := ghDo("POST", "/user/repos", map[string]any{"name": name, "private": false, "auto_init": true, "description": "SARI güncelleme ve lisans kayıtları"})
+	code, b, _ := ghDo("POST", "/user/repos", map[string]any{"name": name, "private": false, "auto_init": true, "description": "EROAI güncelleme ve lisans kayıtları"})
 	if code != 201 {
 		return fmt.Errorf("depo oluşturulamadı: %s", ghMsg(b))
 	}
@@ -278,14 +278,14 @@ func setupAll() (string, error) {
 		return "", err
 	}
 	msg := "GitHub bağlandı: " + login + " · depo " + cfg.Repo + " hazır."
-	if setSariRepo() {
-		msg += " SARI'ya depo adı yazıldı."
+	if setEroaiRepo() {
+		msg += " EROAI'ya depo adı yazıldı."
 	}
 	return msg, nil
 }
 
-func setSariRepo() bool {
-	p := filepath.Join(cfg.Sari, "sistem", "config", "sari_settings.json")
+func setEroaiRepo() bool {
+	p := filepath.Join(cfg.Eroai, "sistem", "config", "eroai_settings.json")
 	m := map[string]any{}
 	if b, err := os.ReadFile(p); err == nil {
 		json.Unmarshal(b, &m)
@@ -338,12 +338,12 @@ func makeKey(plan string) (string, string, error) {
 		}
 		parts = append(parts, s[i:e])
 	}
-	return "SARI-" + strings.Join(parts, "-"), hex.EncodeToString(id), nil
+	return "EROAI-" + strings.Join(parts, "-"), hex.EncodeToString(id), nil
 }
 
 // ---------- surum ----------
 func buildNo() string {
-	b, err := os.ReadFile(filepath.Join(cfg.Sari, "sistem", "version.py"))
+	b, err := os.ReadFile(filepath.Join(cfg.Eroai, "sistem", "version.py"))
 	if err != nil {
 		return ""
 	}
@@ -355,26 +355,26 @@ func buildNo() string {
 }
 
 var exDirs = map[string]bool{"tests": true, "__pycache__": true, "ui_profile": true, "_yedekler": true, "ui_custom": true, ".pytest_cache": true, ".venv": true, "browser_profile": true, ".git": true, "tts_cache": true, "exe": true, "panel": true}
-var exFiles = map[string]bool{"sari_gizli.json": true, "sari_profil.json": true, "sari_zamanli.json": true, "sari_anahtar.bin": true, "erhan_desktop.db": true, "sari_settings.json": true, "test.db": true, "licenses.json": true, "lisans_gizli.key": true, "sari_log.txt": true}
+var exFiles = map[string]bool{"eroai_gizli.json": true, "eroai_profil.json": true, "eroai_zamanli.json": true, "eroai_anahtar.bin": true, "sari_gizli.json": true, "sari_anahtar.bin": true, "sari_profil.json": true, "sari_zamanli.json": true, "erhan_desktop.db": true, "eroai_settings.json": true, "sari_settings.json": true, "test.db": true, "licenses.json": true, "lisans_gizli.key": true, "eroai_log.txt": true, "sari_log.txt": true, "api_keys.json": true}
 
 func buildZip() ([]byte, int, error) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	n := 0
-	err := filepath.Walk(cfg.Sari, func(p string, fi os.FileInfo, err error) error {
+	err := filepath.Walk(cfg.Eroai, func(p string, fi os.FileInfo, err error) error {
 		if err != nil {
 			return nil
 		}
 		if fi.IsDir() {
-			if exDirs[fi.Name()] && p != cfg.Sari {
+			if exDirs[fi.Name()] && p != cfg.Eroai {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if exFiles[fi.Name()] || strings.HasSuffix(fi.Name(), ".pyc") || strings.HasSuffix(fi.Name(), ".key") || strings.HasSuffix(fi.Name(), ".sari_part") {
+		if exFiles[fi.Name()] || strings.HasSuffix(fi.Name(), ".pyc") || strings.HasSuffix(fi.Name(), ".key") || strings.HasSuffix(fi.Name(), ".eroai_part") {
 			return nil
 		}
-		rel, _ := filepath.Rel(cfg.Sari, p)
+		rel, _ := filepath.Rel(cfg.Eroai, p)
 		w, err := zw.Create(filepath.ToSlash(rel))
 		if err != nil {
 			return err
@@ -407,7 +407,7 @@ func publishRelease(embedded bool) (string, error) {
 	} else {
 		bn = buildNo()
 		if bn == "" {
-			return "", fmt.Errorf("SARI klasörü bulunamadı (sistem\\version.py yok). Ayarlardan klasörü düzelt")
+			return "", fmt.Errorf("EROAI klasörü bulunamadı (sistem\\version.py yok). Ayarlardan klasörü düzelt")
 		}
 	}
 	if err := ensureRepo(); err != nil {
@@ -420,7 +420,7 @@ func publishRelease(embedded bool) (string, error) {
 		}
 	}
 	sum := sha256.Sum256(zb)
-	shaTxt := []byte(hex.EncodeToString(sum[:]) + "  SARI_update.zip\n")
+	shaTxt := []byte(hex.EncodeToString(sum[:]) + "  EROAI_update.zip\n")
 	var rel struct {
 		ID        int64  `json:"id"`
 		UploadURL string `json:"upload_url"`
@@ -433,24 +433,24 @@ func publishRelease(embedded bool) (string, error) {
 	if code == 200 {
 		json.Unmarshal(b, &rel)
 	} else {
-		code, b, _ = ghDo("POST", "/repos/"+cfg.Repo+"/releases", map[string]any{"tag_name": bn, "name": "SARI " + bn, "body": "SARI " + bn})
+		code, b, _ = ghDo("POST", "/repos/"+cfg.Repo+"/releases", map[string]any{"tag_name": bn, "name": "EROAI " + bn, "body": "EROAI " + bn})
 		if code != 201 {
 			return "", fmt.Errorf("sürüm oluşturulamadı: %s", ghMsg(b))
 		}
 		json.Unmarshal(b, &rel)
 	}
 	for _, a := range rel.Assets {
-		if a.Name == "SARI_update.zip" || a.Name == "SARI_update.zip.sha256" {
+		if a.Name == "EROAI_update.zip" || a.Name == "EROAI_update.zip.sha256" {
 			ghDo("DELETE", fmt.Sprintf("/repos/%s/releases/assets/%d", cfg.Repo, a.ID), nil)
 		}
 	}
 	up := strings.Split(rel.UploadURL, "{")[0]
-	for name, data := range map[string][]byte{"SARI_update.zip": zb, "SARI_update.zip.sha256": shaTxt} {
+	for name, data := range map[string][]byte{"EROAI_update.zip": zb, "EROAI_update.zip.sha256": shaTxt} {
 		req, _ := http.NewRequest("POST", up+"?name="+url.QueryEscape(name), bytes.NewReader(data))
 		req.Header.Set("Authorization", "Bearer "+ghTok)
 		req.Header.Set("Content-Type", "application/octet-stream")
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "SARI-Yonetici")
+		req.Header.Set("User-Agent", "EROAI-Yonetici")
 		resp, err := (&http.Client{Timeout: 10 * time.Minute}).Do(req)
 		if err != nil {
 			return "", err
@@ -461,7 +461,7 @@ func publishRelease(embedded bool) (string, error) {
 			return "", fmt.Errorf("%s yüklenemedi: %s", name, ghMsg(rb))
 		}
 	}
-	return fmt.Sprintf("Sürüm %s GitHub'a yayınlandı (%d dosya, %.1f MB). SARI'lar Ayarlar > Güncelle ile alır.", bn, n, float64(len(zb))/1048576), nil
+	return fmt.Sprintf("Sürüm %s GitHub'a yayınlandı (%d dosya, %.1f MB). EROAI'lar Ayarlar > Güncelle ile alır.", bn, n, float64(len(zb))/1048576), nil
 }
 
 // ---------- sunucu ----------
@@ -517,7 +517,7 @@ func main() {
 	}
 	mux.HandleFunc("/api/ping", api(func(r *http.Request) any { lastPing.Store(time.Now().Unix()); return map[string]any{"ok": true} }))
 	mux.HandleFunc("/api/state", api(func(r *http.Request) any {
-		st := map[string]any{"cfg": cfg, "login": login, "baglandi": ghTok != "" && login != "", "build": buildNo(), "sariVar": buildNo() != ""}
+		st := map[string]any{"cfg": cfg, "login": login, "baglandi": ghTok != "" && login != "", "build": buildNo(), "eroaiVar": buildNo() != ""}
 		if ghTok != "" && login != "" {
 			ks, _, err := readRegistry()
 			if err != nil {
@@ -528,7 +528,7 @@ func main() {
 		return st
 	}))
 	mux.HandleFunc("/api/openpage", api(func(r *http.Request) any {
-		openDefault("https://github.com/settings/tokens/new?scopes=repo&description=SARI%20Yonetici&default_expires_at=none")
+		openDefault("https://github.com/settings/tokens/new?scopes=repo&description=EROAI%20Yonetici&default_expires_at=none")
 		return map[string]any{"ok": true, "msg": "GitHub sayfası tarayıcıda açıldı."}
 	}))
 	mux.HandleFunc("/api/connect", api(func(r *http.Request) any {
@@ -555,8 +555,8 @@ func main() {
 	mux.HandleFunc("/api/config", api(func(r *http.Request) any {
 		b := body(r)
 		cfg.Repo = strings.Trim(strings.TrimPrefix(strings.TrimSpace(b["repo"]), "https://github.com/"), "/")
-		if s := strings.TrimSpace(b["sari"]); s != "" {
-			cfg.Sari = s
+		if s := strings.TrimSpace(b["eroai"]); s != "" {
+			cfg.Eroai = s
 		}
 		saveCfg()
 		msg, err := setupAll()

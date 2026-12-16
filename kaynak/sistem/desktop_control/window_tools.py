@@ -158,10 +158,10 @@ def run(kind_or_mode: str, hint: str = "") -> str:
     mode = "maximize" if mode in ("maximize", "buyut") else "full"
     if h == "youtube":
         try:        # once videonun kendi tam ekrani (sayfadan dogrulanir)
-            from . import sari_browser
+            from . import eroai_browser
 
-            if sari_browser._inst is not None:
-                r = sari_browser._inst.media("fullscreen")
+            if eroai_browser._inst is not None:
+                r = eroai_browser._inst.media("fullscreen")
                 if "tam ekran" in r.lower() and "degil" not in r.lower():
                     return "DOGRULANDI: YouTube videosu tam ekran. " + r
         except Exception:

@@ -215,7 +215,7 @@ _INSTALL_TYPE_LABELS = {
 
 
 def _classify_install_type(dest: Path, run_hint: str) -> str:
-    """DURUST siniflandirma: SARI'nin eklentiler icin resmi bir arayuz/API'si YOK, bu yuzden hicbir repo
+    """DURUST siniflandirma: EROAI'nin eklentiler icin resmi bir arayuz/API'si YOK, bu yuzden hicbir repo
     'dogrudan entegre' SAYILMAZ — ya ayri bir surec olarak calistirilir (adaptor_gerekli) ya da hic calistirilamaz."""
     mf = dest / "manifest.json"
     if mf.is_file():
@@ -345,7 +345,7 @@ def install(ctx, repo: str) -> str:
     try:
         # DIKKAT: "manifest.json" DEGIL — repo'nun kendi manifest.json'u olabilir (orn. gercek bir Chrome
         # uzantisiysa calismasi icin GEREKLIDIR), ustune yazmak onu bozar. Kendi kayit dosyamizi ayri adla tutariz.
-        (dest / "_sari_eklenti.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
+        (dest / "_eroai_eklenti.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
         pass
 

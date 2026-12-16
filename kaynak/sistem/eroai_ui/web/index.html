@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SARI</title>
-<meta name="theme-color" content="#060504">
+<title>EROAI</title>
+<meta name="theme-color" content="#05080d">
 <meta name="color-scheme" content="dark">
-<link rel="icon" type="image/png" href="assets/sari.png">
-<link rel="shortcut icon" href="assets/sari.ico">
+<link rel="icon" type="image/png" href="assets/eroai.png">
+<link rel="shortcut icon" href="assets/eroai.ico">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="home">
-<div id="splash"><div class="spwrap"><div class="splogo"><img src="assets/logo.svg" alt=""><i class="spring r1"></i><i class="spring r2"></i></div><div class="sptxt">SARI</div><div class="spsub">başlatılıyor…</div></div></div>
+<div id="splash"><div class="spwrap"><div class="splogo"><img src="assets/logo.svg" alt=""><i class="spring r1"></i><i class="spring r2"></i></div><div class="sptxt">EROAI</div><div class="spsub">başlatılıyor…</div></div></div>
 <div id="viewport">
 <div id="stage">
 
@@ -20,7 +20,7 @@
     <div class="brand">
       <img class="brand-logo" src="assets/logo.svg" alt="">
       <div class="brand-text">
-        <div class="brand-row"><span class="brand-name">SARI</span><span class="brand-ver">v3.0 PRO</span></div>
+        <div class="brand-row"><span class="brand-name">EROAI</span><span class="brand-ver">v3.0 PRO</span></div>
         <div class="brand-sub">Kişisel Yapay Zekâ Asistanı</div>
       </div>
     </div>
@@ -32,7 +32,6 @@
       <button class="tn" data-nav="files"   style="left:704px;width:118px"><i data-i="folder"></i><span>Dosya Yönetimi</span></button>
       <button class="tn" data-nav="settings" style="left:830px;width:86px"><i data-i="gear"></i><span>Ayarlar</span></button>
     </nav>
-    <button class="pill" id="btnSimple" title="Sade/basit görünüme geç" style="left:916px;width:108px;color:var(--gold2)"><i data-i="spark"></i><span>Sade Mod</span></button>
     <div class="pill online" id="onlinePill"><span class="dot"></span><span id="onlineTxt">Çevrimiçi</span></div>
   </header>
 
@@ -57,10 +56,10 @@
     </ul>
     <div class="side-logo">
       <img src="assets/logo.svg" alt="">
-      <div class="sl-t">SARI</div>
+      <div class="sl-t">EROAI</div>
       <div class="sl-s">Tasarım: ERHAN YAMAN</div>
     </div>
-    <button id="btnExit" class="btn danger exitbtn" title="SARI'yı kapat"><i data-i="power"></i><span>Programı Kapat</span></button>
+    <button id="btnExit" class="btn danger exitbtn" title="EROAI'yı kapat"><i data-i="power"></i><span>Programı Kapat</span></button>
   </aside>
 
   <!-- ═════════ ANA EKRAN ═════════ -->
@@ -86,8 +85,8 @@
   <section id="center" class="home-only">
     <canvas id="waveCv" width="920" height="300"></canvas>
     <canvas id="ringCv" width="880" height="780"></canvas>
-    <img id="robot" src="assets/robot.png" alt="SARI">
-    <div id="wordmark">SARI</div>
+    <img id="robot" src="assets/robot.png" alt="EROAI">
+    <div id="wordmark">EROAI</div>
     <div class="subtitle">Kişisel Yapay Zekâ Asistanı</div>
     <div class="designer">Tasarım: <b>ERHAN YAMAN</b></div>
 
@@ -154,39 +153,6 @@
     <div class="fps"><i data-i="signal"></i><span>FPS: <b id="vFps">0</b></span><span class="pg">Ping: <b id="vPing">—</b></span></div>
   </footer>
 
-  <!-- ═════════ SADE MOD ═════════ -->
-  <section id="simpleMode">
-    <div id="simpleTop">
-      <div id="simpleProv">
-        <button class="spv" data-prov="otomatik"><i data-i="spark"></i><span>Otomatik</span></button>
-        <button class="spv" data-prov="gemini"><i data-i="spark"></i><span>Gemini</span></button>
-        <button class="spv" data-prov="ollama"><i data-i="robot"></i><span>Ollama</span></button>
-        <button class="spv" data-prov="yerel"><i data-i="monitor"></i><span>Yerel</span></button>
-      </div>
-      <div id="simpleWin">
-        <button id="simpleReturn" title="Normal moda dön"><i data-i="home"></i></button>
-        <button id="simpleMin" title="Küçült"><i data-i="min"></i></button>
-        <button id="simpleMax" title="Büyüt"><i data-i="max"></i></button>
-        <button id="simpleClose" title="Kapat"><i data-i="close"></i></button>
-      </div>
-    </div>
-    <div id="simpleCenter">
-      <div id="simpleOrb"><div class="so-ring r1"></div><div class="so-ring r2"></div><img src="assets/robot.png" alt="SARI"></div>
-      <div id="simpleWord">SARI</div>
-      <div id="simpleMsgs" class="scroll"></div>
-    </div>
-    <div id="simpleInputRow">
-      <button id="simpleKbd" title="Klavye"><i data-i="kbd"></i></button>
-      <button id="simpleImg" title="Görsel ekle"><i data-i="img"></i></button>
-      <input id="simpleIn" type="text" autocomplete="off" spellcheck="false" placeholder="Bir şey sor veya görev ver...">
-      <button id="simpleMic" title="Mikrofon"><span class="mring"></span><i data-i="mic"></i></button>
-      <button id="simpleSend" title="Gönder"><i data-i="send"></i></button>
-    </div>
-    <div id="simpleBottom">
-      <div id="simpleStatus"><span class="dot g" id="simpleDot"></span><span id="simpleStatusTxt">Hazır</span></div>
-      <div id="simpleTools"><button id="simpleClearChat" title="Sohbeti temizle"><i data-i="trash"></i></button><button id="simpleGear" title="Ayarlar"><i data-i="gear"></i></button><button id="simpleFull" title="Tam ekran"><i data-i="max"></i></button></div>
-    </div>
-  </section>
 
 </div>
 </div>

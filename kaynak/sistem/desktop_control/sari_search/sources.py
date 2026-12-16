@@ -2,7 +2,6 @@
 from .models import SearchQuery
 from .textutil import fmt_tl
 
-EMLAK = ["sahibinden.com", "hepsiemlak.com", "emlakjet.com", "remax.com.tr"]
 SIFIR_GENEL = ["akakce.com", "cimri.com", "hepsiburada.com", "trendyol.com", "n11.com",
                "amazon.com.tr", "pttavm.com"]
 ELEKTRONIK = ["mediamarkt.com.tr", "teknosa.com", "vatanbilgisayar.com", "epey.com", "itopya.com",
@@ -24,16 +23,13 @@ GUVEN = {
     "vatanbilgisayar.com": .9, "itopya.com": .85, "incehesap.com": .85, "arcelik.com.tr": .93,
     "beko.com.tr": .92, "vestel.com.tr": .92, "bosch-home.com.tr": .93, "koctas.com.tr": .88,
     "ikea.com.tr": .9, "akakce.com": .75, "cimri.com": .75, "epey.com": .7,
-    "sahibinden.com": .7, "hepsiemlak.com": .75, "emlakjet.com": .75, "remax.com.tr": .8,
-    "arabam.com": .75, "letgo.com": .5, "dolap.com": .55, "gardrops.com": .5,
+    "sahibinden.com": .7, "arabam.com": .75, "letgo.com": .5, "dolap.com": .55, "gardrops.com": .5,
 }
 
 
 def domain_groups(q: SearchQuery) -> list[tuple[str, list[str]]]:
     """[(grup_adi, alan_adlari)]"""
     k, d = q.kategori, q.durum
-    if k == "Emlak":
-        return [("Emlak", EMLAK)]
     if k == "Otomobil ve motosiklet":
         return [("İkinci el", ARAC)] if d != "Sıfır" else [("Sıfır", ["arabam.com"] + SIFIR_GENEL[:2])]
     sifir = list(SIFIR_GENEL)
@@ -66,23 +62,6 @@ def build_queries(q: SearchQuery) -> list[dict]:
     """Paralel çalıştırılacak arama görevleri. Her görev: {grup, sorgu, domains}"""
     tasks = []
     ipucu = _fiyat_ipucu(q)
-    if q.kategori == "Emlak":
-        islem = (q.islem if q.islem != "—" else "kiralık").lower()
-        odalar = q.odalar or [""]
-        hedefler = q.mahalleler + q.ilceler
-        for oda in odalar:
-            grup = oda or "Tümü"
-            # 1. tur: il geneli (kullanıcının istediği huni: önce ildeki tüm X+Y)
-            for il in (q.iller or ["Türkiye"]):
-                tasks.append({"grup": grup, "domains": EMLAK,
-                              "sorgu": f"{il} {islem} {oda} {q.urun} {ipucu}".strip()})
-            # 2. tur: ilçe / mahalle bazında daralt
-            for h in hedefler:
-                il = q.iller[0] if q.iller else ""
-                tasks.append({"grup": grup, "domains": EMLAK,
-                              "sorgu": f"{h} {il} {islem} {oda} {q.urun} {ipucu}".strip()})
-        return tasks[:16]
-
     urun = q.urun or " ".join(x for x in (q.marka, q.model) if x) or q.ham_metin
     for grup, domains in domain_groups(q):
         if grup == "İkinci el":

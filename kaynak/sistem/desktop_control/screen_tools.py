@@ -272,12 +272,12 @@ def _youtube_volume(ctx: ToolContext, mode: str, val: int) -> ToolResult:
 def _own_browser_media(action: str) -> str | None:
     """SARI tarayicisi acik ve sayfada video varsa, ekrana bakmadan dogrudan <video> uzerinden yap."""
     try:
-        from . import sari_browser
+        from . import eroai_browser
 
-        if not sari_browser.enabled() or not sari_browser._port_open(sari_browser.PORT):
+        if not eroai_browser.enabled() or not eroai_browser._port_open(eroai_browser.PORT):
             return None
-        b = sari_browser.get()
-        if not b or not sari_browser.parse_media(action):
+        b = eroai_browser.get()
+        if not b or not eroai_browser.parse_media(action):
             return None
         r = b.media(action)
         return None if r.startswith("Hata") else "[SARI tarayicisi] " + r

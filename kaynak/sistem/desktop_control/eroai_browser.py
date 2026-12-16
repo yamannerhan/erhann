@@ -143,7 +143,7 @@ def find_browser(preferred: str = "") -> str | None:
                 if c.exists():
                     return str(c)
         return (shutil.which("msedge") or shutil.which("chrome")) if preferred == "edge" else (shutil.which("chrome") or shutil.which("msedge"))
-    return os.environ.get("SARI_BROWSER_EXE") or shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("microsoft-edge")
+    return os.environ.get("EROAI_BROWSER_EXE") or os.environ.get("SARI_BROWSER_EXE") or shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("microsoft-edge")
 
 
 def _port_open(port: int) -> bool:
@@ -291,7 +291,7 @@ class SariBrowser:
                 args.append("--load-extension=" + ",".join(exts))
         except Exception:
             pass
-        args += os.environ.get("SARI_BROWSER_ARGS", "").split()
+        args += os.environ.get("EROAI_BROWSER_ARGS", os.environ.get("SARI_BROWSER_ARGS", "")).split()
         if self.headless:
             args.append("--headless=new")
         args.append("about:blank")

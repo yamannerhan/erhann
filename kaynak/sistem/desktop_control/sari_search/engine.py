@@ -78,11 +78,6 @@ class SmartSearchEngine:
         if gemini.available() and listings:
             say("Gemini ilanları ayıklıyor…", 60)
             extractor.gemini_enrich(listings, rawlist, q)
-        if q.kategori == "Emlak" and q.odalar:
-            for L in listings:  # ilanı gerçek oda tipine göre gruba taşı
-                if L.oda in q.odalar:
-                    L.grup = L.oda
-
         # İzinli sitelerde fiyatı/fotoğrafı eksik olanları Firecrawl ile tamamla
         if providers.firecrawl_available():
             need = [L for L in listings if L.ilan_mi and providers.can_scrape(L.url)
@@ -142,7 +137,7 @@ class SmartSearchEngine:
                     else:
                         ok = any(re.search(r"(?<![a-z])" + re.escape(h), blob)
                                  for h in hedef_il + il_ilceleri)
-                        if not ok and q.kategori != "Emlak" and q.durum != "İkinci el":
+                        if not ok and q.durum != "İkinci el":
                             ok = True  # sıfır ürün mağazaları tüm Türkiye'ye gönderir
                     if ok:
                         kept.append(L)

@@ -532,10 +532,10 @@ def youtube_search(ctx: ToolContext, query: str, play_first: bool = False) -> st
     if not q:
         return "Arama sorgusu bos."
     try:
-        from . import sari_browser
+        from . import eroai_browser
 
-        if sari_browser.enabled():
-            b = sari_browser.get()
+        if eroai_browser.enabled():
+            b = eroai_browser.get()
             if b:
                 return "[SARI tarayicisi] " + b.youtube_search(q, play_first)
     except Exception:

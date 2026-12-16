@@ -1,5 +1,5 @@
 ﻿# ╔══════════════════════════════════════════════════════════╗
-# ║   SARI — TEK TIKLA AC (Windows)                    ║
+# ║   EROAI — TEK TIKLA AC (Windows)                    ║
 # ║   Ilk acilista kurar, sonra dogrudan baslatir.            ║
 # ║   BASLAT.bat dosyasina cift tikla — baska islem gerekmez. ║
 # ╚══════════════════════════════════════════════════════════╝
@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 function Goster-Hata([string]$mesaj) {
     try {
         Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show($mesaj, "SARI acilamadi", "OK", "Error")
+        [void][System.Windows.Forms.MessageBox]::Show($mesaj, "EROAI acilamadi", "OK", "Error")
     } catch { }
 }
 trap { Goster-Hata ("Beklenmeyen hata:`n`n" + $_.Exception.Message + "`n`nSatir: " + $_.InvocationInfo.ScriptLineNumber); exit 1 }
@@ -96,7 +96,7 @@ if ($NEED_INSTALL) {
     Clear-Host
     Write-Host ""
     Write-Host "╔══════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-    Write-Host "║      SARI  ILK KURULUM       —  Lutfen bekleyin        ║" -ForegroundColor Cyan
+    Write-Host "║      EROAI  ILK KURULUM       —  Lutfen bekleyin        ║" -ForegroundColor Cyan
     Write-Host "╚══════════════════════════════════════════════════════════╝" -ForegroundColor Cyan
     Write-Host ""
 
@@ -157,7 +157,7 @@ if ($NEED_INSTALL) {
     try { & $VENV_PY "make_shortcut.py" } catch { } finally { Pop-Location }
 
     Write-Host ""
-    Write-Host "Kurulum tamam! SARI baslatiliyor..." -ForegroundColor Green
+    Write-Host "Kurulum tamam! EROAI baslatiliyor..." -ForegroundColor Green
     Stop-Transcript | Out-Null
     Start-Sleep -Seconds 1
 }
@@ -179,25 +179,32 @@ if ($NEED_PKG_UPDATE) {
 
 # ══════════════════════════════════════════════════════════════
 #  OTOMATIK YONETICI DEVRI (varsa, kullanici "yonetici_otomatik kur" ile actiysa)
-#  Ayarlar/config/sari_settings.json'daki admin_autostart=true VE Gorev Zamanlayicisi'nda
-#  SARI_YoneticiBaslat gorevi KAYITLIYSA: su an yonetici DEGILSEK, UAC SORMADAN o gorev
+#  Ayarlar/config/eroai_settings.json'daki admin_autostart=true VE Gorev Zamanlayicisi'nda
+#  EROAI_YoneticiBaslat gorevi KAYITLIYSA: su an yonetici DEGILSEK, UAC SORMADAN o gorev
 #  uzerinden yonetici olarak yeniden baslatilir (schtasks /run) ve bu normal (yonetici
 #  olmayan) surec kapanir. Ayar kapaliysa veya gorev kayitli degilse davranis DEGISMEZ.
 # ══════════════════════════════════════════════════════════════
 try {
     $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
     if (-not $isAdminNow) {
-        $ayarDosya = Join-Path $APP_DIR "config\sari_settings.json"
+        $ayarDosya = Join-Path $APP_DIR "config\eroai_settings.json"
+        if (-not (Test-Path $ayarDosya)) { $ayarDosya = Join-Path $APP_DIR "config\sari_settings.json" }
         $adminAcik = $false
         if (Test-Path $ayarDosya) {
             try { $adminAcik = [bool](Get-Content $ayarDosya -Raw | ConvertFrom-Json).admin_autostart } catch { }
         }
         if ($adminAcik) {
             $gorevVarMi = $false
-            try { schtasks /query /tn "SARI_YoneticiBaslat" 2>$null | Out-Null; $gorevVarMi = ($LASTEXITCODE -eq 0) } catch { }
+            try { schtasks /query /tn "EROAI_YoneticiBaslat" 2>$null | Out-Null; $gorevVarMi = ($LASTEXITCODE -eq 0) } catch { }
+            if (-not $gorevVarMi) {
+                try { schtasks /query /tn "SARI_YoneticiBaslat" 2>$null | Out-Null; $gorevVarMi = ($LASTEXITCODE -eq 0) } catch { }
+                $eskiGorevAdi = "SARI_YoneticiBaslat"
+            } else {
+                $eskiGorevAdi = "EROAI_YoneticiBaslat"
+            }
             if ($gorevVarMi) {
                 Write-Host "Otomatik yonetici baslatma acik — UAC sormadan yonetici olarak baslatiliyor..." -ForegroundColor Cyan
-                schtasks /run /tn "SARI_YoneticiBaslat" | Out-Null
+                schtasks /run /tn $eskiGorevAdi | Out-Null
                 if ($LASTEXITCODE -eq 0) {
                     Start-Sleep -Seconds 1
                     exit 0   # yonetici surec devraldi; bu (normal) surec kapanir
@@ -213,14 +220,14 @@ try {
 # ══════════════════════════════════════════════════════════════
 Set-Location $APP_DIR
 Clear-Host
-Write-Host "SARI baslatiliyor..." -ForegroundColor Cyan
-# Konsol penceresi acmadan baslat (pythonw). Hata ayiklamak icin: SARI_KONSOL=1 veya -Konsol
+Write-Host "EROAI baslatiliyor..." -ForegroundColor Cyan
+# Konsol penceresi acmadan baslat (pythonw). Hata ayiklamak icin: EROAI_KONSOL=1 veya -Konsol
 $VENV_PYW = Join-Path $VENV_DIR "Scripts\pythonw.exe"
-$konsol = ($env:SARI_KONSOL -eq "1") -or ($AppArgs -contains "-Konsol") -or ($AppArgs -contains "--konsol")
+$konsol = ($env:EROAI_KONSOL -eq "1") -or ($AppArgs -contains "-Konsol") -or ($AppArgs -contains "--konsol")
 $AppArgs = @($AppArgs | Where-Object { $_ -ne "-Konsol" -and $_ -ne "--konsol" -and $_ -ne "-Gorunur" })
 if ((-not $konsol) -and (Test-Path $VENV_PYW)) {
-    # Konsolsuz baslat; main.py cikti/hatalari kendisi %LOCALAPPDATA%\SARI\sari_log.txt dosyasina yazar.
-    $logDosya = Join-Path $env:LOCALAPPDATA "SARI\sari_log.txt"
+    # Konsolsuz baslat; main.py cikti/hatalari kendisi %LOCALAPPDATA%\EROAI\eroai_log.txt dosyasina yazar.
+    $logDosya = Join-Path $env:LOCALAPPDATA "EROAI\eroai_log.txt"
     $oncekiBoyut = 0
     try { if (Test-Path $logDosya) { $oncekiBoyut = (Get-Item $logDosya).Length } } catch { }
     $arg = "main.py"
@@ -244,7 +251,7 @@ if ((-not $konsol) -and (Test-Path $VENV_PYW)) {
             }
         } catch { }
         if (($pr.ExitCode -ne 0) -or ($hataMetni -match "Traceback|Error|Exception")) {
-            Goster-Hata ("SARI baslatilamadi (cikis kodu " + $pr.ExitCode + ").`n`n" + $hataMetni + "`n`nTam kayit: " + $logDosya + "`nBu metni gelistiriciye gonderebilirsin.")
+            Goster-Hata ("EROAI baslatilamadi (cikis kodu " + $pr.ExitCode + ").`n`n" + $hataMetni + "`n`nTam kayit: " + $logDosya + "`nBu metni gelistiriciye gonderebilirsin.")
         }
     }
 } elseif ($AppArgs -and $AppArgs.Count -gt 0) {

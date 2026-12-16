@@ -120,19 +120,6 @@ const Pages = (() => {
       <div class="flex wrap" style="margin-bottom:9px"><input id="extQ" class="inp" style="flex:1;min-width:200px" placeholder="Ara: ör. 'pdf to word' ya da owner/repo"><button class="btn sm" id="extSearchBtn"><i data-i="search"></i>Ara</button><button class="btn sm" id="extCheckBtn"><i data-i="refresh"></i>Güncellemeleri kontrol et</button></div>
       <div id="extSearchOut" style="display:none;margin-bottom:10px"><div class="tw" style="max-height:220px"><table class="tbl"><thead><tr><th>Depo</th><th>Açıklama</th><th></th></tr></thead><tbody id="extSearchBody"></tbody></table></div></div>
       <div class="tw" style="max-height:320px"><table class="tbl"><thead><tr><th>Eklenti</th><th>Bilgi</th><th></th></tr></thead><tbody id="extBody"></tbody></table></div>`)}
-      ${card('İndirim Takipçisi', 'trend', `<div class="note" style="margin-bottom:8px">Bir ürün/arama ekle; SARI açıkken ~30 dakikada bir arka planda tarar, indirim bulununca sesli haber verir. Tek bir mağaza değil, etiketin (kategorinin) tüm mağazaları taranır. Ayarlar'daki Tavily/Brave/SerpApi/Firecrawl anahtarlarını kullanır (price_research ile aynı), ayrıca anahtar girmene gerek yok.</div>
-      <div class="flex wrap" style="margin-bottom:9px"><input id="indAd" class="inp" style="flex:1;min-width:160px" placeholder="Ürün/arama, ör. 'siyah spor ayakkabı'">
-      <select id="indTag" class="inp" style="width:160px">
-        <option value="">(etiketsiz / genel)</option>
-        <option value="telefon">Telefon</option><option value="elektronik">Elektronik</option><option value="emlak">Emlak</option>
-        <option value="oto">Oto</option><option value="market">Market/Mutfak</option><option value="yemek">Yemek</option>
-        <option value="mobilya">Mobilya</option><option value="tekstil">Tekstil/Giyim</option><option value="kozmetik">Kozmetik</option>
-        <option value="insaat">İnşaat</option><option value="evcilhayvan">Evcil Hayvan</option><option value="kitap">Kitap</option>
-        <option value="spor">Spor</option><option value="bebek">Bebek</option><option value="uluslararasi">Uluslararası</option>
-      </select>
-      <button class="btn sm gold" id="indAddBtn"><i data-i="plus"></i>Takibe Al</button>
-      <button class="btn sm" id="indCheckBtn"><i data-i="refresh"></i>Şimdi Kontrol Et</button></div>
-      <div class="tw" style="max-height:300px"><table class="tbl"><thead><tr><th>Ürün</th><th>Etiketler</th><th>Bilinen en düşük</th><th>Son kontrol</th><th></th></tr></thead><tbody id="indBody"></tbody></table></div>`)}
       ${card('Instagram İzleme (deneysel)', 'eye', `<div class="note" style="margin-bottom:8px">SARI, kendi bağımsız tarayıcısıyla (normal Chrome profiline DOKUNMAZ) belirttiğin kişiden gelen YENİ Instagram mesajlarını arka planda izler ve sesli+masaüstü bildirimle haber verir — mesaj YAZMAZ/GÖNDERMEZ, sadece okur. İlk bağlantıda veya oturum geçersiz olduğunda tarayıcı GÖRÜNÜR açılır; giriş/doğrulamayı SEN yaparsın (SARI şifre/kod yazmaz, CAPTCHA'yı aşmaya çalışmaz). Başlatmak her zaman onay ister.</div>
       <div class="flex wrap" style="margin-bottom:9px"><input id="igName" class="inp" style="flex:1;min-width:140px" placeholder="Görev adı (iste­ğe bağlı)"><input id="igContact" class="inp" style="flex:1;min-width:160px" placeholder="İzlenecek kişi (Instagram görünen adı)"><button class="btn sm gold" id="igAddBtn"><i data-i="plus"></i>Görev Oluştur</button></div>
       <div class="kv" style="margin-bottom:6px"><span>Arka plan süreci</span><span id="igWorkerStatus">—</span></div>
@@ -146,20 +133,6 @@ const Pages = (() => {
         fillIcons(b);
         $$('[data-open]', b).forEach(x => x.onclick = async () => { await doOpen(x.dataset.open); load(); });
         $$('[data-forget]', b).forEach(x => x.onclick = async () => { await api('apps_forget', {name:x.dataset.forget}); load(); });
-      };
-      const loadInd = async () => {
-        const r = await api('indirim_list', {}); const it = r.items || []; const b = $('#indBody', root);
-        if (!b) return;
-        b.innerHTML = it.length ? it.map(x => {
-          const tags = (x.etiketler || []).map(t => `<span style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;margin-right:4px;font-size:10px">${esc(t)} <a href="#" data-untag="${esc(x.id)}|${esc(t)}" style="color:inherit;text-decoration:none">×</a></span>`).join('') || '<span class="note">etiketsiz</span>';
-          const fiyat = x.en_dusuk_fiyat ? Math.round(x.en_dusuk_fiyat).toLocaleString('tr-TR') + ' TL' : '—';
-          const son = x.son_kontrol ? fmtTime(x.son_kontrol) : 'henüz taranmadı';
-          return `<tr><td><b>${esc(x.ad)}</b></td><td>${tags} <a href="#" data-addtag="${esc(x.id)}" title="Etiket ekle">+ etiket</a></td><td>${fiyat}</td><td>${son}</td><td style="text-align:right"><button class="btn sm danger" data-indrm="${esc(x.id)}"><i data-i="trash"></i></button></td></tr>`;
-        }).join('') : '<tr><td colspan="5" class="empty">Henüz takip edilen ürün yok. Yukarıdan bir ürün ekle.</td></tr>';
-        fillIcons(b);
-        $$('[data-indrm]', b).forEach(x => x.onclick = async () => { if (await confirmBox('Takipten çıkar?', 'Bu ürün takipten çıkarılacak.', 'Çıkar', true)){ await api('indirim_remove', {id:x.dataset.indrm}); loadInd(); } });
-        $$('[data-untag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const [id, tag] = x.dataset.untag.split('|'); await api('indirim_tag_remove', {id, tag}); loadInd(); });
-        $$('[data-addtag]', b).forEach(x => x.onclick = async e => { e.preventDefault(); const tag = await askText('Etiket ekle', {placeholder:"ör. elektronik", ok:'Ekle'}); if (tag){ await api('indirim_tag_add', {id:x.dataset.addtag, tag:tag.trim().toLowerCase()}); loadInd(); } });
       };
       const IG_STATUS_CSS = {CALISIYOR:'ok', OLUSTURULDU:'na', BEKLIYOR_KISI:'na', DURAKLATILDI:'na',
         DURDURULDU:'', OTURUM_GECERSIZ:'no', KISI_BULUNAMADI:'no', HATA:'no', OKUMA_HATASI:'no'};
@@ -257,20 +230,7 @@ const Pages = (() => {
         const rr = await api('software_upgrade_bg', {id:''});
         toast(rr.message || rr.error, !rr.ok);
       });
-      await load(); await loadExt(); await loadInd();
-      bind('indAddBtn', async () => {
-        const ad = $('#indAd', root).value.trim(); if (!ad) return;
-        const tag = $('#indTag', root).value;
-        const rr = await api('indirim_add', {ad, tag});
-        toast(rr.message || rr.error, !rr.ok);
-        if (rr.ok){ $('#indAd', root).value = ''; loadInd(); }
-      });
-      bind('indCheckBtn', async () => {
-        toast('Taranıyor, birkaç saniye sürebilir…');
-        const rr = await api('indirim_check_now', {});
-        modal({title:'İndirim kontrolü', icon:'trend', html:`<pre style="white-space:pre-wrap">${esc(rr.message || rr.error || '')}</pre>`, buttons:[{label:'Kapat', value:true, primary:true}]});
-        loadInd();
-      });
+      await load(); await loadExt();
       bind('btnOpenNew', async () => { const n = await askText('Program aç', {icon:'win', placeholder:'Program adı', ok:'Aç'}); if (n){ await doOpen(n); load(); } });
       bind('btnDev', async () => { const r = await api('dev_check', {}); modal({title:'Geliştirici araçları', icon:'term', html:`<pre>${esc(r.text || r.error)}</pre><div class="note" style="margin-top:8px">Eksik bir aracı kurmak için SARI’ya söyle: “Visual Studio’yu kur”. Resmi winget kaynağından, onayınla kurulur.</div>`, buttons:[{label:'Kapat', value:true, primary:true}]}); });
       bind('extSearchBtn', async () => {
@@ -352,15 +312,7 @@ const Pages = (() => {
           ${setRow('swAuto', 'Windows ile başlat', 'Bilgisayar açılınca SARI otomatik başlar (Başlangıç klasörüne kısayol ekler).', 0)}`)}
         <div style="display:flex;flex-direction:column;gap:12px">
           ${card('Gemini API', 'spark', `<div class="kv"><span>Durum</span><span id="stApi">—</span></div><div class="kv"><span>Anahtar</span><span id="stKey">—</span></div><div class="flex" style="margin-top:9px"><button class="btn" id="btnKey"><i data-i="lock"></i>Anahtarı değiştir</button></div>`)}
-          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button><button class="btn" data-pv="chatgpt">ChatGPT</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div id="provInstallRow" class="flex wrap" style="margin-top:6px;display:none"><button class="btn sm" id="btnOllamaInstall"><i data-i="down"></i>Ollama'yı kur</button></div><div id="provModelRow" class="flex wrap" style="margin-top:6px;display:none"><span class="note" id="provModelTxt" style="margin:0 8px 0 0"></span><button class="btn sm" id="btnOllamaModel"><i data-i="down"></i>Önerilen modeli indir</button></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir. Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
-          ${card('Ana Beyin', 'spark', `<div class="note" style="margin-bottom:8px">Hangi yapay zekanın SARI'nin ANA beyni olacağını seç. Bu seçim değişince SARI ONAYINLA yeniden başlar (anlık, sessiz bir geçiş değildir). Ses her zaman Gemini Live üzerinden gider; bu seçim yalnızca YAZILI sohbeti yönlendirir.</div>
-          <div class="flex wrap" id="brainPills" style="gap:6px"><button class="btn" data-brain="gemini">Gemini</button><button class="btn" data-brain="ollama">Ollama (yerel)</button><button class="btn" data-brain="chatgpt">ChatGPT</button></div>
-          <div class="kv" style="margin-top:9px"><span>Şu an ana beyin</span><span id="brainNow">—</span></div>
-          <div class="ptl" style="margin:12px 0 3px">ChatGPT bağlantısı</div>
-          <div class="kv"><span>Durum</span><span id="cgStatus">—</span></div>
-          <div class="flex wrap" style="margin-top:8px"><button class="btn sm gold" id="btnCgConnect"><i data-i="plus"></i>ChatGPT Hesabını Bağla</button><button class="btn sm" id="btnCgTest"><i data-i="refresh"></i>Bağlantıyı Test Et</button><button class="btn sm danger" id="btnCgDisconnect"><i data-i="trash"></i>Bağlantıyı Kes</button></div>
-          <div class="flex wrap" style="margin-top:8px"><input id="cgApiKey" class="inp" style="flex:1;min-width:160px" type="password" placeholder="veya OpenAI API anahtarı (ücretli)"><button class="btn sm" id="btnCgKey">Kaydet</button></div>
-          <div class="note" style="margin-top:6px">Hesap bağlantısı ChatGPT Plus/Pro plan paylaşımını kullanır (resmi "Sign in with ChatGPT" akışı); API anahtarı ise ayrı, ücretli bir kullanımdır. Go aboneliğinin plan paylaşımına uygunluğu OpenAI tarafında belirlenir, SARI bunu garanti edemez.</div>`)}
+          ${card('Yapay Zeka Sağlayıcısı', 'cpu', `<div class="flex wrap" id="provPills" style="gap:6px"><button class="btn" data-pv="otomatik">Otomatik</button><button class="btn" data-pv="gemini">Gemini</button><button class="btn" data-pv="ollama">Ollama (yerel)</button></div><div class="kv" style="margin-top:9px"><span>Şu an kullanılan</span><span id="provNow">—</span></div><div class="kv"><span>Ollama durumu</span><span id="provOllama">—</span></div><div id="provInstallRow" class="flex wrap" style="margin-top:6px;display:none"><button class="btn sm" id="btnOllamaInstall"><i data-i="down"></i>Ollama'yı kur</button></div><div id="provModelRow" class="flex wrap" style="margin-top:6px;display:none"><span class="note" id="provModelTxt" style="margin:0 8px 0 0"></span><button class="btn sm" id="btnOllamaModel"><i data-i="down"></i>Önerilen modeli indir</button></div><div class="note" style="margin-top:6px">Bu seçim YAZILI sohbeti yönlendirir (Gemini ücretsiz, kalıcı, sınırsız ana sağlayıcıdır). Ses her zaman Gemini Live üzerinden gider (Ollama'nın ses karşılığı yok).</div>`)}
           ${card('Görünüm ve Tema', 'layers', `<div id="themeBox" class="theme-grid"></div><div class="note" style="margin:8px 0 6px">Tema ya da rengi sesle de değiştirebilirsin: “neon temasına geç”, “arayüzü mavi yap”.</div><div class="ptl">Göster / gizle</div><div id="hideBox" class="hide-grid"></div><div class="flex wrap" style="margin-top:8px"><button class="btn" id="hideAll"><i data-i="check"></i>Hepsini göster</button></div>`)}
           ${card('Hesaplar ve Profil', 'shield', `<div id="acctBox" class="note">Yükleniyor…</div>`)}
           ${card('Çip Tak', 'mic', `<div id="chipBox" class="chips"></div><div class="note" style="margin-top:8px">Bir çipe tıkla: ses anında değişir. kalem ile adını değiştir.</div>`)}
@@ -406,33 +358,8 @@ const Pages = (() => {
         const x = await api('ollama_model_bg', {});
         toast(x.message || x.error, !x.ok);
       });
-      await paintBrain();
-      const bp = $('#brainPills', root);
-      if (bp) bp.querySelectorAll('[data-brain]').forEach(b => b.onclick = async () => {
-        if (!await confirmBox('Ana beyin değiştirilsin mi?', `Ana beyin "${b.textContent}" olarak değiştirilecek ve SARI yeniden başlayacak.`, 'Değiştir ve yeniden başlat', true)) return;
-        const x = await api('set_main_brain', {mode: b.dataset.brain});
-        if (!x.ok){ toast(x.message || x.error, true); return; }
-        toast(x.message); await api('app_restart', {});
-      });
-      bind('btnCgConnect', async () => { const x = await api('chatgpt_connect_bg', {}); toast(x.message || x.error, !x.ok); });
-      bind('btnCgTest', async () => { const x = await api('chatgpt_test_bg', {}); toast(x.message || x.error, !x.ok); });
-      bind('btnCgDisconnect', async () => { if (!await confirmBox('Bağlantı kesilsin mi?', 'ChatGPT hesap bağlantısı silinecek.', 'Kes', true)) return; const x = await api('chatgpt_disconnect', {}); toast(x.message || x.error, !x.ok); await paintBrain(); });
-      bind('btnCgKey', async () => { const v = $('#cgApiKey', root).value.trim(); if (!v) return; const x = await api('chatgpt_set_api_key', {key: v}); toast(x.message || x.error, !x.ok); if (x.ok) $('#cgApiKey', root).value = ''; await paintBrain(); });
     }
   };
-
-  async function paintBrain(){
-    const el = $('#brainPills', root); if (!el || !el.isConnected) return;
-    const pr = await api('provider_status', {});
-    if (pr.ok){
-      el.querySelectorAll('[data-brain]').forEach(b => b.classList.toggle('on', b.dataset.brain === pr.mode || (b.dataset.brain === 'ollama' && pr.mode === 'yerel')));
-      const now = $('#brainNow', root);
-      if (now) now.innerHTML = pr.mode === 'chatgpt' ? '<span class="tag ok">CHATGPT</span>' : pr.mode === 'gemini' ? '<span class="tag ok">GEMİNİ</span>' : (pr.mode === 'ollama' || pr.mode === 'yerel') ? '<span class="tag ok">OLLAMA</span>' : '<span class="tag na">OTOMATİK (Gemini ana)</span>';
-    }
-    const cg = await api('chatgpt_status', {});
-    const st = $('#cgStatus', root);
-    if (st) st.innerHTML = cg.connected ? '<span class="tag ok">HESAP BAĞLI (plan kullanımı)</span>' : cg.has_api_key ? '<span class="tag na">API ANAHTARI KAYITLI (ücretli)</span>' : '<span class="tag no">BAĞLI DEĞİL</span>';
-  }
 
   async function paintProvider(){
     const el = $('#provPills', root); if (!el || !el.isConnected) return;
@@ -442,7 +369,6 @@ const Pages = (() => {
     const now = $('#provNow', root);
     if (now) now.innerHTML = r.mode === 'gemini' ? (r.gemini_key ? '<span class="tag ok">GEMİNİ</span>' : '<span class="tag no">GEMİNİ (anahtar yok)</span>')
       : (r.mode === 'ollama' || r.mode === 'yerel') ? (r.ollama_running && r.ollama_models.length ? `<span class="tag ok">OLLAMA — ${esc(r.ollama_models[0])}</span>` : '<span class="tag no">OLLAMA (hazır değil)</span>')
-      : r.mode === 'chatgpt' ? '<span class="tag ok">CHATGPT</span>'
       : '<span class="tag na">OTOMATİK (Gemini ana, gerekirse Ollama yedek)</span>';
     const os = $('#provOllama', root);
     if (os) os.innerHTML = !r.ollama_installed ? '<span class="tag na">kurulu değil</span>' : !r.ollama_running ? '<span class="tag no">kurulu, çalışmıyor</span>' : `<span class="tag ok">çalışıyor (${r.ollama_models.length} model)</span>`;

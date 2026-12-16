@@ -1,3 +1,3 @@
-module sarikurulum
+module eroaikurulum
 
 go 1.24

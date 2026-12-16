@@ -28,7 +28,10 @@ CRACK_WORDS = ("crack", "keygen", "patch.exe", "repack", "torrent", "warez", "se
 
 def default_dir() -> Path:
     base = Path(os.environ.get("USERPROFILE") or Path.home()) / "Downloads"
-    d = base / "SARI_Indirilenler"
+    d = base / "EROAI_Indirilenler"
+    eski = base / "SARI_Indirilenler"
+    if not d.exists() and eski.exists():
+        d = eski  # eski kurulumdan kalan indirilenleri kaybetme
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -153,9 +156,9 @@ def download(ctx, url: str, dest: str = "", filename: str = "") -> str:
 
 
 def browser_prepare(folder: str = "") -> str:
-    from . import sari_browser
+    from . import eroai_browser
 
-    b = sari_browser.get()
+    b = eroai_browser.get()
     if b is None:
         return "SARI tarayicisi kullanilamiyor."
     d = Path(folder).expanduser() if folder else default_dir()

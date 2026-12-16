@@ -69,19 +69,8 @@ def switch(mode: str) -> tuple[bool, str]:
     from . import ollama_tools, settings
 
     m = str(mode or "otomatik").strip().lower()
-    if m not in ("otomatik", "gemini", "ollama", "yerel", "chatgpt"):
-        return False, "Gecersiz mod. (otomatik / gemini / ollama / chatgpt)"
-
-    if m == "chatgpt":
-        from . import chatgpt_oauth
-
-        s = chatgpt_oauth.status()
-        if not s["connected"] and not s["has_api_key"]:
-            return False, ("Gecis yapilamadi; ChatGPT bagli degil (Ayarlar > Ana Beyin'den 'ChatGPT Hesabini Bagla' "
-                           "veya bir API anahtari girmen gerekiyor). Onceki saglayici kullanilmaya devam ediyor.")
-        settings.set_value("ai_provider_mode", "chatgpt")
-        return True, ("ChatGPT gecisi yapildi (plan kullanimi)." if s["connected"] else
-                      "ChatGPT gecisi yapildi (API anahtariyla, ucretli).")
+    if m not in ("otomatik", "gemini", "ollama", "yerel"):
+        return False, "Gecersiz mod. (otomatik / gemini / ollama)"
 
     if m in ("ollama", "yerel"):
         if not ollama_tools.installed():

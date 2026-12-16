@@ -39,9 +39,9 @@ def design_preview(ctx: ToolContext, project: str, html: str, title: str = "", n
     png = d / f"taslak_v{n}.png"
     shot = ""
     try:
-        from . import sari_browser
+        from . import eroai_browser
 
-        b = sari_browser.get()
+        b = eroai_browser.get()
         if b is not None:
             uri = f.resolve().as_uri()
 

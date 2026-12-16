@@ -29,7 +29,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 
 IS_FROZEN = bool(getattr(sys, "frozen", False))
 
-APP_NAME = "JARVIS"
+APP_NAME = "EROAI"
 
 _data_dir_cache: Path | None = None
 

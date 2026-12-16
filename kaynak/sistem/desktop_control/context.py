@@ -9,13 +9,17 @@ from typing import Callable
 
 
 def default_workspace() -> Path:
-    """Ajanin yeni proje/dosyalari koydugu klasor (Belgelerim\\SARI_Projeler)."""
-    override = (os.environ.get("SARI_WORKSPACE") or os.environ.get("ERHAN_WORKSPACE") or "").strip()
+    """Ajanin yeni proje/dosyalari koydugu klasor (Belgelerim\\EROAI_Projeler)."""
+    override = (os.environ.get("EROAI_WORKSPACE") or os.environ.get("SARI_WORKSPACE") or os.environ.get("ERHAN_WORKSPACE") or "").strip()
     if override:
         p = Path(override).expanduser()
     else:
         docs = Path.home() / "Documents"
-        p = (docs if docs.exists() else Path.home()) / "SARI_Projeler"
+        base = docs if docs.exists() else Path.home()
+        p = base / "EROAI_Projeler"
+        old = base / "SARI_Projeler"
+        if not p.exists() and old.exists():
+            p = old  # eski kurulumdan kalan projeleri kaybetme
     p.mkdir(parents=True, exist_ok=True)
     return p
 

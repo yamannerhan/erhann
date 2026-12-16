@@ -816,7 +816,7 @@ class JarvisUI:
     def _set_layout_metrics(self, width: int, height: int):
         self.W = int(width)
         self.H = int(height)
-        if os.environ.get("SARI_LAYOUT_DEBUG") == "1":
+        if os.environ.get("EROAI_LAYOUT_DEBUG") == "1" or os.environ.get("SARI_LAYOUT_DEBUG") == "1":
             try:
                 import time as _t
                 with open(os.path.join(os.environ.get("TEMP", "."), "jarvis_layout.log"),

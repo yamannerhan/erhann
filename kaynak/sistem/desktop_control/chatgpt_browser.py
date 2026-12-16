@@ -18,7 +18,7 @@ kendi kurdugu ve kendi hesabiyla giris yapmis ChatGPT masaustu programini, tipki
 kendisi gibi fare/klavye ile kullanir (otomasyon-tespiti SOZ KONUSU DEGILDIR, cunku bir web
 sitesi degil kullanicinin kendi programi kontrol edilir).
 
-Bu dosya artik sadece ince bir yonlendirme katmanidir -- sari_ui/api.py'nin cagirdigi metod
+Bu dosya artik sadece ince bir yonlendirme katmanidir -- eroai_ui/api.py'nin cagirdigi metod
 isimleri (recover_session, check_session, send_message, get_browser_status, close_browser)
 GERIYE DONUK UYUMLULUK icin AYNEN korunur, ama hepsi dogrudan chatgpt_desktop.py'ye gider.
 """

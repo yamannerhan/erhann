@@ -27,7 +27,7 @@ def test_fullscreen_intent():
 
 
 def test_tts_models_fallback(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     api._TTS_MODELS.clear()
     monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: (_ for _ in ()).throw(OSError("x")))
     assert any("tts" in m for m in api._tts_models("k"))
@@ -68,7 +68,7 @@ def test_persona_for_every_chip():
 
 
 def test_geoloc_ip_fallback_and_gate_off(monkeypatch):
-    from sari_ui import geoloc
+    from eroai_ui import geoloc
     from voice_dsp import MicProcessor
     geoloc._cache.update(coords=None, at=0.0)
     monkeypatch.setattr(geoloc, "_ip_coords", lambda: (41.0, 29.0))
@@ -78,7 +78,7 @@ def test_geoloc_ip_fallback_and_gate_off(monkeypatch):
 
 def test_remote_phone_server(monkeypatch):
     import json, urllib.request, urllib.error
-    from sari_ui import remote
+    from eroai_ui import remote
     from desktop_control import safety, settings
     monkeypatch.setattr(remote, "screenshot_jpeg", lambda *a, **k: b"\xff\xd8jpeg")
     monkeypatch.setattr(settings, "set_value", lambda *a, **k: {})
@@ -125,7 +125,7 @@ def test_media_intents_and_tool():
 
 def test_qr_and_weather_assets():
     from pathlib import Path
-    w = Path(__file__).resolve().parent.parent / "sari_ui" / "web"
+    w = Path(__file__).resolve().parent.parent / "eroai_ui" / "web"
     assert "SariQR" in (w / "qr.js").read_text(encoding="utf-8")
     assert "cwil" in (w / "app.js").read_text(encoding="utf-8") and "body.perf" in (w / "style.css").read_text(encoding="utf-8")
 
@@ -167,7 +167,7 @@ def test_default_repo_hardcoded():
 
 def test_locked_handlers_block_without_license(monkeypatch):
     from desktop_control import license_tools as L
-    from sari_ui import api
+    from eroai_ui import api
     monkeypatch.setattr(L, "require", lambda: (False, "yok"))
     r = api.HANDLERS["setting"](None, {"key": "theme", "value": "x"})
     assert not r["ok"] and "kilitli" in r["error"]
@@ -248,7 +248,7 @@ def test_key_recovery(tmp_path, monkeypatch):
 def test_appjs_no_undefined_E():
     import re
     from pathlib import Path
-    js = (Path(__file__).resolve().parent.parent / "sari_ui" / "web" / "app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parent.parent / "eroai_ui" / "web" / "app.js").read_text(encoding="utf-8")
     assert not re.search(r"(?<![\w$.])E\(", js), "app.js'de tanimsiz E() cagrisi var"
 
 
@@ -286,7 +286,7 @@ def test_teach_mode_cycle(tmp_path, monkeypatch):
 
 def test_exit_button_and_splash_present():
     from pathlib import Path
-    html = (Path(__file__).resolve().parent.parent / "sari_ui" / "web" / "index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parent.parent / "eroai_ui" / "web" / "index.html").read_text(encoding="utf-8")
     assert 'id="btnExit"' in html and 'id="splash"' in html
 
 
@@ -315,7 +315,7 @@ def test_agent_timeout_and_progress(monkeypatch):
 
 
 def test_listing_finder_sorts_by_price(monkeypatch):
-    from desktop_control import listing_finder, sari_browser
+    from desktop_control import listing_finder, eroai_browser
 
     class FakeB:
         def available(self):
@@ -325,7 +325,7 @@ def test_listing_finder_sorts_by_price(monkeypatch):
             return [{"href": "https://x/1", "text": "2+1 satılık 3.200.000 TL"},
                     {"href": "https://x/2", "text": "1+1 kiralık 12.500 TL"},
                     {"href": "https://x/3", "text": "reklam ilgisiz"}]
-    monkeypatch.setattr(sari_browser, "get", lambda: FakeB())
+    monkeypatch.setattr(eroai_browser, "get", lambda: FakeB())
     out = listing_finder.run(None, 2, 0, "")
     assert out.index("12.500") < out.index("3.200.000")
 
@@ -359,7 +359,7 @@ def test_web_research_merges_and_sorts(monkeypatch):
 
 def test_apikey_extra_providers(monkeypatch, tmp_path):
     import app_config
-    from sari_ui import api as sari_api
+    from eroai_ui import api as sari_api
 
     monkeypatch.setattr(app_config, "CONFIG_PATH", tmp_path / "api_keys.json")
     r = sari_api.apikey(None, {"name": "tavily", "key": "a_valid_test_key_123"})
@@ -370,7 +370,7 @@ def test_apikey_extra_providers(monkeypatch, tmp_path):
 
 
 def test_listing_finder_multi_site_summary(monkeypatch):
-    from desktop_control import listing_finder, sari_browser
+    from desktop_control import listing_finder, eroai_browser
 
     class FakeB:
         def available(self):
@@ -378,7 +378,7 @@ def test_listing_finder_multi_site_summary(monkeypatch):
 
         def collect_listings(self, max_pages=3):
             return [{"href": "https://s1/1", "text": "iPhone 15.000 TL"}]
-    monkeypatch.setattr(sari_browser, "get", lambda: FakeB())
+    monkeypatch.setattr(eroai_browser, "get", lambda: FakeB())
     listing_finder._buckets.clear()
     listing_finder.run(None, 1, 0, "", "tara", "siteA")
     out = listing_finder.run(None, 1, 0, "", "ozet")
@@ -506,35 +506,6 @@ def test_ai_providers_tool_registered():
     assert "ai_providers" in toolset.AGENT_TOOL_NAMES and "ai_providers" in toolset.LIVE_TOOL_NAMES
 
 
-def test_ui_mode_tool_toggles_setting():
-    from desktop_control import toolset, settings
-    from desktop_control.context import ToolContext
-
-    class FakeUI:
-        pushed = []
-        def push_settings(self):
-            FakeUI.pushed.append(True)
-
-    ctx = ToolContext(ui=FakeUI())
-    try:
-        r = toolset.dispatch(ctx, "ui_mode", {"kind": "sade"})
-        assert "sade" in r.text.lower() or "Sade" in r.text
-        assert settings.get("ui_simple_mode") is True
-        assert FakeUI.pushed
-        r2 = toolset.dispatch(ctx, "ui_mode", {"kind": "normal"})
-        assert settings.get("ui_simple_mode") is False
-    finally:
-        settings.set_value("ui_simple_mode", False)
-
-
-def test_ui_mode_registered_agent_and_live():
-    from desktop_control import toolset
-    assert "ui_mode" in toolset.AGENT_TOOL_NAMES and "ui_mode" in toolset.LIVE_TOOL_NAMES
-    from desktop_control import manager
-    import inspect
-    assert "ui_mode" in inspect.getsource(manager.DesktopController.handle_live_tool)
-
-
 def test_github_extension_registered_agent_and_live():
     from desktop_control import toolset
     assert "github_extension" in toolset.AGENT_TOOL_NAMES and "github_extension" in toolset.LIVE_TOOL_NAMES
@@ -619,9 +590,9 @@ def test_gh_extensions_install_downloads_and_registers_on_confirm(tmp_path, monk
         items = gh_extensions.list_installed()
         assert any(i["name"] == "bar" and i["runnable"] for i in items)
         assert (tmp_path / "bar" / "main.py").is_file()
-        # kendi kayit dosyamiz "_sari_eklenti.json" adiyla ayrilir; repo'nun kendi manifest.json'u
+        # kendi kayit dosyamiz "_eroai_eklenti.json" adiyla ayrilir; repo'nun kendi manifest.json'u
         # varsa (orn. gercek bir Chrome uzantisiysa) UZERINE YAZILMAZ
-        assert (tmp_path / "bar" / "_sari_eklenti.json").is_file()
+        assert (tmp_path / "bar" / "_eroai_eklenti.json").is_file()
     finally:
         safety.set_confirm_handler(None)
 
@@ -694,7 +665,7 @@ def test_gh_extensions_run_requires_confirmation(tmp_path, monkeypatch):
 
 
 def test_ext_api_handlers_registered():
-    from sari_ui import api
+    from eroai_ui import api
     for name in ("ext_list", "ext_search", "ext_install", "ext_run", "ext_remove"):
         assert name in api.HANDLERS
 
@@ -791,14 +762,14 @@ def test_gh_extensions_search_items_includes_avatar_license_updated(monkeypatch)
 
 
 def test_ext_management_api_handlers_registered():
-    from sari_ui import api
+    from eroai_ui import api
     for name in ("ext_disable", "ext_enable", "ext_update", "ext_restore", "ext_check_updates"):
         assert name in api.HANDLERS
 
 
 def test_price_research_new_categories_present():
     from desktop_control import web_research
-    for cat in ("market", "yemek", "emlak", "oto", "mobilya", "tekstil", "kozmetik", "insaat",
+    for cat in ("market", "yemek", "oto", "mobilya", "tekstil", "kozmetik", "insaat",
                 "evcilhayvan", "kitap", "spor", "bebek", "uluslararasi"):
         assert cat in web_research.CATEGORY_SITES and web_research.CATEGORY_SITES[cat]
 
@@ -894,7 +865,7 @@ def test_ai_providers_tool_switch_dispatch(monkeypatch):
 
 
 def test_setting_api_ai_provider_mode_writes_log_and_rejects_bad_switch(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ai_status, settings
 
     class FakeUI:
@@ -941,7 +912,7 @@ def test_ollama_text_chat_not_running_raises(monkeypatch):
 
 
 def test_provider_status_api_handler_registered_and_shape(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ollama_tools, settings
 
     assert "provider_status" in api.HANDLERS
@@ -987,7 +958,7 @@ def test_gh_extensions_search_items_ex_distinguishes_error_from_empty(monkeypatc
 
 
 def test_ext_search_api_surfaces_error_not_silent_empty(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import gh_extensions
 
     monkeypatch.setattr(gh_extensions, "search_items_ex", lambda q, limit=8: ([], "GitHub'a ulasilamadi: test"))
@@ -1046,7 +1017,7 @@ def test_gh_extensions_install_prefers_pinned_release_tag(tmp_path, monkeypatch)
 def test_find_browser_prefers_chrome_even_when_edge_x86_exists_first(tmp_path, monkeypatch):
     """ESKI HATA: Edge genelde 'Program Files (x86)' altina, Chrome ise duz 'Program Files' altina kurulur;
     eski kod TEK klasor-sirali liste kullandigi icin Chrome kurulu olsa bile Edge'i buluyordu."""
-    from desktop_control import sari_browser, settings
+    from desktop_control import eroai_browser, settings
 
     x86 = tmp_path / "x86"; pf = tmp_path / "pf"; local = tmp_path / "local"
     for d in (x86, pf, local):
@@ -1058,18 +1029,18 @@ def test_find_browser_prefers_chrome_even_when_edge_x86_exists_first(tmp_path, m
     chrome_exe.parent.mkdir(parents=True)
     chrome_exe.write_text("x")
 
-    monkeypatch.setattr(sari_browser, "IS_WIN", True)
+    monkeypatch.setattr(eroai_browser, "IS_WIN", True)
     monkeypatch.setenv("ProgramFiles(x86)", str(x86))
     monkeypatch.setenv("ProgramFiles", str(pf))
     monkeypatch.setenv("LOCALAPPDATA", str(local))
     settings.set_value("browser_choice", "chrome")
-    found = sari_browser.find_browser()
+    found = eroai_browser.find_browser()
     assert found == str(chrome_exe)
     settings.set_value("browser_choice", "otomatik")
 
 
 def test_find_browser_edge_preference_picks_edge(tmp_path, monkeypatch):
-    from desktop_control import sari_browser
+    from desktop_control import eroai_browser
 
     x86 = tmp_path / "x86"; pf = tmp_path / "pf"
     x86.mkdir(); pf.mkdir()
@@ -1080,11 +1051,11 @@ def test_find_browser_edge_preference_picks_edge(tmp_path, monkeypatch):
     chrome_exe.parent.mkdir(parents=True)
     chrome_exe.write_text("x")
 
-    monkeypatch.setattr(sari_browser, "IS_WIN", True)
+    monkeypatch.setattr(eroai_browser, "IS_WIN", True)
     monkeypatch.setenv("ProgramFiles(x86)", str(x86))
     monkeypatch.setenv("ProgramFiles", str(pf))
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
-    found = sari_browser.find_browser(preferred="edge")
+    found = eroai_browser.find_browser(preferred="edge")
     assert found == str(edge_exe)
 
 
@@ -1092,8 +1063,8 @@ def test_browser_setup_use_chrome_use_edge(monkeypatch):
     from desktop_control import browser_boost, settings
     from desktop_control.context import ToolContext
 
-    monkeypatch.setattr(browser_boost, "sari_browser", __import__("desktop_control.sari_browser", fromlist=["x"]), raising=False)
-    import desktop_control.sari_browser as sb
+    monkeypatch.setattr(browser_boost, "eroai_browser", __import__("desktop_control.eroai_browser", fromlist=["x"]), raising=False)
+    import desktop_control.eroai_browser as sb
     monkeypatch.setattr(sb, "find_browser", lambda *a, **k: None)
     msg = browser_boost.setup(ToolContext(), "use_chrome")
     assert settings.get("browser_choice") == "chrome"
@@ -1104,7 +1075,7 @@ def test_browser_setup_use_chrome_use_edge(monkeypatch):
 
 
 def test_setting_api_browser_choice(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import settings
 
     class FakeUI:
@@ -1121,7 +1092,7 @@ def test_setting_api_browser_choice(monkeypatch):
 
 
 def test_web_store_search_declared_and_dispatch(monkeypatch):
-    from desktop_control import sari_browser, toolset
+    from desktop_control import eroai_browser, toolset
     from desktop_control.context import ToolContext
 
     assert "web_store_search" in toolset.LIVE_TOOL_NAMES and "web_store_search" in toolset.AGENT_TOOL_NAMES
@@ -1130,21 +1101,21 @@ def test_web_store_search_declared_and_dispatch(monkeypatch):
         def chrome_store_search(self, query, limit=8):
             return [{"name": "Dark Reader", "desc": "Koyu tema", "url": "https://chromewebstore.google.com/detail/x", "icon": ""}]
 
-    monkeypatch.setattr(sari_browser, "get", lambda: FakeBrowser())
+    monkeypatch.setattr(eroai_browser, "get", lambda: FakeBrowser())
     r = toolset.dispatch(ToolContext(), "web_store_search", {"query": "dark mode"})
     assert "Dark Reader" in r.text
     assert "GITHUB ACIK KAYNAK EKLENTILERI DEGIL" in r.text
 
 
 def test_web_store_search_empty_result_is_explicit_not_silent(monkeypatch):
-    from desktop_control import sari_browser, toolset
+    from desktop_control import eroai_browser, toolset
     from desktop_control.context import ToolContext
 
     class FakeBrowser:
         def chrome_store_search(self, query, limit=8):
             return []
 
-    monkeypatch.setattr(sari_browser, "get", lambda: FakeBrowser())
+    monkeypatch.setattr(eroai_browser, "get", lambda: FakeBrowser())
     r = toolset.dispatch(ToolContext(), "web_store_search", {"query": "xyzzy123"})
     assert "sonuc bulunamadi" in r.text
 
@@ -1195,7 +1166,7 @@ def test_make_image_writes_generating_interim_log(monkeypatch):
 
 
 def test_attach_image_shows_in_user_bubble(monkeypatch, tmp_path):
-    from sari_ui import api
+    from eroai_ui import api
     import base64
 
     shown = []
@@ -1215,7 +1186,7 @@ def test_attach_image_shows_in_user_bubble(monkeypatch, tmp_path):
 
 
 def test_attach_doc_api_handler_shows_file_card(monkeypatch, tmp_path):
-    from sari_ui import api
+    from eroai_ui import api
 
     shown = []
 
@@ -1233,14 +1204,14 @@ def test_attach_doc_api_handler_shows_file_card(monkeypatch, tmp_path):
 
 
 def test_attach_doc_rejects_too_large():
-    from sari_ui import api
+    from eroai_ui import api
 
     r = api.attach_doc(None, {"name": "x.txt", "text": "a" * (210 * 1024)})
     assert r["ok"] is False
 
 
 def test_show_image_show_file_accept_who_param(tmp_path):
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     ui = SariUI.__new__(SariUI)
     ui._media = {}
@@ -1332,129 +1303,8 @@ def test_smart_search_tool_registered_agent_only_and_honest_no_key(ctx):
     from desktop_control import toolset
     assert "smart_search" in toolset.AGENT_TOOL_NAMES
     assert "smart_search" not in toolset.LIVE_TOOL_NAMES   # price_research gibi: run_computer_task icinde kullanilir
-    r = toolset.dispatch(ctx, "smart_search", {"text": "gebze 1+1 kiralik 10-20 bin"})
+    r = toolset.dispatch(ctx, "smart_search", {"text": "15-25 bin arasi 2. el bmw 3 serisi"})
     assert "Tavily" in r.text or "tavily" in r.text.lower()
-
-
-def test_indirim_takip_tool_registered_agent_and_live():
-    from desktop_control import toolset
-    assert "indirim_takip" in toolset.AGENT_TOOL_NAMES
-    assert "indirim_takip" in toolset.LIVE_TOOL_NAMES
-
-
-def test_discount_tracker_add_list_tag_crud_and_remove():
-    from desktop_control import discount_tracker as dt
-    r = dt.add("siyah spor ayakkabı", "tekstil")
-    assert "takibine alindi" in r
-    assert "zaten" in dt.add("siyah spor ayakkabı", "tekstil")
-    items = dt.items()
-    assert len(items) == 1 and items[0]["etiketler"] == ["tekstil"]
-    iid = items[0]["id"]
-    assert "henuz yok" in dt.listing()
-    assert "eklendi" in dt.tag_add(iid, "elektronik")
-    assert dt.items()[0]["etiketler"] == ["tekstil", "elektronik"]
-    assert "zaten" in dt.tag_add(iid, "elektronik")
-    assert "kaldirildi" in dt.tag_remove(iid, "elektronik")
-    assert dt.items()[0]["etiketler"] == ["tekstil"]
-    assert "yok" in dt.tag_remove(iid, "yokolan")
-    assert "cikarildi" in dt.remove(iid)
-    assert dt.items() == []
-    assert "kimlikte" in dt.remove("yok_boyle_id")
-
-
-def test_discount_tracker_run_dispatch_covers_all_kinds():
-    from desktop_control import discount_tracker as dt
-    assert dt.run("ekle", {"ad": "laptop", "tag": "elektronik"}).find("takibine") >= 0
-    assert "Gecerli kind" in dt.run("bilinmeyen", {})
-    iid = dt.items()[0]["id"]
-    assert "laptop" in dt.run("liste", {})
-    assert dt.run("etiket_ekle", {"id": iid, "tag": "oyun"}).find("eklendi") >= 0
-    assert dt.run("etiket_sil", {"id": iid, "tag": "oyun"}).find("kaldirildi") >= 0
-
-
-def test_discount_tracker_check_all_no_key_is_honest(monkeypatch):
-    from desktop_control import discount_tracker as dt, web_research
-    monkeypatch.setattr(web_research, "active_providers", lambda: [])
-    dt.add("test urun")
-    ozet, hits = dt.check_all()
-    assert hits == []
-    assert "anahtar" in ozet.lower()
-
-
-def test_discount_tracker_check_all_detects_price_drop_not_on_first_check(monkeypatch):
-    """Ilk taramada sadece referans fiyat kaydedilir (indirim SAYILMAZ); ikinci taramada fiyat
-    belirgin dusunce (>=%12) gercek bir 'indirim bulundu' olayi tetiklenir."""
-    from desktop_control import discount_tracker as dt, web_research
-
-    monkeypatch.setattr(web_research, "active_providers", lambda: ["Tavily"])
-    monkeypatch.setattr(web_research, "_key", lambda name: "fake" if name == "tavily_api_key" else "")
-
-    price_box = {"v": 1000.0}
-
-    def fake_tavily(query, n=8):
-        return [{"title": f"Urun {int(price_box['v'])} TL", "url": "https://ornek.com/urun", "snippet": "", "source": "Tavily"}]
-
-    monkeypatch.setattr(web_research, "_PROVIDERS", (("tavily_api_key", fake_tavily),))
-
-    dt.add("test urun 2")
-    ozet1, hits1 = dt.check_all()
-    assert hits1 == [], "ilk taramada henuz karsilastirma yok, indirim sayilmamali"
-    assert dt.items()[0]["en_dusuk_fiyat"] == 1000.0
-
-    price_box["v"] = 800.0   # %20 dustu -> esigin (%12) uzerinde, indirim sayilmali
-    ozet2, hits2 = dt.check_all()
-    assert len(hits2) == 1 and "test urun 2" in hits2[0]["ad"]
-    assert dt.items()[0]["en_dusuk_fiyat"] == 800.0
-
-
-def test_scheduler_indirim_watch_self_removes_when_no_tracked_items():
-    from desktop_control import scheduler
-
-    class M:
-        def _log(self, t): pass
-        def _notify_live(self, t): pass
-
-    sch = scheduler.Scheduler(M())
-    job = {"id": "jX", "kind": "indirim_watch", "every": 1800.0, "next": 0}
-    with scheduler._lock:
-        scheduler._save([job])
-    sch._watch_indirim(job)
-    assert scheduler._load() == []
-
-
-def test_scheduler_indirim_watch_notifies_on_hit(monkeypatch):
-    from desktop_control import scheduler, discount_tracker as dt
-
-    dt.add("izlenen urun")
-    fired = []
-
-    class M:
-        def _log(self, t): fired.append(("log", t))
-        def _notify_live(self, t): fired.append(("live", t))
-
-    monkeypatch.setattr(dt, "check_all", lambda: ("ozet metni", [{"ad": "izlenen urun", "mesaj": "indirim var"}]))
-    sch = scheduler.Scheduler(M())
-    sch._watch_indirim({"id": "jY", "kind": "indirim_watch"})
-    assert any(k == "live" and "INDIRIM BULUNDU" in t for k, t in fired)
-    assert any(k == "log" for k, t in fired)
-
-
-def test_api_indirim_handlers_registered_and_roundtrip():
-    from sari_ui import api
-    for name in ("indirim_list", "indirim_add", "indirim_remove", "indirim_tag_add", "indirim_tag_remove", "indirim_check_now"):
-        assert name in api.HANDLERS
-
-    class UI:
-        pass
-    r = api.indirim_add(UI(), {"ad": "api test urun", "tag": "market"})
-    assert r["ok"] is True and len(r["items"]) == 1
-    iid = r["items"][0]["id"]
-    r2 = api.indirim_list(UI(), {})
-    assert r2["ok"] is True and len(r2["items"]) == 1
-    r3 = api.indirim_tag_add(UI(), {"id": iid, "tag": "elektronik"})
-    assert r3["ok"] is True
-    r4 = api.indirim_remove(UI(), {"id": iid})
-    assert r4["ok"] is True and r4["items"] == []
 
 
 def test_single_instance_and_updater_already_in_place():
@@ -1549,7 +1399,7 @@ def test_windows_snapshot_honest_on_non_windows():
 
 
 def test_api_tasks_includes_background_and_update_status():
-    from sari_ui import api
+    from eroai_ui import api
 
     class UI:
         pass
@@ -1560,7 +1410,7 @@ def test_api_tasks_includes_background_and_update_status():
 
 
 def test_api_windows_list_registered_and_honest():
-    from sari_ui import api
+    from eroai_ui import api
 
     assert "windows_list" in api.HANDLERS
 
@@ -1638,7 +1488,7 @@ def test_updater_apply_rolls_back_on_failure(tmp_path, monkeypatch):
 
 
 def test_clear_chat_api_and_server_clears_and_publishes():
-    from sari_ui import api
+    from eroai_ui import api
 
     assert "clear_chat" in api.HANDLERS
 
@@ -1835,7 +1685,7 @@ def test_onboard_js_update_button_has_single_confirmation_path():
     """Build -47 ONCESI: tarayici confirm() + sunucu safety.confirm() CIFT onay istiyordu, bu da
     'Guncelle' dugmesinin hicbir sey yapmiyormus gibi takili kalmasina (sessizce reddedilmesine)
     yol aciyordu. Artik SADECE sunucunun gercek onay penceresi var."""
-    src = open("sari_ui/web/onboard.js", encoding="utf-8").read()
+    src = open("eroai_ui/web/onboard.js", encoding="utf-8").read()
     i = src.find("async function doUpdate()")
     assert i != -1
     body = src[i:i + 400]
@@ -1854,7 +1704,7 @@ def test_ai_status_classifies_gemini_errors_honestly():
 
 
 def test_provider_status_includes_hardware_based_model_recommendation():
-    from sari_ui import api
+    from eroai_ui import api
 
     class UI:
         pass
@@ -1864,7 +1714,7 @@ def test_provider_status_includes_hardware_based_model_recommendation():
 
 
 def test_ollama_install_bg_registered_and_honest_when_already_installed(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ollama_tools
 
     assert "ollama_install_bg" in api.HANDLERS
@@ -1883,7 +1733,7 @@ def test_ollama_install_bg_registered_and_honest_when_already_installed(monkeypa
 
 
 def test_ollama_model_bg_requires_ollama_installed_first(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ollama_tools
 
     monkeypatch.setattr(ollama_tools, "installed", lambda: False)
@@ -1900,7 +1750,7 @@ def test_ollama_model_bg_requires_ollama_installed_first(monkeypatch):
 
 
 def test_ollama_install_bg_runs_in_background_and_logs_result(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ollama_tools
     import time
 
@@ -2016,7 +1866,7 @@ def test_software_center_run_dispatches_kinds(ctx, monkeypatch):
 
 
 def test_software_api_handlers_registered_and_work(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import software_center as sc
 
     for n in ("software_categories", "software_category_apps", "software_search", "software_upgrades",
@@ -2035,7 +1885,7 @@ def test_software_api_handlers_registered_and_work(monkeypatch):
 
 
 def test_software_install_bg_requires_id_and_controller(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
 
     class UI:
         def write_log(self, t): pass
@@ -2167,7 +2017,7 @@ def test_screen_follow_run_dispatches_kinds():
 
 def test_screen_follow_toolset_and_api_registered():
     from desktop_control import toolset
-    from sari_ui import api
+    from eroai_ui import api
 
     assert "screen_follow" in toolset.AGENT_TOOL_NAMES
     assert "screen_follow" in toolset.LIVE_TOOL_NAMES
@@ -2186,406 +2036,6 @@ def test_scheduler_tick_polls_screen_follow():
     src = inspect.getsource(scheduler.Scheduler.tick)
     assert "screen_follow.poll" in src
 
-
-def test_chatgpt_pkce_and_host_id(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    v, c = cg._pkce()
-    assert v and c and v != c
-    h1 = cg._host_id()
-    h2 = cg._host_id()
-    assert h1 == h2 and h1.startswith("urn:uuid:")
-
-
-def test_chatgpt_host_id_migrates_old_invalid_format(monkeypatch):
-    """Eski (bicim-disi) 'sari_...' host_id degerleri, OpenAI'nin gercek yetkilendirme
-    ucunun 'invalid_authorize_request' (param=ext_agent_host_id) ile reddettigi
-    deger olduklari icin otomatik olarak gecerli 'urn:uuid:' bicimine gecirilmelidir."""
-    from desktop_control import chatgpt_oauth as cg
-    from desktop_control import secrets_store
-
-    secrets_store.put("chatgpt_host_id", "sari_deadbeefdeadbeef")
-    hid = cg._host_id()
-    assert hid.startswith("urn:uuid:")
-    assert hid == cg._host_id()
-
-
-def test_chatgpt_status_reports_none_when_nothing_stored():
-    from desktop_control import chatgpt_oauth as cg
-
-    s = cg.status()
-    assert s == {"connected": False, "has_api_key": False, "connected_since": 0.0, "mode": "none"}
-
-
-def test_chatgpt_set_and_clear_api_key():
-    from desktop_control import chatgpt_oauth as cg
-
-    assert cg.set_api_key("").lower().startswith("hata")
-    msg = cg.set_api_key("sk-test-123")
-    assert "kaydedildi" in msg.lower()
-    s = cg.status()
-    assert s["has_api_key"] is True and s["mode"] == "api_key"
-    assert "silindi" in cg.clear_api_key().lower()
-    assert cg.status()["has_api_key"] is False
-
-
-def test_chatgpt_connect_state_mismatch_is_rejected(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            self.result = {"state": "wrong-state", "code": "abc"}
-        def server_close(self):
-            pass
-
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
-    msg = cg.connect(timeout=2.0)
-    assert "Guvenlik hatasi" in msg
-    assert cg.status()["connected"] is False
-
-
-def test_chatgpt_connect_timeout_offers_manual_url(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            pass
-        def server_close(self):
-            pass
-
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: False)
-    msg = cg.connect(timeout=0.1)
-    assert "zaman asimina" in msg.lower()
-    assert "http" in msg  # manuel adres verildi
-
-
-def test_chatgpt_authorize_url_params_match_openai_spec(monkeypatch):
-    """Gercek OpenAI kullanicisi 'Invalid authorize request' (param=ext_agent_host_id)
-    hatasi aldi; neden, eski host_id'nin OpenAI'nin bekledigi 'urn:uuid:' bicimine
-    uymamasiydi. Bu test, uretilen yetkilendirme (authorize) URL'sinin OpenAI'nin
-    resmi parametre setiyle (developers.openai.com/siwc) eslestigini kilitler."""
-    from urllib.parse import urlparse, parse_qs
-    from desktop_control import chatgpt_oauth as cg
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            pass
-        def server_close(self):
-            pass
-
-    captured = {}
-
-    def fake_open(url):
-        captured["url"] = url
-        return True
-
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", fake_open)
-    cg.connect(timeout=0.1)
-
-    assert "url" in captured
-    q = parse_qs(urlparse(captured["url"]).query)
-    assert q["ext_agent_host_id"][0].startswith("urn:uuid:")
-    assert q["resource"][0] == cg.API_BASE
-    assert q["response_type"][0] == "code"
-    assert q["code_challenge_method"][0] == "S256"
-    # ilk kayitta (varsayilan client_id) agent_name_hint gonderilmeli
-    assert q["client_id"][0] == cg.DEFAULT_CLIENT_ID
-    assert q.get("agent_name_hint", [""])[0] == "SARI"
-
-
-def test_chatgpt_authorize_url_omits_agent_name_hint_on_reauth(monkeypatch):
-    """OpenAI'nin resmi dokumantasyonu: agent_name_hint yalnizca ILK kayitta gonderilir;
-    bir client_id zaten verilmisse (yeniden yetkilendirme) gonderilmemelidir."""
-    from urllib.parse import urlparse, parse_qs
-    from desktop_control import chatgpt_oauth as cg
-    from desktop_control import secrets_store
-
-    secrets_store.put("chatgpt_client_id", "issued-client-xyz")
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            pass
-        def server_close(self):
-            pass
-
-    captured = {}
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: captured.update(url=url) or True)
-    cg.connect(timeout=0.1)
-
-    q = parse_qs(urlparse(captured["url"]).query)
-    assert q["client_id"][0] == "issued-client-xyz"
-    assert "agent_name_hint" not in q
-
-
-def test_chatgpt_token_exchange_includes_resource_param(monkeypatch):
-    """Token ucuna (authorization_code grant) 'resource' parametresi de gonderilmeli
-    (OpenAI resmi dokumantasyonu); eksikse token degisimi basarisiz olabilir."""
-    from desktop_control import chatgpt_oauth as cg
-
-    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            self.result = {"state": "fixed-state", "code": "abc", "client_id": "oaiapp_issued123"}
-        def server_close(self):
-            pass
-
-    captured = {}
-
-    class FakeResp:
-        status_code = 200
-        text = "{}"
-        def json(self):
-            return {"access_token": "tok123", "expires_in": 3600}
-
-    def fake_post(url, data=None, timeout=None):
-        if url == cg.TOKEN_URL:
-            captured["data"] = data
-        return FakeResp()
-
-    import requests as real_requests
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
-    monkeypatch.setattr(real_requests, "post", fake_post)
-
-    msg = cg.connect(timeout=2.0)
-    assert captured.get("data", {}).get("resource") == cg.API_BASE
-    assert captured.get("data", {}).get("client_id") == "oaiapp_issued123"
-    assert "baglandi" in msg.lower()
-
-
-def test_chatgpt_ensure_access_token_none_when_disconnected():
-    from desktop_control import chatgpt_oauth as cg
-
-    token, err, is_plan = cg._ensure_access_token()
-    assert token == "" and err and is_plan is False
-
-
-def test_chatgpt_ensure_access_token_uses_api_key_fallback():
-    from desktop_control import chatgpt_oauth as cg
-
-    cg.set_api_key("sk-fallback")
-    token, err, is_plan = cg._ensure_access_token()
-    assert token == "sk-fallback" and err == "" and is_plan is False
-
-
-def test_chatgpt_ensure_access_token_refreshes_when_expired(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg, secrets_store
-    import time as _time
-
-    secrets_store.put("chatgpt_access_token", "old-access")
-    secrets_store.put("chatgpt_refresh_token", "old-refresh")
-    secrets_store.put("chatgpt_expiry", str(_time.time() - 10))
-
-    class Resp:
-        status_code = 200
-        def json(self):
-            return {"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 3600}
-
-    monkeypatch.setattr(cg.requests if hasattr(cg, "requests") else cg, "post", lambda *a, **k: Resp(), raising=False)
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
-    token, err, is_plan = cg._ensure_access_token()
-    assert token == "new-access" and err == "" and is_plan is True
-    assert secrets_store.get("chatgpt_access_token") == "new-access"
-
-
-def test_chatgpt_ensure_access_token_invalid_grant_clears_tokens(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg, secrets_store
-    import time as _time
-
-    secrets_store.put("chatgpt_access_token", "old-access")
-    secrets_store.put("chatgpt_refresh_token", "old-refresh")
-    secrets_store.put("chatgpt_expiry", str(_time.time() - 10))
-
-    class Resp:
-        status_code = 400
-        text = '{"error":"invalid_grant"}'
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
-    token, err, is_plan = cg._ensure_access_token()
-    assert token == "" and "baglantisi kesilmis" in err.lower()
-    assert not secrets_store.get("chatgpt_access_token")
-
-
-def test_chatgpt_text_chat_api_key_path(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    cg.set_api_key("sk-test")
-
-    class Resp:
-        status_code = 200
-        def json(self):
-            return {"output": [{"content": [{"type": "output_text", "text": "Merhaba!"}]}]}
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
-    reply = cg.text_chat("selam")
-    assert reply == "Merhaba!"
-
-
-def test_chatgpt_text_chat_plan_stream_path(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg, secrets_store
-    import time as _time
-
-    secrets_store.put("chatgpt_access_token", "tok")
-    secrets_store.put("chatgpt_expiry", str(_time.time() + 3600))
-
-    lines = [
-        'data: {"type": "response.output_text.delta", "delta": "Me"}',
-        'data: {"type": "response.output_text.delta", "delta": "rhaba"}',
-        'data: {"type": "response.completed"}',
-    ]
-
-    class Resp:
-        status_code = 200
-        def iter_lines(self, decode_unicode=True):
-            return iter(lines)
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
-    reply = cg.text_chat("selam")
-    assert reply == "Merhaba"
-
-
-def test_chatgpt_text_chat_humanizes_known_errors(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    cg.set_api_key("sk-test")
-
-    class Resp:
-        status_code = 429
-        text = "subscription_sharing_usage_limit_exceeded"
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: Resp())
-    reply = cg.text_chat("selam")
-    assert "haftalik" in reply.lower() or "kota" in reply.lower()
-
-
-def test_chatgpt_text_chat_never_fabricates_when_disconnected():
-    from desktop_control import chatgpt_oauth as cg
-
-    reply = cg.text_chat("selam")
-    assert "ChatGPT'den cevap alinamadi" in reply
-    assert "bagli degil" in reply.lower() or "baglanti" in reply.lower()
-
-
-def test_chatgpt_run_dispatches_kinds(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    assert "chatgpt baglantisi yok" in cg.run(None, "durum", {}).lower()
-    assert cg.run(None, "anahtar_kaydet", {"key": "sk-x"}).lower().find("kaydedildi") >= 0
-    assert "api anahtari kayitli" in cg.run(None, "durum", {}).lower()
-    assert "silindi" in cg.run(None, "anahtar_sil", {}).lower()
-    assert cg.run(None, "gecersiz", {}).startswith("Gecersiz tur")
-
-
-def test_ai_status_switch_chatgpt_honest_when_not_connected():
-    from desktop_control import ai_status
-
-    ok, msg = ai_status.switch("chatgpt")
-    assert ok is False and "bagli degil" in msg.lower()
-
-
-def test_ai_status_switch_chatgpt_succeeds_with_api_key():
-    from desktop_control import ai_status, chatgpt_oauth, settings
-
-    chatgpt_oauth.set_api_key("sk-test")
-    ok, msg = ai_status.switch("chatgpt")
-    assert ok is True and settings.get("ai_provider_mode") == "chatgpt"
-    assert "ucretli" in msg.lower() or "api" in msg.lower()
-
-
-def test_chatgpt_toolset_registered_agent_not_live():
-    from desktop_control import toolset
-
-    assert "chatgpt" in toolset.AGENT_TOOL_NAMES
-    assert "chatgpt" not in toolset.LIVE_TOOL_NAMES
-
-
-def test_chatgpt_toolset_dispatch(ctx, monkeypatch):
-    from desktop_control import toolset, chatgpt_oauth
-
-    monkeypatch.setattr(chatgpt_oauth, "run", lambda ctx, kind, a: f"ok:{kind}")
-    r = toolset.dispatch(ctx, "chatgpt", {"kind": "durum"})
-    assert "ok:durum" in r.text
-
-
-def test_chatgpt_api_handlers_registered_and_status_shape(monkeypatch):
-    from sari_ui import api
-
-    for name in ("chatgpt_status", "chatgpt_connect_bg", "chatgpt_disconnect", "chatgpt_test_bg",
-                 "chatgpt_set_api_key", "chatgpt_clear_api_key", "set_main_brain", "app_restart"):
-        assert name in api.HANDLERS
-
-    class UI:
-        def write_log(self, *a, **k):
-            pass
-
-    r = api.chatgpt_status(UI(), {})
-    assert r["ok"] is True and "connected" in r and "is_main_brain" in r
-
-    r2 = api.chatgpt_set_api_key(UI(), {"key": "sk-abc"})
-    assert r2["ok"] is True
-
-    r3 = api.chatgpt_clear_api_key(UI(), {})
-    assert r3["ok"] is True
-
-
-def test_set_main_brain_api_honest_refusal_then_restart_is_separate_call(monkeypatch):
-    from sari_ui import api
-
-    class UI:
-        def write_log(self, *a, **k):
-            pass
-
-    r = api.set_main_brain(UI(), {"mode": "chatgpt"})
-    assert r["ok"] is False  # not connected yet
-
-    restarted = []
-    from desktop_control import updater
-    monkeypatch.setattr(updater, "restart", lambda: restarted.append(True))
-    r2 = api.app_restart(UI(), {})
-    assert r2["ok"] is True
-    import time as _t
-    _t.sleep(0.05)
-    assert restarted == [True]
-
-
-def test_main_py_routes_chatgpt_provider_without_silent_fallback():
-    src = open("main.py", encoding="utf-8").read()
-    i = src.find("def _on_text_command")
-    assert i != -1
-    body = src[i:i + 3000]
-    assert 'provider == "chatgpt"' in body
-    assert "chatgpt_oauth.text_chat" in body
-
-
-# ════════════════════════════════════════════════════════════════════════════
-# Build -53: Instagram Arka Plan Izleme (BrowserManager / InstagramConnector /
-# BackgroundTaskManager / NotificationManager / instagram_worker.py)
-# ════════════════════════════════════════════════════════════════════════════
 
 def test_store_ig_tasks_crud():
     from desktop_control import store
@@ -2620,9 +2070,9 @@ def test_store_ig_outbox_flow():
 
 
 def test_ig_browser_manager_initialize_honest_when_browser_missing(monkeypatch):
-    from desktop_control import ig_browser, sari_browser
+    from desktop_control import ig_browser, eroai_browser
 
-    monkeypatch.setattr(sari_browser, "find_browser", lambda *a, **k: None)
+    monkeypatch.setattr(eroai_browser, "find_browser", lambda *a, **k: None)
     bm = ig_browser.BrowserManager("instagram")
     ok, msg = bm.initialize()
     assert ok is False and msg
@@ -2936,7 +2386,7 @@ def test_ig_toolset_dispatch(ctx, monkeypatch):
 
 
 def test_ig_api_handlers_registered_and_work(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
     from desktop_control import ig_tasks
 
     for name in ("ig_list", "ig_create", "ig_start_bg", "ig_pause", "ig_resume", "ig_stop", "ig_delete", "ig_worker_stop"):
@@ -3046,7 +2496,7 @@ def test_manager_restores_ig_tasks_on_startup():
 
 
 def test_server_quit_signals_ig_worker_stop():
-    src = open("sari_ui/server.py", encoding="utf-8").read()
+    src = open("eroai_ui/server.py", encoding="utf-8").read()
     i = src.find("def quit(self):")
     assert i != -1
     body = src[i:i + 500]
@@ -3082,39 +2532,17 @@ def test_ai_router_classify_intent_chat_default():
     assert r["note"] is None
 
 
-def test_ai_router_decide_fallback_chain_order_and_availability(monkeypatch):
-    from desktop_control import ai_router
-
-    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
-    monkeypatch.setattr(ai_router, "_ollama_available", lambda: False)
-    chain = ai_router.decide_fallback_chain()
-    assert chain[0] == ("chatgpt", True)
-    assert chain[1] == ("ollama", False)
-
-
 def test_ai_router_route_text_prefers_live_when_connected(monkeypatch):
     from desktop_control import ai_router
 
-    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
     monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
     d = ai_router.route_text("selam", live_connected=True)
     assert d["provider"] == "gemini_live"
 
 
-def test_ai_router_route_text_falls_back_to_chatgpt(monkeypatch):
+def test_ai_router_route_text_falls_back_to_ollama(monkeypatch):
     from desktop_control import ai_router
 
-    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: True)
-    monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
-    d = ai_router.route_text("selam", live_connected=False)
-    assert d["provider"] == "chatgpt"
-    assert "ChatGPT" in d["reason"]
-
-
-def test_ai_router_route_text_falls_back_to_ollama_when_no_chatgpt(monkeypatch):
-    from desktop_control import ai_router
-
-    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: False)
     monkeypatch.setattr(ai_router, "_ollama_available", lambda: True)
     d = ai_router.route_text("selam", live_connected=False)
     assert d["provider"] == "ollama"
@@ -3123,7 +2551,6 @@ def test_ai_router_route_text_falls_back_to_ollama_when_no_chatgpt(monkeypatch):
 def test_ai_router_route_text_none_when_nothing_available(monkeypatch):
     from desktop_control import ai_router
 
-    monkeypatch.setattr(ai_router, "_chatgpt_available", lambda: False)
     monkeypatch.setattr(ai_router, "_ollama_available", lambda: False)
     d = ai_router.route_text("selam", live_connected=False)
     assert d["provider"] is None
@@ -3139,7 +2566,7 @@ def test_toolcontext_step_default_is_safe_noop():
 
 
 def test_sari_ui_write_log_parses_adim_progress_card():
-    import sari_ui.server as srv
+    import eroai_ui.server as srv
     from types import SimpleNamespace
 
     ui = srv.SariUI.__new__(srv.SariUI)
@@ -3154,7 +2581,7 @@ def test_sari_ui_write_log_parses_adim_progress_card():
 
 
 def test_sari_ui_write_log_adim_unknown_state_defaults_to_calisiyor():
-    import sari_ui.server as srv
+    import eroai_ui.server as srv
     from types import SimpleNamespace
 
     ui = srv.SariUI.__new__(srv.SariUI)
@@ -3165,7 +2592,7 @@ def test_sari_ui_write_log_adim_unknown_state_defaults_to_calisiyor():
 
 
 def test_sari_ui_write_log_adim_tamam_and_hata_states():
-    import sari_ui.server as srv
+    import eroai_ui.server as srv
     from types import SimpleNamespace
 
     ui = srv.SariUI.__new__(srv.SariUI)
@@ -3210,7 +2637,7 @@ def test_software_center_step_tolerates_plain_namespace_without_step():
     from types import SimpleNamespace
     from desktop_control import software_center as sc
 
-    # sari_ui/api.py'nin bazi eski cagrilari step'siz bir SimpleNamespace kullanabilir;
+    # eroai_ui/api.py'nin bazi eski cagrilari step'siz bir SimpleNamespace kullanabilir;
     # _step bunu GUVENLE yoksaymali (patlamamali).
     sc._step(SimpleNamespace(task_id=None), "deneme")
 
@@ -3223,59 +2650,6 @@ def test_main_py_otomatik_fallback_uses_ai_router():
     assert "ai_router" in body
     assert "route_text" in body
 
-
-def test_chatgpt_connect_ignores_stray_request_before_real_callback(monkeypatch):
-    """GERCEK hata (kullanici bildirimi): tarayici/uzanti bazen /favicon.ico gibi ikincil bir
-    istek atiyor, eski kod bunu 'sonuc' saniyor ve 'kod alinamadi' diyerek BASARILI bir girisi
-    bile basarisiz gosteriyordu. Bu test GERCEK bir HTTPServer'a once alakasiz bir istek, sonra
-    gercek callback'i gonderip connect()'in yine de basariyla tamamlandigini kilitler."""
-    import threading
-    import time as _time
-    import requests as real_requests
-    from desktop_control import chatgpt_oauth as cg
-
-    class FakeResp:
-        status_code = 200
-        text = "{}"
-        def json(self):
-            return {"access_token": "tok123", "expires_in": 3600}
-
-    captured_state = {}
-
-    def fake_open(url):
-        from urllib.parse import urlparse, parse_qs
-        q = parse_qs(urlparse(url).query)
-        captured_state["state"] = q["state"][0]
-        port = urlparse(q["redirect_uri"][0]).netloc.split(":")[1]
-
-        def hit():
-            try:
-                # 1) alakasiz/erken bir istek (eski kodu kandiran senaryo)
-                real_requests.get(f"http://127.0.0.1:{port}/favicon.ico", timeout=5)
-            except Exception:
-                pass
-            _time.sleep(0.2)
-            try:
-                # 2) GERCEK callback
-                real_requests.get(f"http://127.0.0.1:{port}/callback",
-                                   params={"state": captured_state["state"], "code": "abc123", "client_id": "oaiapp_issued123"}, timeout=5)
-            except Exception:
-                pass
-
-        threading.Thread(target=hit, daemon=True).start()
-        return True
-
-    monkeypatch.setattr(cg.webbrowser, "open", fake_open)
-    monkeypatch.setattr(real_requests, "post", lambda *a, **k: FakeResp())
-    msg = cg.connect(timeout=5.0)
-    assert "baglandi" in msg.lower(), msg
-    assert cg.status()["connected"] is True
-
-
-# ─────────────────────────────────────────────────────────────────────────
-# Build -57: GITHUB CONNECTOR (kullanicinin KENDI depolari, resmi `gh` CLI
-# device-code OAuth akisi uzerinden; gh_extensions.py'den FARKLI amac)
-# ─────────────────────────────────────────────────────────────────────────
 
 def test_github_connector_status_not_ready_when_gh_missing(monkeypatch):
     from desktop_control import github_connector as gc
@@ -3569,195 +2943,6 @@ def test_toolset_github_connector_registered_and_dispatches(ctx, monkeypatch):
     assert res.text == "cagrildi:durum"
 
 
-def test_chatgpt_connect_uses_issued_client_id_for_token_exchange_on_first_registration(monkeypatch):
-    """GERCEK hata (kullanici bildirimi): tarayicida 'baglanti tamamlandi' goruluyordu ama Ayarlar
-    sayfasinda hala 'bagli degil' kaliyordu. Sebep: ilk kayitta (dynamic_agent_client) OpenAI
-    callback'e YENI/kalici bir client_id donuyor (orn. 'oaiapp_...') ve token degisiminde BUNUN
-    kullanilmasi gerekiyor — eski kod callback'teki bu client_id'yi hic okumuyor, token istegini
-    hala 'dynamic_agent_client' ile atiyordu (bu da token ucunda GECERSIZ, exchange SESSIZCE
-    basarisiz oluyordu)."""
-    from desktop_control import chatgpt_oauth as cg
-
-    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            self.result = {"state": "fixed-state", "code": "abc", "client_id": "oaiapp_issued999"}
-        def server_close(self):
-            pass
-
-    captured = {}
-
-    class FakeResp:
-        status_code = 200
-        text = "{}"
-        def json(self):
-            return {"access_token": "tok123", "expires_in": 3600}
-
-    def fake_post(url, data=None, timeout=None):
-        if url == cg.TOKEN_URL:
-            captured["data"] = data
-        return FakeResp()
-
-    import requests as real_requests
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
-    monkeypatch.setattr(real_requests, "post", fake_post)
-
-    msg = cg.connect(timeout=2.0)
-    assert "baglandi" in msg.lower(), msg
-    assert captured["data"]["client_id"] == "oaiapp_issued999"
-    assert captured["data"]["client_id"] != cg.DEFAULT_CLIENT_ID
-    # dogru client_id GERCEKTEN kalici olarak saklanmali (sonraki baglantilarda kullanilsin)
-    from desktop_control import secrets_store
-    assert secrets_store.get("chatgpt_client_id") == "oaiapp_issued999"
-
-
-def test_chatgpt_connect_honest_error_when_first_registration_returns_no_client_id(monkeypatch):
-    """Ilk kayitta (dynamic_agent_client) callback'te client_id YOKSA sahte basari verilmez,
-    kayit yarim kalmis sayilir ve GERCEK sebep soylenir (OpenAI'nin kendi dokumantasyonundaki
-    'treat registration as incomplete' kuraliyla uyumlu)."""
-    from desktop_control import chatgpt_oauth as cg
-
-    monkeypatch.setattr(cg._secrets, "token_urlsafe", lambda n: "fixed-state")
-
-    class FakeSrv:
-        def __init__(self, *a, **k):
-            self.result = None
-            self.server_address = ("127.0.0.1", 12345)
-        def handle_request(self):
-            self.result = {"state": "fixed-state", "code": "abc"}  # client_id YOK
-        def server_close(self):
-            pass
-
-    import requests as real_requests
-    posted = {"called": False}
-
-    def fake_post(*a, **k):
-        posted["called"] = True
-        raise AssertionError("token exchange cagirilmamali")
-
-    monkeypatch.setattr(cg.http.server, "HTTPServer", FakeSrv)
-    monkeypatch.setattr(cg.webbrowser, "open", lambda url: True)
-    monkeypatch.setattr(real_requests, "post", fake_post)
-
-    msg = cg.connect(timeout=2.0)
-    assert "tamamlanamadi" in msg.lower()
-    assert not posted["called"]
-
-
-# ---------------------------------------------------------------------------
-# Build -59: GORSEL URETIM — saglayici yonlendirmeli (ChatGPT/DALL-E + Gemini + yedek)
-# ---------------------------------------------------------------------------
-
-def test_chatgpt_make_image_plan_oauth_extracts_base64(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-    import base64 as b64, json as _json
-
-    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("tok", "", True))
-
-    class FakeResp:
-        status_code = 200
-        text = "{}"
-        def json(self):
-            return {"output": [{"type": "image_generation_call", "status": "completed",
-                                  "result": b64.b64encode(b"FAKEPNGDATA").decode()}]}
-
-    import requests
-    monkeypatch.setattr(requests, "post", lambda *a, **k: FakeResp())
-    data, err = cg.make_image("bir araba çiz")
-    assert err == ""
-    assert data == b"FAKEPNGDATA"
-
-
-def test_chatgpt_make_image_api_key_mode_uses_images_endpoint(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-    import base64 as b64
-
-    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("sk-test", "", False))
-    captured = {}
-
-    class FakeResp:
-        status_code = 200
-        text = "{}"
-        def json(self):
-            return {"data": [{"b64_json": b64.b64encode(b"API_KEY_IMG").decode()}]}
-
-    import requests
-
-    def fake_post(url, headers=None, json=None, timeout=None):
-        captured["url"] = url
-        captured["json"] = json
-        return FakeResp()
-
-    monkeypatch.setattr(requests, "post", fake_post)
-    data, err = cg.make_image("bir kedi çiz")
-    assert err == ""
-    assert data == b"API_KEY_IMG"
-    assert captured["url"].endswith("/images/generations")
-
-
-def test_chatgpt_make_image_honest_error_on_failure(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("tok", "", True))
-
-    class FakeResp:
-        status_code = 400
-        text = '{"error": {"message": "image_generation tool not supported for this account", "type": "invalid_request_error"}}'
-
-    import requests
-    monkeypatch.setattr(requests, "post", lambda *a, **k: FakeResp())
-    data, err = cg.make_image("bir ev çiz")
-    assert data is None
-    assert "not supported" in err.lower()
-
-
-def test_chatgpt_make_image_no_connection_returns_error(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    monkeypatch.setattr(cg, "_ensure_access_token", lambda: ("", "ChatGPT baglantisi yok.", False))
-    data, err = cg.make_image("bir şey çiz")
-    assert data is None
-    assert "baglanti" in err.lower() or "bağlantı" in err.lower()
-
-
-def test_media_out_make_image_prefers_chatgpt_when_main_brain_is_chatgpt(tmp_path, monkeypatch):
-    from desktop_control import media_out as m, settings
-
-    settings.set_value("ai_provider_mode", "chatgpt")
-    monkeypatch.setattr(m, "out_dir", lambda s: tmp_path)
-
-    import desktop_control.chatgpt_oauth as cg
-    monkeypatch.setattr(cg, "make_image", lambda prompt: (b"\x89PNG" + b"0" * 400, ""))
-
-    shown = []
-    ctx = type("C", (), {"ui": type("U", (), {"write_log": lambda s, t: None,
-                                                 "show_file": lambda s, p, c="": shown.append((p, c))})()})()
-    res = m.make_image(ctx, "bir uçak çiz", "ucak")
-    assert "ChatGPT" in res.text
-    assert shown and "ChatGPT" in shown[0][1]
-
-
-def test_media_out_make_image_falls_back_to_gemini_when_chatgpt_fails(tmp_path, monkeypatch):
-    from desktop_control import media_out as m, design_tools as d, settings
-
-    settings.set_value("ai_provider_mode", "chatgpt")
-    monkeypatch.setattr(m, "out_dir", lambda s: tmp_path)
-
-    import desktop_control.chatgpt_oauth as cg
-    monkeypatch.setattr(cg, "make_image", lambda prompt: (None, "ChatGPT API hatasi (kod 429): insufficient_quota"))
-    monkeypatch.setattr(d, "_gemini_image", lambda p, b=None: (b"\x89PNG" + b"1" * 400, "x"))
-
-    ctx = type("C", (), {"ui": type("U", (), {"write_log": lambda s, t: None,
-                                                 "show_file": lambda s, p, c="": None})()})()
-    res = m.make_image(ctx, "bir gemi çiz", "gemi")
-    assert "Gemini" in res.text
-
-
 def test_media_out_make_image_uses_gemini_first_when_main_brain_not_chatgpt(tmp_path, monkeypatch):
     from desktop_control import media_out as m, design_tools as d, settings
 
@@ -3952,7 +3137,7 @@ def test_store_list_conversations_includes_last_message_and_count():
 
 
 def test_sariui_creates_conversation_automatically_on_first_launch():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     try:
@@ -3966,7 +3151,7 @@ def test_sariui_creates_conversation_automatically_on_first_launch():
 
 
 def test_sariui_write_log_persists_to_active_conversation_and_survives_restart():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
     from desktop_control import store
 
     u = SariUI(launch=False, dev=False)
@@ -3991,7 +3176,7 @@ def test_sariui_write_log_persists_to_active_conversation_and_survives_restart()
 
 
 def test_sariui_image_and_file_cards_not_persisted_but_shown_live(tmp_path):
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
     from desktop_control import store
 
     u = SariUI(launch=False, dev=False)
@@ -4008,7 +3193,7 @@ def test_sariui_image_and_file_cards_not_persisted_but_shown_live(tmp_path):
 
 
 def test_sariui_new_conversation_clears_live_chat_and_switches_active():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     try:
@@ -4027,7 +3212,7 @@ def test_sariui_new_conversation_clears_live_chat_and_switches_active():
 
 
 def test_sariui_switch_conversation_loads_its_messages():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     try:
@@ -4046,7 +3231,7 @@ def test_sariui_switch_conversation_loads_its_messages():
 
 
 def test_sariui_delete_active_conversation_falls_back_to_another():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     try:
@@ -4060,7 +3245,7 @@ def test_sariui_delete_active_conversation_falls_back_to_another():
 
 
 def test_sariui_delete_last_conversation_creates_fresh_one():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI(launch=False, dev=False)
     try:
@@ -4075,14 +3260,14 @@ def test_sariui_delete_last_conversation_creates_fresh_one():
 
 
 def test_sohbet_api_handlers_registered():
-    from sari_ui import api
+    from eroai_ui import api
 
     for n in ("sohbet_listele", "sohbet_yeni", "sohbet_sec", "sohbet_sil", "sohbet_yeniden_adlandir"):
         assert n in api.HANDLERS
 
 
 def test_sohbet_yeni_api_creates_and_switches(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
 
     class FakeUI:
         def __init__(self): self._chat = []
@@ -4093,7 +3278,7 @@ def test_sohbet_yeni_api_creates_and_switches(monkeypatch):
 
 
 def test_sohbet_sec_api_returns_chat_on_success_and_error_on_missing(monkeypatch):
-    from sari_ui import api
+    from eroai_ui import api
 
     class FakeUI:
         _chat = [{"who": "u", "text": "x", "ts": "10:00"}]
@@ -4107,7 +3292,7 @@ def test_sohbet_sec_api_returns_chat_on_success_and_error_on_missing(monkeypatch
 
 
 def test_sohbet_sil_api_requires_valid_id():
-    from sari_ui import api
+    from eroai_ui import api
 
     class FakeUI:
         _chat = []
@@ -4120,7 +3305,7 @@ def test_sohbet_sil_api_requires_valid_id():
 
 
 def test_sohbet_yeniden_adlandir_api_rejects_blank_title():
-    from sari_ui import api
+    from eroai_ui import api
 
     class FakeUI:
         def rename_conversation(self, cid, title): return True
@@ -4139,7 +3324,7 @@ def test_sohbet_yeniden_adlandir_api_rejects_blank_title():
 def test_write_log_recognizes_label_with_parenthetical_note_as_real_bubble():
     """DUZELTME: 'SARI (ChatGPT modu — ...): cevap' eskiden 'sari:' ile TAM eslesmiyordu
     (parantez araya giriyordu) ve sistem notu ('sys') balonu olarak gosteriliyordu."""
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4159,7 +3344,7 @@ def test_write_log_recognizes_label_with_parenthetical_note_as_real_bubble():
 
 def test_write_log_still_parses_plain_labels_unchanged():
     """Eski, parantezsiz bicimler (regresyon korumasi) hala ayni sekilde calismali."""
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4178,7 +3363,7 @@ def test_write_log_still_parses_plain_labels_unchanged():
 def test_write_log_unrelated_colon_text_stays_sys():
     """'Konu: Faturalar' gibi, etiket haritasinda OLMAYAN bir basliktan sonra ':' gelirse
     hala 'sys' balonu olarak kalmali (yanlislikla 's'/'u' sayilmamali)."""
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4191,106 +3376,6 @@ def test_write_log_unrelated_colon_text_stays_sys():
     assert u._chat[-1]["who"] == "sys"
 
 
-def test_pick_model_prefers_codex_tagged_model_from_live_catalog(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    cg._MODEL_CACHE.clear()
-
-    class Resp:
-        status_code = 200
-        def json(self):
-            return {"data": [
-                {"id": "gpt-6.2-sol", "visibility": "list"},
-                {"id": "gpt-5.3-codex-spark", "visibility": "list"},
-                {"id": "gizli-model", "visibility": "hidden"},
-            ]}
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
-    chosen, err = cg._pick_model("tok-abc")
-    assert err == ""
-    assert chosen == "gpt-5.3-codex-spark"
-    assert "gizli-model" not in chosen
-
-
-def test_pick_model_caches_result_and_does_not_refetch(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    cg._MODEL_CACHE.clear()
-    calls = {"n": 0}
-
-    class Resp:
-        status_code = 200
-        def json(self):
-            calls["n"] += 1
-            return {"data": [{"id": "gpt-5-codex", "visibility": "list"}]}
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
-    chosen1, _ = cg._pick_model("tok-xyz")
-    chosen2, _ = cg._pick_model("tok-xyz")
-    assert chosen1 == chosen2 == "gpt-5-codex"
-    assert calls["n"] == 1   # ikinci cagri onbellekten geldi
-
-
-def test_pick_model_falls_back_to_default_when_listing_fails(monkeypatch):
-    from desktop_control import chatgpt_oauth as cg
-
-    cg._MODEL_CACHE.clear()
-
-    class Resp:
-        status_code = 500
-        text = "sunucu hatasi"
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "get", lambda *a, **k: Resp())
-    chosen, err = cg._pick_model("tok-fail")
-    assert chosen == cg.DEFAULT_MODEL
-    assert err != ""
-
-
-def test_text_chat_plan_mode_sends_live_picked_model(monkeypatch):
-    """Kok neden duzeltmesi: artik sabit DEFAULT_MODEL yerine /v1/models'tan GERCEKTEN
-    gelen (hesaba acik) bir model gonderilmeli — eskiden hep sabit 'gpt-6.2-sol' gonderilip
-    kullanicinin GERCEK hesabinda 'model_not_in_accessible_catalog' hatasi aliniyordu."""
-    from desktop_control import chatgpt_oauth as cg, secrets_store
-    import time as _time
-
-    cg._MODEL_CACHE.clear()
-    secrets_store.put("chatgpt_access_token", "tok")
-    secrets_store.put("chatgpt_expiry", str(_time.time() + 3600))
-
-    class GetResp:
-        status_code = 200
-        def json(self):
-            return {"data": [{"id": "gpt-5-codex", "visibility": "list"}]}
-
-    captured = {}
-
-    class PostResp:
-        status_code = 200
-        def iter_lines(self, decode_unicode=True):
-            return iter(['data: {"type": "response.output_text.delta", "delta": "tamam"}',
-                          'data: {"type": "response.completed"}'])
-
-    def fake_post(url, headers=None, json=None, timeout=None, stream=None):
-        captured["model"] = json.get("model") if json else None
-        return PostResp()
-
-    import requests as real_requests
-    monkeypatch.setattr(real_requests, "get", lambda *a, **k: GetResp())
-    monkeypatch.setattr(real_requests, "post", fake_post)
-    reply = cg.text_chat("selam")
-    assert reply == "tamam"
-    assert captured["model"] == "gpt-5-codex"
-    assert captured["model"] != cg.DEFAULT_MODEL
-
-
-# ---------------------------------------------------------------------------
-# Build -65: uzun suren islemler (surucu/calisma-zamani kurulumu, buyuk dosya
-# indirme) artik sessizce BEKLEMIYOR -- canli ADIM + YUZDE ilerlemesi bildiriyor.
-# ---------------------------------------------------------------------------
-
 def test_context_step_accepts_optional_pct_without_error():
     from desktop_control.context import ToolContext
 
@@ -4300,7 +3385,7 @@ def test_context_step_accepts_optional_pct_without_error():
 
 
 def test_write_log_adim_with_percentage_sets_pct_field():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4317,7 +3402,7 @@ def test_write_log_adim_with_percentage_sets_pct_field():
 
 
 def test_write_log_adim_without_percentage_has_no_pct_field():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4331,7 +3416,7 @@ def test_write_log_adim_without_percentage_has_no_pct_field():
 
 
 def test_write_log_adim_percentage_clamped_to_0_100():
-    from sari_ui.server import SariUI
+    from eroai_ui.server import SariUI
 
     u = SariUI.__new__(SariUI)
     u._chat = []
@@ -4688,7 +3773,7 @@ def test_chatgpt_browser_close_browser_never_touches_users_desktop_app(monkeypat
 
 
 def test_chatgpt_web_set_mode_handler_removed():
-    from sari_ui import api
+    from eroai_ui import api
 
     assert not hasattr(api, "chatgpt_web_set_mode"), "izole/kendi_chrome modlari kaldirildigi icin mod secme APIsi de kaldirilmali"
     assert "chatgpt_web_set_mode" not in api.HANDLERS

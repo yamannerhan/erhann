@@ -57,9 +57,9 @@ def run(ctx, max_pages: int = 3, max_price: float = 0, min_rooms: str = "", kind
                 f"En ucuzdan ilk {min(15, len(merged))}:\n" + _fmt(merged) +
                 "\n\nKullaniciya SESLI olarak en ucuz 2-3 tanesini (hangi siteden) kisaca soyle; tam liste sohbette.")
 
-    from . import sari_browser
+    from . import eroai_browser
 
-    b = sari_browser.get()
+    b = eroai_browser.get()
     if not b or not b.available():
         return ("Tarayici baglantisi yok. Once normal sekilde (browser_navigate/click_element/type_text) o sitenin "
                 "arama SONUC sayfasina git, sonra bu araci kind='tara' ile cagir.")

@@ -1,4 +1,4 @@
-"""Kullanici profili: kimin bilgisayari oldugu (ad, soyad, yas ...). Yerel dosyada tutulur; SARI hitap icin kullanir."""
+"""Kullanici profili: kimin bilgisayari oldugu (ad, soyad, yas ...). Yerel dosyada tutulur; EROAI hitap icin kullanir."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,15 @@ FIELDS = {"ad": "Ad", "soyad": "Soyad", "yas": "Yaş", "hitap": "Hitap", "sehir"
 def _file():
     from app_paths import data_path
 
-    return data_path("config", "sari_profil.json")
+    p = data_path("config", "eroai_profil.json")
+    if not p.exists():
+        eski = data_path("config", "sari_profil.json")
+        if eski.exists():
+            try:
+                p.write_bytes(eski.read_bytes())  # eski kurulumdan kalan profili kaybetme
+            except Exception:
+                pass
+    return p
 
 
 def load() -> dict:

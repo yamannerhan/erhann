@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-SARI — Masaustu kisayolu olusturucu
+EROAI — Masaustu kisayolu olusturucu
 ─────────────────────────────────────
-macOS   → Masaustune cift tiklanabilir JARVIS.app (.icns ikonlu)
-Windows → Masaustune SARI.lnk (.ico ikonlu, konsol penceresi acmadan)
+macOS   → Masaustune cift tiklanabilir EROAI.app (.icns ikonlu)
+Windows → Masaustune EROAI.lnk (.ico ikonlu, konsol penceresi acmadan)
 
 Ayrica acilista otomatik baslatma kisayolunu da bu modul yonetir.
 
@@ -53,7 +53,7 @@ def _venv_dirs() -> list[Path]:
 
 def _resolve_python(windowless: bool = False) -> str:
     """
-    Kisayolun SARI'i calistiracagi Python — once proje venv'i, yoksa mevcut.
+    Kisayolun EROAI'i calistiracagi Python — once proje venv'i, yoksa mevcut.
     windowless=True ise Windows'ta pythonw.exe (konsol penceresi acmaz).
     """
     if IS_WIN:
@@ -80,7 +80,7 @@ def _resolve_python(windowless: bool = False) -> str:
 # Ikon cizimi — iki platform da ayni gorseli kullanir
 # ═══════════════════════════════════════════════════════════════════════════
 def _render_icon_image(size: int = 1024):
-    """SARI ikonunu PIL goruntusu olarak cizer. Pillow yoksa None."""
+    """EROAI ikonunu PIL goruntusu olarak cizer. Pillow yoksa None."""
     try:
         from PIL import Image, ImageDraw, ImageFont
     except Exception:
@@ -118,7 +118,7 @@ def _render_icon_image(size: int = 1024):
         fnt2 = ImageFont.truetype(str(resource_path("Fonts", "Grift-Bold.ttf")), 68)
     except Exception:
         fnt2 = ImageFont.load_default()
-    sub = "SARI"
+    sub = "EROAI"
     bb2 = d.textbbox((0, 0), sub, font=fnt2)
     d.text((size // 2 - (bb2[2] - bb2[0]) // 2 - bb2[0], size - 170), sub, fill=MID, font=fnt2)
 
@@ -132,14 +132,14 @@ def _render_icon_image(size: int = 1024):
 
 
 def generate_ico() -> "Path | None":
-    """SARI logosunu (altin S) kalici bir .ico olarak hazirlar. Yeni dosya adi → Windows eski simgeyi onbellekten kullanmaz."""
+    """EROAI logosunu kalici bir .ico olarak hazirlar. Yeni dosya adi → Windows eski simgeyi onbellekten kullanmaz."""
     try:
         import shutil
 
-        bundled = Path(__file__).resolve().parent / "sari_ui" / "web" / "assets" / "sari.ico"
+        bundled = Path(__file__).resolve().parent / "eroai_ui" / "web" / "assets" / "eroai.ico"
         if bundled.exists():
             ICON_DIR.mkdir(parents=True, exist_ok=True)
-            dst = ICON_DIR / "SARI_2026.ico"
+            dst = ICON_DIR / "EROAI_2026.ico"
             shutil.copyfile(bundled, dst)
             return dst
     except Exception as exc:
@@ -149,7 +149,7 @@ def generate_ico() -> "Path | None":
         return None
     try:
         ICON_DIR.mkdir(parents=True, exist_ok=True)
-        ico_path = ICON_DIR / "SARI.ico"
+        ico_path = ICON_DIR / "EROAI.ico"
         img.save(
             ico_path,
             format="ICO",
@@ -170,7 +170,7 @@ def generate_icns() -> "Path | None":
         from PIL import Image
 
         tmp = Path(tempfile.mkdtemp())
-        iconset = tmp / "JARVIS.iconset"
+        iconset = tmp / "EROAI.iconset"
         iconset.mkdir()
         specs = {
             "icon_16x16.png": 16,    "icon_16x16@2x.png": 32,
@@ -182,7 +182,7 @@ def generate_icns() -> "Path | None":
         for fname, sz in specs.items():
             img.resize((sz, sz), Image.Resampling.LANCZOS).save(iconset / fname)
 
-        icns = tmp / "JARVIS.icns"
+        icns = tmp / "EROAI.icns"
         r = subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(icns)],
                            capture_output=True)
         return icns if r.returncode == 0 else None
@@ -221,7 +221,7 @@ def _write_windows_shortcut(
     arguments: str,
     workdir: str,
     icon: "Path | None",
-    description: str = "SARI sesli asistan",
+    description: str = "EROAI sesli asistan",
 ) -> Path:
     dst.parent.mkdir(parents=True, exist_ok=True)
     # Asil is ic fonksiyonda yapilir ki COM nesneleri, com_context
@@ -246,7 +246,7 @@ def _write_shortcut_inner(dst, target, arguments, workdir, icon, description) ->
 
 
 def _create_desktop_shortcut_win() -> Path:
-    dst = _desktop_dir() / "SARI.lnk"
+    dst = _desktop_dir() / "EROAI.lnk"
     icon = generate_ico()
     target, arguments, workdir = _launch_target()
     return _write_windows_shortcut(
@@ -263,14 +263,14 @@ def create_startup_shortcut() -> Path:
         icon = generate_ico() or icon
     target, arguments, workdir = _launch_target()
     return _write_windows_shortcut(
-        startup_dir() / "SARI.lnk",
+        startup_dir() / "EROAI.lnk",
         target=target, arguments=arguments, workdir=workdir, icon=icon,
-        description="SARI — acilista otomatik baslar",
+        description="EROAI — acilista otomatik baslar",
     )
 
 
 def remove_startup_shortcut() -> bool:
-    path = startup_dir() / "SARI.lnk"
+    path = startup_dir() / "EROAI.lnk"
     try:
         path.unlink()
         return True
@@ -279,7 +279,7 @@ def remove_startup_shortcut() -> bool:
 
 
 def is_startup_enabled() -> bool:
-    return (startup_dir() / "SARI.lnk").exists()
+    return (startup_dir() / "EROAI.lnk").exists()
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -287,13 +287,13 @@ def is_startup_enabled() -> bool:
 # ═══════════════════════════════════════════════════════════════════════════
 def _create_desktop_shortcut_mac() -> Path:
     desktop = Path.home() / "Desktop"
-    app_dst = desktop / "JARVIS.app"
+    app_dst = desktop / "EROAI.app"
     python = _resolve_python()
 
     if app_dst.exists():
         subprocess.run(["rm", "-rf", str(app_dst)], check=False)
 
-    # Kisayol, SARI'i Terminal uzerinden acar. Neden?
+    # Kisayol, EROAI'i Terminal uzerinden acar. Neden?
     # macOS, Downloads/Desktop/Documents klasorlerini korur (TCC). AppleScript'in
     # python'u dogrudan cagirmasi bu klasorlerde sessizce izin hatasi verir.
     # Terminal ise gerekli izin penceresini gosterir → her yerde calisir.
@@ -305,7 +305,7 @@ def _create_desktop_shortcut_mac() -> Path:
     else:
         script = (
             f'do shell script "\'{python}\' \'{BASE_DIR}/main.py\''
-            f' > /tmp/jarvis_launch.log 2>&1 &"'
+            f' > /tmp/eroai_launch.log 2>&1 &"'
         )
     res = subprocess.run(["osacompile", "-o", str(app_dst), "-"],
                          input=script, text=True, capture_output=True)
@@ -318,13 +318,13 @@ def _create_desktop_shortcut_mac() -> Path:
         import shutil
 
         res_dir = app_dst / "Contents" / "Resources"
-        shutil.copy2(str(icns), str(res_dir / "JARVIS.icns"))
+        shutil.copy2(str(icns), str(res_dir / "EROAI.icns"))
         plist_path = app_dst / "Contents" / "Info.plist"
         try:
             with open(plist_path, "rb") as f:
                 pdata = plistlib.load(f)
-            pdata["CFBundleIconFile"] = "JARVIS"
-            pdata["CFBundleIconName"] = "JARVIS"
+            pdata["CFBundleIconFile"] = "EROAI"
+            pdata["CFBundleIconName"] = "EROAI"
             with open(plist_path, "wb") as f:
                 plistlib.dump(pdata, f)
         except Exception:
@@ -334,7 +334,7 @@ def _create_desktop_shortcut_mac() -> Path:
 
 
 def create_desktop_shortcut() -> Path:
-    """Masaustunde SARI kisayolu olusturur ve yolunu doner."""
+    """Masaustunde EROAI kisayolu olusturur ve yolunu doner."""
     if IS_WIN:
         return _create_desktop_shortcut_win()
     return _create_desktop_shortcut_mac()

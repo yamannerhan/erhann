@@ -17,11 +17,14 @@ from pathlib import Path
 
 import requests
 
-ASSET = "SARI_update.zip"
+ASSET = "EROAI_update.zip"
+_ESKI_ASSET = "SARI_update.zip"  # eski surumlerin yayinladigi ad (yalniz geriye donuk aranirsa diye)
 APP_DIR = Path(__file__).resolve().parent.parent          # .../sistem
 ROOT = APP_DIR.parent
 KEEP_DIRS = {".venv", "browser_profile", "ui_profile", "ui_custom", "_yedekler", "tts_cache", "__pycache__", ".git"}
-KEEP_FILES = {"sari_gizli.json", "sari_profil.json", "sari_zamanli.json", "sari_anahtar.bin", "sari_settings.json", "erhan_desktop.db", "api_keys.json", ".env", "beyin_yerel.json"}
+KEEP_FILES = {"eroai_gizli.json", "eroai_profil.json", "eroai_zamanli.json", "eroai_anahtar.bin", "eroai_settings.json",
+              "sari_gizli.json", "sari_profil.json", "sari_zamanli.json", "sari_anahtar.bin", "sari_settings.json",
+              "erhan_desktop.db", "api_keys.json", ".env", "beyin_yerel.json"}
 _state = {"latest": None, "checked": 0.0, "busy": False}
 
 
@@ -39,7 +42,7 @@ def current_build() -> str:
 def _headers() -> dict:
     from . import secrets_store
 
-    h = {"User-Agent": "SARI-updater", "Accept": "application/vnd.github+json"}
+    h = {"User-Agent": "EROAI-updater", "Accept": "application/vnd.github+json"}
     t = secrets_store.get("github_token")
     if t:
         h["Authorization"] = "Bearer " + t
@@ -66,20 +69,21 @@ def _check_release(repo: str) -> dict:
     tag = str(j.get("tag_name", ""))
     latest, cur = parse_build(tag) or parse_build(j.get("name", "")), parse_build(current_build())
     assets = {a.get("name"): a.get("url") for a in j.get("assets", [])}
-    if ASSET not in assets:
+    asset_name = ASSET if ASSET in assets else (_ESKI_ASSET if _ESKI_ASSET in assets else None)
+    if not asset_name:
         return {"ok": False, "error": f"Sürümde {ASSET} dosyası yok."}
     out = {"ok": True, "tag": tag, "build": ".".join(map(str, latest[:3])) + f"-{latest[3]}" if latest else tag, "notes": str(j.get("body", ""))[:400],
-           "newer": bool(latest and cur and latest > cur), "asset_url": assets[ASSET], "sha_url": assets.get(ASSET + ".sha256")}
+           "newer": bool(latest and cur and latest > cur), "asset_url": assets[asset_name], "sha_url": assets.get(asset_name + ".sha256")}
     _state.update(latest=out, checked=time.time())
     return out
 
 
 def _check_repo_files(repo: str) -> dict:
-    """Depodaki update/latest.json + update/SARI_update.zip (+ .sha256) dosyalari (Release gerektirmez)."""
+    """Depodaki update/latest.json + update/EROAI_update.zip (+ .sha256) dosyalari (Release gerektirmez)."""
     for br in ("main", "master"):
         base = f"https://raw.githubusercontent.com/{repo}/{br}/update/"
         try:
-            r = requests.get(base + "latest.json", timeout=15, headers={"User-Agent": "SARI-updater"})
+            r = requests.get(base + "latest.json", timeout=15, headers={"User-Agent": "EROAI-updater"})
         except Exception:  # noqa: BLE001
             return {"ok": False, "error": "GitHub'a ulaşılamadı."}
         if r.status_code != 200:
@@ -237,7 +241,7 @@ def start_background(notify) -> None:
                 if repo and settings.get("update_auto") is not False:
                     r = check(repo)
                     if r.get("ok") and r.get("newer"):
-                        notify(f"Yeni SARI sürümü var: {r['build']}.", r["build"], r)
+                        notify(f"Yeni EROAI sürümü var: {r['build']}.", r["build"], r)
             except Exception:
                 pass
             time.sleep(30 * 60)

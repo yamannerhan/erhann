@@ -62,10 +62,10 @@ def check_name(name: str) -> str:
 
 
 def overlay_file(name: str) -> Path | None:
-    """Sunucu icin: katmanda varsa o dosya (SARI_UI_SAFE=1 ise katman yok sayilir)."""
+    """Sunucu icin: katmanda varsa o dosya (EROAI_UI_SAFE=1 ise katman yok sayilir)."""
     import os
 
-    if os.environ.get("SARI_UI_SAFE") == "1" or name not in ALLOWED:
+    if os.environ.get("EROAI_UI_SAFE") == "1" or os.environ.get("SARI_UI_SAFE") == "1" or name not in ALLOWED:
         return None
     f = overlay_dir() / name
     return f if f.is_file() else None

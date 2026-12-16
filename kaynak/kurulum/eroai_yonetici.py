@@ -1,15 +1,15 @@
-"""SARI sahibi araci (BU DOSYA KURULUM PAKETINE GIRMEZ): lisans anahtari uret/listele/sil + GitHub'a surum yayinla.
+"""EROAI sahibi araci (BU DOSYA KURULUM PAKETINE GIRMEZ): lisans anahtari uret/listele/sil + GitHub'a surum yayinla.
 
 Gereken: Python 3, git, GitHub CLI (gh) ve 'gh auth login' yapilmis olmali. GIZLI anahtar dosyasi (lisans_gizli.key) YALNIZ sende kalir;
 kimseyle paylasma, depoya YUKLEME. Anahtar kaybolursa yeni lisans uretemezsin; sizarsa herkes lisans uretebilir.
 
 Ornekler (proje klasorunden):
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo --gizli C:\\guvenli\\lisans_gizli.key anahtar --plan yillik --not "Ali"
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo liste
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo sil <id>          # kayit defterinden siler -> anahtar gecersiz olur
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo iptal <id>        # status=revoked
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo kayit-yayinla      # licenses.json'u GitHub'a gonderir
-  python kurulum/sari_yonetici.py --depo C:\\sari-depo --repo kullanici/depo surum   # SARI_update.zip + .sha256 uretir, GitHub Release acar
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo --gizli C:\\guvenli\\lisans_gizli.key anahtar --plan yillik --not "Ali"
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo liste
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo sil <id>          # kayit defterinden siler -> anahtar gecersiz olur
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo iptal <id>        # status=revoked
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo kayit-yayinla      # licenses.json'u GitHub'a gonderir
+  python kurulum/eroai_yonetici.py --depo C:\\eroai-depo --repo kullanici/depo surum   # EROAI_update.zip + .sha256 uretir, GitHub Release acar
 Planlar: gunluk, haftalik, yillik, sinirsiz
 """
 import argparse
@@ -85,26 +85,29 @@ def main():
         import zipfile
         from version import BUILD
         ex_dirs = {"tests", "__pycache__", "ui_profile", "_yedekler", "ui_custom", ".pytest_cache", ".venv", "browser_profile", ".git", "exe", "_cikti"}
-        ex_files = {"sari_gizli.json", "sari_profil.json", "sari_zamanli.json", "sari_anahtar.bin", "erhan_desktop.db", "sari_settings.json", "test.db",
-                    "licenses.json", "lisans_gizli.key", "sari_yonetici.py", "SARI_Kurulum.exe", "SARI_Kurulum.bat"}
+        ex_files = {"eroai_gizli.json", "eroai_profil.json", "eroai_zamanli.json", "eroai_anahtar.bin",
+                    "sari_gizli.json", "sari_anahtar.bin", "sari_profil.json", "sari_zamanli.json",
+                    "erhan_desktop.db", "eroai_settings.json", "sari_settings.json", "test.db",
+                    "licenses.json", "lisans_gizli.key", "eroai_yonetici.py", "EROAI_Kurulum.exe", "EROAI_Kurulum.bat",
+                    "eroai_log.txt", "sari_log.txt", "api_keys.json"}
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
             for d, ds, fs in os.walk(ROOT):
                 ds[:] = [x for x in ds if x not in ex_dirs]
                 for f in fs:
-                    if f in ex_files or f.endswith(".pyc") or f.endswith(".key") or f.endswith(".sari_part"):
+                    if f in ex_files or f.endswith(".pyc") or f.endswith(".key") or f.endswith(".eroai_part"):
                         continue
                     pth = Path(d) / f
                     zf.write(pth, pth.relative_to(ROOT).as_posix())
         out = depo / "_cikti"
         out.mkdir(exist_ok=True)
-        z = out / "SARI_update.zip"
+        z = out / "EROAI_update.zip"
         z.write_bytes(buf.getvalue())
-        (out / "SARI_update.zip.sha256").write_text(hashlib.sha256(z.read_bytes()).hexdigest() + "  SARI_update.zip\n")
+        (out / "EROAI_update.zip.sha256").write_text(hashlib.sha256(z.read_bytes()).hexdigest() + "  EROAI_update.zip\n")
         if not o.repo:
             sys.exit("--repo kullanici/depo gerekli")
-        _run(["gh", "release", "create", BUILD, str(z), str(out / "SARI_update.zip.sha256"), "--repo", o.repo, "--title", f"SARI {BUILD}", "--notes", f"SARI {BUILD}"])
-        print(f"Surum {BUILD} GitHub'a yayinlandi: SARI kullanicilari Ayarlar > Lisans ve guncelleme > Guncelle ile alir.")
+        _run(["gh", "release", "create", BUILD, str(z), str(out / "EROAI_update.zip.sha256"), "--repo", o.repo, "--title", f"EROAI {BUILD}", "--notes", f"EROAI {BUILD}"])
+        print(f"Surum {BUILD} GitHub'a yayinlandi: EROAI kullanicilari Ayarlar > Lisans ve guncelleme > Guncelle ile alir.")
 
 
 if __name__ == "__main__":

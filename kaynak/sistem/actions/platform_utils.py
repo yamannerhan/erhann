@@ -222,7 +222,7 @@ def configure_console_output() -> None:
                 import os
                 import tempfile
 
-                lp = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "SARI", "sari_log.txt")
+                lp = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "EROAI", "eroai_log.txt")
                 os.makedirs(os.path.dirname(lp), exist_ok=True)
                 if os.path.exists(lp) and os.path.getsize(lp) > 1_000_000:
                     os.replace(lp, lp + ".eski")

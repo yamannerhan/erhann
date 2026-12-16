@@ -13,10 +13,27 @@ import threading
 _lock = threading.RLock()
 
 
-def _file():
+def _eski_file():
     from app_paths import data_path
 
     return data_path("config", "sari_gizli.json")
+
+
+def _file():
+    from app_paths import data_path
+
+    p = data_path("config", "eroai_gizli.json")
+    if not p.exists():
+        eski = _eski_file()
+        if eski.exists():
+            try:
+                p.write_bytes(eski.read_bytes())  # eski kurulumdan kalan gizli bilgileri kaybetme
+                eski_anahtar = eski.with_name("sari_anahtar.bin")
+                if eski_anahtar.exists():
+                    p.with_name("eroai_anahtar.bin").write_bytes(eski_anahtar.read_bytes())
+            except Exception:
+                pass
+    return p
 
 
 def _protect(raw: bytes) -> str:
@@ -30,7 +47,7 @@ def _protect(raw: bytes) -> str:
         buf = ctypes.create_string_buffer(raw, len(raw))
         inb = BLOB(len(raw), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
         out = BLOB()
-        if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(inb), "SARI", None, None, None, 0, ctypes.byref(out)):
+        if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(inb), "EROAI", None, None, None, 0, ctypes.byref(out)):
             raise OSError("DPAPI sifreleme basarisiz")
         try:
             return "dpapi:" + base64.b64encode(ctypes.string_at(out.pbData, out.cbData)).decode()
@@ -38,7 +55,7 @@ def _protect(raw: bytes) -> str:
             ctypes.windll.kernel32.LocalFree(out.pbData)
     from cryptography.fernet import Fernet
 
-    kf = _file().with_name("sari_anahtar.bin")
+    kf = _file().with_name("eroai_anahtar.bin")
     if not kf.exists():
         kf.write_bytes(Fernet.generate_key())
     return "fernet:" + Fernet(kf.read_bytes()).encrypt(raw).decode()
@@ -65,7 +82,7 @@ def _unprotect(tok: str) -> bytes:
             ctypes.windll.kernel32.LocalFree(out.pbData)
     from cryptography.fernet import Fernet
 
-    return Fernet(_file().with_name("sari_anahtar.bin").read_bytes()).decrypt(body.encode())
+    return Fernet(_file().with_name("eroai_anahtar.bin").read_bytes()).decrypt(body.encode())
 
 
 def _load() -> dict:

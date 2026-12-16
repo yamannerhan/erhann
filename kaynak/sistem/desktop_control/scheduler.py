@@ -1,10 +1,10 @@
 """Zamanlanmis isler: "15:30'da gruba mesaj at", "her 30 saniyede maili kontrol et", "yarin 09:00'da hatirlat".
 
 Is turleri:
-  task       → belirtilen anda SARI'ye bilgisayar gorevi verir (ornek: WhatsApp Web'den su gruba su mesaji yaz)
+  task       → belirtilen anda EROAI'ye bilgisayar gorevi verir (ornek: WhatsApp Web'den su gruba su mesaji yaz)
   notify     → belirtilen anda sesli/yazili hatirlatir
   mail_watch → her N saniyede Gmail'e bakar, yeni (eslesen) e-posta gelirse haber verir
-Isler diske kaydedilir; SARI kapanip acilinca devam eder. SARI kapaliyken isler CALISMAZ (acilinca gecmis isler atlanir, kullaniciya bildirilir).
+Isler diske kaydedilir; EROAI kapanip acilinca devam eder. EROAI kapaliyken isler CALISMAZ (acilinca gecmis isler atlanir, kullaniciya bildirilir).
 """
 from __future__ import annotations
 
@@ -22,7 +22,15 @@ _lock = threading.RLock()
 def _file():
     from app_paths import data_path
 
-    return data_path("config", "sari_zamanli.json")
+    p = data_path("config", "eroai_zamanli.json")
+    if not p.exists():
+        eski = data_path("config", "sari_zamanli.json")
+        if eski.exists():
+            try:
+                p.write_bytes(eski.read_bytes())  # eski kurulumdan kalan zamanlanmis isleri kaybetme
+            except Exception:
+                pass
+    return p
 
 
 def _load() -> list[dict]:
@@ -64,8 +72,7 @@ def add(kind: str, *, goal: str = "", text: str = "", at: str = "", in_minutes: 
         daily: bool = False, query: str = "") -> str:
     kind = (kind or "").strip()
     if kind not in ("task", "notify", "mail_watch"):
-        return ("Hata: kind task | notify | mail_watch olmali. (indirim_watch isi ayrica kendi araciyla, "
-                "discount_tracker.add() tarafindan OTOMATIK olusturulur, elle eklenmez.)")
+        return "Hata: kind task | notify | mail_watch olmali."
     job = {"id": f"j{int(time.time() * 1000) % 10**9}", "kind": kind, "goal": goal.strip(), "text": text.strip(),
            "query": query.strip(), "daily": bool(daily), "created": time.time()}
     if kind == "task" and not job["goal"]:
@@ -219,8 +226,6 @@ class Scheduler:
             self.m._notify_live(f"[ZAMANLI HATIRLATMA] Kullaniciya simdi sesli soyle: {txt}")
         elif k == "mail_watch":
             self._watch(j)
-        elif k == "indirim_watch":
-            self._watch_indirim(j)
 
     def _watch(self, j: dict) -> None:
         from . import mail_tools
@@ -251,27 +256,3 @@ class Scheduler:
         self.m._notify_live(f"[YENI E-POSTA] {len(new)} yeni e-posta geldi"
                             + (f" (izleme: {j['query']})" if j.get("query") else "") + ":\n" + head[:600]
                             + "\nKullaniciya kisaca ve sesli haber ver (kimden, konu).")
-
-    def _watch_indirim(self, j: dict) -> None:
-        """~30 dk'da bir: tum takip edilen urunleri tarar, yeni indirim bulunursa SESLI haber verir.
-        Takip edilen urun yoksa bu is kendini sessizce siler (gereksiz yere taramaya devam etmesin)."""
-        from . import discount_tracker
-
-        if not discount_tracker._load():
-            with _lock:
-                jobs = _load()
-                keep = [x for x in jobs if x["id"] != j["id"]]
-                if len(keep) != len(jobs):
-                    _save(keep)
-            return
-        try:
-            ozet, hits = discount_tracker.check_all()
-        except Exception as e:  # noqa: BLE001
-            print(f"[SARI:SCHED] indirim taramasi: {type(e).__name__}: {e}")
-            return
-        if not hits:
-            return      # yeni indirim yok: sessizce gec, kullaniciyi her 30 dk'da bosuna rahatsiz etme
-        self.m._log("Indirim bulundu: " + ozet.replace("\n", " | ")[:300])
-        self.m._notify_live("[INDIRIM BULUNDU] Arka plan taramasi su indirimleri buldu:\n" + ozet[:900]
-                            + "\nKullaniciya SESLI, kisaca haber ver (hangi urun, en ucuzu hangi "
-                              "magazada ne kadar); tam liste sohbette.")

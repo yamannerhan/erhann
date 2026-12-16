@@ -196,7 +196,7 @@ class DesktopController:
         if name == "run_computer_task":
             return self.start_task(str(args.get("goal", "")), int(args.get("max_steps") or 60))
         if name == "restart_as_admin":
-            from sari_ui import api
+            from eroai_ui import api
 
             r = api.elevate(self.ui, {})
             return r.get("message") or r.get("error") or "Tamam."
@@ -221,14 +221,14 @@ class DesktopController:
             return self._direct_input(name, args)
         if name in ("mail", "schedule", "profile", "browser_setup", "app_launch", "registry", "fullscreen", "download", "media_control", "brain",
                     "make_image", "make_document", "make_audio", "teach_mode", "compare_listings", "code_ai", "save_api_key", "ai_providers",
-                    "github_extension", "ui_mode"):
+                    "github_extension"):
             from .context import ToolContext
 
             ctx = ToolContext(task_id=None, say=lambda m: None, before_gui=lambda: None, log=self._log,
                               vision_ask=self._vision_ask, ui=self.ui, step=self._step)
             return toolset.dispatch(ctx, name, args).text
         if name == "set_ui_option":
-            from sari_ui import customize
+            from eroai_ui import customize
 
             try:
                 return customize.set_option(self.ui, str(args.get("option", "")), str(args.get("value", "")))

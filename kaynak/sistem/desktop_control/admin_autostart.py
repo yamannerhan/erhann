@@ -1,8 +1,8 @@
-"""SARI'yi her acilista otomatik YONETICI (admin) yetkisiyle, UAC penceresi CIKMADAN baslatma.
+"""EROAI'yi her acilista otomatik YONETICI (admin) yetkisiyle, UAC penceresi CIKMADAN baslatma.
 
 NEDEN SCHTASKS (Gorev Zamanlayicisi): Windows'ta bir .exe/.bat dogrudan cift tiklanip yonetici
 istenirse (uygulama "manifest"i ile ya da ShellExecute 'runas' ile) Windows HER SEFERINDE bir UAC
-onay penceresi gosterir — bu, Windows'un kendi guvenlik tasarimidir, SARI bunu atlayamaz ve
+onay penceresi gosterir — bu, Windows'un kendi guvenlik tasarimidir, EROAI bunu atlayamaz ve
 atlamamalidir. Bilinen TEK gercek/guvenli istisna: bir Gorev Zamanlayicisi gorevi "en yuksek
 yetkiyle calistir" olarak KAYDEDILIR (bu kayit BIR KERE, acik yonetici onayi ile yapilir),
 sonrasinda o gorev `schtasks /run` ile baslatildiginda Gorev Zamanlayicisi servisi kendi
@@ -11,7 +11,7 @@ ozelligi BIR KERELIK (acik onayli) bir kayit + ondan sonraki her acilista o kayi
 calistirma seklinde calisir (BASLAT.ps1 bu modulun durumuna bakar).
 
 DURUSTLUK NOTLARI:
-- Bu, SARI'ye SUREKLI tam sistem (yonetici) yetkisi verir — GUVENLIK ACISINDAN onemli bir
+- Bu, EROAI'ye SUREKLI tam sistem (yonetici) yetkisi verir — GUVENLIK ACISINDAN onemli bir
   degisikliktir. Bu yuzden "yonetici" kelimesi safety.ALWAYS_ASK_WORDS icinde oldugu icin bu
   ozelligin kur/kaldir islemleri "Tam Yetki" acik olsa BILE HER ZAMAN acik onay ister.
 - Kullanicinin kendi Windows hesabi zaten Yoneticiler grubunda DEGILSE bu yontem GERCEKTEN
@@ -24,7 +24,8 @@ import subprocess
 import sys
 
 IS_WIN = sys.platform == "win32"
-TASK_NAME = "SARI_YoneticiBaslat"
+TASK_NAME = "EROAI_YoneticiBaslat"
+_ESKI_TASK_NAME = "SARI_YoneticiBaslat"  # eski kurulumlardan kalan gorevi de temizlemek icin
 _NOWIN = 0x08000000 if IS_WIN else 0
 
 
@@ -82,7 +83,7 @@ def register(pythonw_exe: str, main_py: str, workdir: str, runner=None) -> tuple
     code, out = run(script)
     if code != 0:
         return False, f"Gorev kaydedilemedi (yonetici izni verilmedi olabilir): {out or code}"
-    return True, "Gorev Zamanlayicisi'na kaydedildi; sonraki acilista SARI UAC sormadan yonetici olarak baslayacak."
+    return True, "Gorev Zamanlayicisi'na kaydedildi; sonraki acilista EROAI UAC sormadan yonetici olarak baslayacak."
 
 
 def unregister(runner=None) -> tuple[bool, str]:
@@ -93,7 +94,9 @@ def unregister(runner=None) -> tuple[bool, str]:
         from . import system_tweaks
 
         run = system_tweaks.run_elevated
-    script = f'schtasks /delete /tn "{TASK_NAME}" /f\nexit $LASTEXITCODE'
+    script = (f'schtasks /delete /tn "{TASK_NAME}" /f\n$k1=$LASTEXITCODE\n'
+              f'schtasks /delete /tn "{_ESKI_TASK_NAME}" /f 2>$null\n'
+              f'exit $k1')
     code, out = run(script)
     if code != 0 and "bulunamadi" not in out.lower() and "cannot find" not in out.lower():
         return False, f"Gorev silinemedi: {out or code}"
