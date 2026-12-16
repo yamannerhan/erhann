@@ -26,79 +26,56 @@
       "plan": "1saat",
       "note": "promo ERHAN",
       "status": "revoked",
-      "created": "2026-12-15",
-      "type": "kart",
-      "chip": "*",
-      "unit": 1,
-      "amount": 1
+      "created": "2026-12-15"
     },
     {
       "id": "676eb807f4f9",
       "plan": "1gun",
       "note": "promo DELI",
       "status": "active",
-      "created": "2026-12-15",
-      "type": "kart",
-      "chip": "deli",
-      "unit": 2,
-      "amount": 1,
-      "device": "ERH-AXW8UA"
+      "created": "2026-12-15"
     },
     {
       "id": "e98ce53f428f",
       "plan": "sinirsiz",
       "note": "Doğrudan: ",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-AXW8UA"
+      "created": "2026-12-16"
     },
     {
       "id": "5a1878b65501",
       "plan": "sinirsiz",
       "note": "promo ERHAN-HPDTPM",
       "status": "active",
-      "created": "2026-12-16",
-      "type": "kart",
-      "chip": "*",
-      "unit": 6,
-      "amount": 1,
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-16"
     },
     {
       "id": "9cc5ce19f9a7",
       "plan": "sinirsiz",
       "note": "promo ADANA",
       "status": "active",
-      "created": "2026-12-16",
-      "type": "kart",
-      "chip": "furkan,fm,deli,uzman,cocuk,teknoloji,ogretmen,falci,avukat,sporcu,diyetisyen,dede,doktor,lina,erhan",
-      "unit": 6,
-      "amount": 1,
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-16"
     },
     {
       "id": "d0ce03e96033",
       "plan": "sinirsiz",
       "note": "promo NISA",
       "status": "active",
-      "created": "2026-12-16",
-      "type": "kart",
-      "chip": "erhan,lina,dede,doktor,sporcu,diyetisyen,falci,ogretmen,avukat,cocuk,teknoloji,furkan,uzman,deli,fm",
-      "unit": 6,
-      "amount": 1,
-      "device": "ERH-VMRMNS",
-      "owner": "NİSA"
+      "created": "2026-12-16"
     },
     {
       "id": "11db6c8c5c5b",
       "plan": "sinirsiz",
       "note": "Doğrudan: NİSA",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-VMRMNS",
-      "owner": "NİSA"
+      "created": "2026-12-16"
+    },
+    {
+      "id": "399c9e800d88",
+      "plan": "sinirsiz",
+      "note": "PC",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
