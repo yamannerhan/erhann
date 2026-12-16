@@ -51,6 +51,17 @@
       "mood": "geçiş",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_calindavullariselani_74666",
+      "chip": "dede",
+      "label": "Çalın Davulları(Selanik Türküsü) - Ney Enstrümantal - Ney Sesi",
+      "file": "sounds\/y_calindavullariselani_74666.mp3",
+      "size": 6991412,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
