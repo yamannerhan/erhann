@@ -210,6 +210,26 @@ footer .f2 a:hover{color:var(--yazi)}
   .not.mobil-not{display:block}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* EROAİ tanıtım bandı */
+.reklam{position:relative;margin:8px auto 40px;max-width:1080px;padding:0 18px}
+.reklam .kutu{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center;padding:30px;border-radius:30px;border:1px solid color-mix(in srgb,var(--mavi) 45%,transparent);
+  background:radial-gradient(600px 300px at 15% 10%,color-mix(in srgb,var(--mavi) 22%,transparent),transparent),radial-gradient(500px 300px at 90% 90%,rgba(255,59,48,.14),transparent),#060a12;overflow:hidden;position:relative}
+.reklam .yeni{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;letter-spacing:.08em;color:#06121f;background:linear-gradient(90deg,var(--mavi2),var(--mavi));padding:6px 12px;border-radius:99px}
+.reklam h2{font-size:clamp(28px,4.6vw,46px);line-height:1.05;margin:14px 0 10px}
+.reklam h2 b{background:linear-gradient(180deg,#fff,var(--mavi2) 55%,var(--mavi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.reklam .ac{color:var(--soluk);font-size:16.5px;margin:0 0 16px}
+.reklam ul{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.reklam li{font-size:15px;display:flex;gap:8px;align-items:flex-start}
+.reklam .cta{display:flex;gap:12px;flex-wrap:wrap}
+.reklam .cta a{flex:1 1 240px;margin-top:0;padding:16px 20px;gap:14px}
+.reklam .apkBoyut{font-size:.7em;font-weight:500;opacity:.7}
+.reklam .tel{justify-self:center;width:min(250px,70vw);border-radius:34px;border:6px solid #1b2433;box-shadow:0 0 0 1px #2c3a52,0 30px 80px -20px color-mix(in srgb,var(--mavi) 60%,transparent);overflow:hidden;transform:rotate(3deg)}
+.reklam .tel img{display:block;width:100%}
+.reklam .kar{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20% 30%,#fff9,transparent),radial-gradient(2px 2px at 70% 20%,#fff8,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#fff7,transparent),radial-gradient(2px 2px at 85% 60%,#fff9,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff6,transparent);background-size:260px 260px;animation:kar 9s linear infinite}
+@keyframes kar{to{background-position:60px 260px,-40px 260px,30px 260px,-20px 260px,10px 260px}}
+@media (max-width:760px){.reklam .kutu{grid-template-columns:1fr;padding:22px}.reklam ul{grid-template-columns:1fr}.reklam .tel{transform:none;order:-1}}
+@media (prefers-reduced-motion:reduce){.reklam .kar{animation:none}}
 </style>
 </head>
 <body>
@@ -259,6 +279,36 @@ footer .f2 a:hover{color:var(--yazi)}
     </div>
   </div>
 
+
+  <!-- EROAİ tanıtım bandı -->
+  <section class="reklam gor" aria-label="EROAİ tanıtımı">
+    <div class="kutu">
+      <div class="kar"></div>
+      <div>
+        <span class="yeni">🎄 YENİ SÜRÜM · <span class="apkSurum">1.0.53</span></span>
+        <h2>Konuş, <b>EROAİ</b> cevap versin.</h2>
+        <p class="ac">Butona basmadan, sadece konuşarak kullandığın Türkçe yapay zekâ asistanı. Her biri kendi sesiyle, kendi tarzıyla konuşan 15 karakter seni bekliyor.</p>
+        <ul>
+          <li>🎙️ Sürekli dinler, konuşman bitince hemen cevap verir</li>
+          <li>📖 DEDE fon müziği eşliğinde sesli hikâye anlatır</li>
+          <li>🤪 DELİ ses efektleriyle güldürür</li>
+          <li>📻 ERO FM: Türk radyoları ve maç sonuçları</li>
+          <li>🩺 Doktor, diyetisyen, avukat, öğretmen ve daha fazlası</li>
+          <li>❄️ Yılbaşı ve mevsim modları, neon temalar</li>
+        </ul>
+        <div class="cta">
+          <a class="btn beyaz apkLink" href="indir/EROAI.apk" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            <span><small>Android · ücretsiz indir</small><b>EROAİ APK <span class="apkBoyut">(8 MB)</span></b></span>
+          </a>
+          <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
+            <span><b>🎁 3 ay Premium hediye</b><small class="hs">Görüşünü yaz, kap</small></span><span class="s">→</span>
+          </a>
+        </div>
+      </div>
+      <figure class="tel"><img src="assets/ero-yilbasi.jpg" alt="EROAİ ana ekranı: yılbaşı modunda DEDE karakteri" loading="lazy"></figure>
+    </div>
+  </section>
   <section id="projeler">
     <div class="kap">
       <h2 class="bb gor">Projeler</h2>
@@ -316,10 +366,11 @@ footer .f2 a:hover{color:var(--yazi)}
         <article class="urun gor" id="eroai" style="--renk:var(--mavi)">
           <div class="etiket"><em>Telefon</em> · Android</div>
           <h3><img src="assets/eroai.png" alt="EROAİ logosu">EROAİ</h3>
-          <p class="ac">Telefonunda seninle sesli konuşan yapay zeka. Butona basmana gerek yok, konuşman yeterli. 15'ten fazla karakterden istediğini seç; her biri kendi sesiyle, kendi tarzıyla cevap verir.</p>
+          <p class="ac">Telefonunda seninle sesli konuşan yapay zeka. Butona basmana gerek yok, konuşman yeterli. 15 karakterden istediğini seç; her biri kendi sesiyle, kendi tarzıyla cevap verir.</p>
           <a class="neler" href="#eroai-ozellik">EROAİ neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
 
           <div class="galeri" tabindex="0" aria-label="EROAİ ekran görüntüleri">
+            <figure><img src="assets/ero-yilbasi.jpg" alt="Yılbaşı modunda EROAİ ana ekranı"><figcaption>Yılbaşı modu · kar ve süsler</figcaption></figure>
             <figure><img src="assets/ero-dede.jpg" alt="DEDE karakteri ana ekranı"><figcaption>DEDE · hikâye ve nasihat</figcaption></figure>
             <figure><img src="assets/ero-karakter.jpg" alt="Ücretsiz ve Premium karakterler"><figcaption>Ücretsiz ve Premium karakterler</figcaption></figure>
             <figure><img src="assets/ero-deli.jpg" alt="DELİ karakteri ana ekranı"><figcaption>DELİ · kahkaha ve şaka</figcaption></figure>
@@ -328,9 +379,9 @@ footer .f2 a:hover{color:var(--yazi)}
           </div>
           <div class="gal-btn"><button data-yon="-1" aria-label="Önceki">‹</button><button data-yon="1" aria-label="Sonraki">›</button></div>
 
-          <a class="btn beyaz" id="apkBtn" href="#eroai" onclick="return false" style="opacity:.75;cursor:default">
+          <a class="btn beyaz apkLink" id="apkBtn" href="indir/EROAI.apk" download>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            <span><small>Android için ücretsiz</small><b>APK çok yakında</b></span>
+            <span><small>Android için ücretsiz · sürüm <span class="apkSurum">1.0.53</span></small><b>EROAİ APK indir <span class="apkBoyut">(8 MB)</span></b></span>
           </a>
           <p class="apk-not">İndirdikten sonra dosyaya dokun. Telefon “bilinmeyen kaynak” uyarısı verirse bu kaynağa izin ver ve kur. Güncellemeler uygulamanın içinden gelir.</p>
           <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
@@ -339,7 +390,7 @@ footer .f2 a:hover{color:var(--yazi)}
           </a>
 
           <div class="ozellik" id="eroai-ozellik">
-            <span class="a">Sürekli dinleme</span><span>Doğal sesler</span><span>ERHAN · LİNA ücretsiz</span><span>Doktor</span><span>Diyetisyen</span><span>Sporcu</span><span>Öğretmen</span><span>Avukat</span><span>Falcı</span><span>Teknoloji</span><span>FURKAN · ilişki</span><span>DEDE</span><span>YARAMAZ</span><span>DELİ</span><span>ERO FM</span><span>Hava durumu</span><span>Hatırlatıcı</span><span>Kamera ve görsel</span>
+            <span class="a">Sürekli dinleme</span><span>Doğal sesler</span><span>ERHAN · LİNA ücretsiz</span><span>Doktor</span><span>Diyetisyen</span><span>Sporcu</span><span>Öğretmen</span><span>Avukat</span><span>Falcı</span><span>Teknoloji</span><span>FURKAN · ilişki</span><span>DEDE</span><span>YARAMAZ</span><span>DELİ</span><span>ERO FM</span><span>Fon müziği</span><span>Radyo</span><span>Maç sonuçları</span><span>Yılbaşı modu</span><span>Hava durumu</span><span>Hatırlatıcı</span><span>Kamera ve görsel</span>
           </div>
         </article>
 
@@ -442,6 +493,17 @@ footer .f2 a:hover{color:var(--yazi)}
   var gozlem='IntersectionObserver' in window?new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('v');gozlem.unobserve(x.target)}})},{threshold:.12}):null;
   document.querySelectorAll('.gor').forEach(function(el){gozlem?gozlem.observe(el):el.classList.add('v')});
 })();
+</script>
+
+<script>
+// En yeni EROAİ sürümünü uygulamanın güncelleme kanalından al; alınamazsa sitedeki kopya kalır
+fetch('https://raw.githubusercontent.com/yamannerhan/andro-d/updates/update.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(u=>{
+  if(!u||!u.apk)return;
+  const url='https://raw.githubusercontent.com/yamannerhan/andro-d/updates/'+encodeURIComponent(u.apk);
+  document.querySelectorAll('.apkLink').forEach(a=>{a.href=url;a.setAttribute('download',u.apk)});
+  document.querySelectorAll('.apkSurum').forEach(e=>e.textContent=u.version);
+  if(u.size)document.querySelectorAll('.apkBoyut').forEach(e=>e.textContent='('+Math.round(u.size/1048576)+' MB)');
+}).catch(()=>{});
 </script>
 </body>
 </html>
