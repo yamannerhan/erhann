@@ -14,21 +14,6 @@
       "status": "active"
     },
     {
-      "id": "cocuk",
-      "name": "YARAMAZ ÇOCUK",
-      "title": "Eğlence & Oyun",
-      "subtitle": "Eğlence & Oyun",
-      "voice": "Laomedeia",
-      "color": 4294916912,
-      "persona": "",
-      "expertise": "",
-      "premium": true,
-      "exclusive": true,
-      "locked": false,
-      "status": "active",
-      "fon": false
-    },
-    {
       "id": "dede",
       "name": "DEDE",
       "title": "Bilge Rehber",
@@ -72,6 +57,21 @@
       "locked": false,
       "status": "active",
       "fon": true
+    },
+    {
+      "id": "cocuk",
+      "name": "YARAMAZ ÇOCUK",
+      "title": "Eğlence & Oyun",
+      "subtitle": "Eğlence & Oyun",
+      "voice": "Laomedeia",
+      "color": 4294916912,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": false,
+      "locked": false,
+      "status": "active",
+      "fon": false
     }
   ]
 }
