@@ -62,6 +62,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_acemkizienstrumantal_86082",
+      "chip": "dede",
+      "label": "Acem Kızı  Enstrümantal Ney Dinletisi - Ney Sesi",
+      "file": "sounds\/y_acemkizienstrumantal_86082.mp3",
+      "size": 7090677,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
