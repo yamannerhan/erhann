@@ -82,6 +82,13 @@
       "status": "active",
       "created": "2026-12-16",
       "device": "ERH-99CEPR"
+    },
+    {
+      "id": "490c40d46016",
+      "plan": "sinirsiz",
+      "note": "Doğrudan: ",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ],
   "mode": {
