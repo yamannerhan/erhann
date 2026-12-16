@@ -51,6 +51,17 @@
       "status": "active",
       "created": "2026-12-16",
       "device": "ERH-AXW8UA"
+    },
+    {
+      "id": "5a1878b65501",
+      "plan": "sinirsiz",
+      "note": "promo ERHAN-HPDTPM",
+      "status": "active",
+      "created": "2026-12-16",
+      "type": "kart",
+      "chip": "*",
+      "unit": 6,
+      "amount": 1
     }
   ]
 }
