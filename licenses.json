@@ -88,6 +88,13 @@
       "chip": "erhan,lina,dede,doktor,sporcu,diyetisyen,falci,ogretmen,avukat,cocuk,teknoloji,furkan,uzman,deli,fm",
       "unit": 6,
       "amount": 1
+    },
+    {
+      "id": "11db6c8c5c5b",
+      "plan": "sinirsiz",
+      "note": "Doğrudan: NİSA",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
