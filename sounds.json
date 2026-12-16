@@ -51,6 +51,17 @@
       "mood": "geçiş",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_hayirdirkardesardayi_79569",
+      "chip": "cocuk",
+      "label": "HAYIRDIR KARDEŞ 🤨 - Ardayimm (mp3cut.net)",
+      "file": "sounds\/y_hayirdirkardesardayi_79569.mp3",
+      "size": 113937,
+      "kind": "giris",
+      "mood": "geçiş",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
