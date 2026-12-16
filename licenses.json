@@ -12,35 +12,45 @@
       "plan": "1gun",
       "note": "promo DELI",
       "status": "active",
-      "created": "2026-12-15"
+      "created": "2026-12-15",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     },
     {
       "id": "e98ce53f428f",
       "plan": "sinirsiz",
       "note": "Doğrudan: ",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     },
     {
       "id": "5a1878b65501",
       "plan": "sinirsiz",
       "note": "promo ERHAN-HPDTPM",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     },
     {
       "id": "9cc5ce19f9a7",
       "plan": "sinirsiz",
       "note": "promo ADANA",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     },
     {
       "id": "d0ce03e96033",
       "plan": "sinirsiz",
       "note": "promo NISA",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-VMRMNS",
+      "owner": "NİSA"
     },
     {
       "id": "11db6c8c5c5b",
@@ -54,7 +64,8 @@
       "plan": "sinirsiz",
       "note": "promo ERHAN-VSGA2V",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-5N7N5C"
     }
   ]
 }
