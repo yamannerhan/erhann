@@ -230,8 +230,12 @@ async function openChatsModal(){
 }
 window.openChatsModal = openChatsModal;
 
-/* ── ChatGPT (tarayıcı) — Build 66, Aşama 1 ──
-   Eski API/OAuth tabanlı "ana beyin" ChatGPT'den AYRI, yeni bir tarayıcı motoru.
+/* ── ChatGPT (masaüstü uygulaması) — Build 66'da başladı, Build -72'de sadeleşti ──
+   Eski API/OAuth tabanlı "ana beyin" ChatGPT'den AYRI bir motor. Build -66..-70'te
+   Playwright/tarayıcı tabanlı iki yöntem (izole profil, kendi Chrome'um) vardı; gerçek
+   kullanımda tekrar eden hatalar (bağlantı kopması, zaman aşımı, bot tespiti) nedeniyle
+   Build -72'de TAMAMEN kaldırıldı — artık SARI, kurulu ChatGPT masaüstü uygulamasını
+   fare/klavye ile kullanıyor (tarayıcı otomasyonu yok, mod seçimi yok).
    Mesajlar burada ayrı bir liste olarak GÖSTERİLMEZ: chatgpt_web_send_bg zaten
    write_log üzerinden normal sohbet balonlarına yazıyor (Build -64 düzeltmesi
    sayesinde "Siz (ChatGPT - tarayıcı): ..." ve "SARI (ChatGPT - tarayıcı): ..."
@@ -240,21 +244,14 @@ window.openChatsModal = openChatsModal;
 async function openChatGptWebModal(){
   const r = await api('chatgpt_web_status', {});
   const open = !!(r && r.open);
-  const mode = (r && r.mode) || 'izole';
   const statusHtml = r && r.ok !== false
-    ? `<div class="note" style="margin-bottom:10px">Tarayıcı durumu: <b style="color:${open ? '#46c878' : '#ff9a4d'}">${open ? 'açık' : 'kapalı'}</b>${r.error ? `<br><span style="color:#ff6b6b">Hata: ${esc(r.error)}</span>` : ''}</div>`
+    ? `<div class="note" style="margin-bottom:10px">ChatGPT masaüstü uygulaması: <b style="color:${open ? '#46c878' : '#ff9a4d'}">${open ? 'açık' : 'kapalı'}</b>${r.error ? `<br><span style="color:#ff6b6b">Hata: ${esc(r.error)}</span>` : ''}</div>`
     : `<div class="note" style="margin-bottom:10px;color:#ff6b6b">Durum alınamadı: ${esc((r && r.error) || '')}</div>`;
   await modal({
-    title: 'ChatGPT (tarayıcı)', icon: 'chat',
+    title: 'ChatGPT (masaüstü uygulaması)', icon: 'chat',
     html: `
       ${statusHtml}
-      <div class="note" style="margin-bottom:6px">Bağlantı yöntemi:</div>
-      <select class="inp" id="cgwMode" style="margin-bottom:6px">
-        <option value="izole" ${mode === 'izole' ? 'selected' : ''}>İzole profil (varsayılan) — ayrı, SARI'ye özel tarayıcı</option>
-        <option value="kendi_chrome" ${mode === 'kendi_chrome' ? 'selected' : ''}>Kendi Chrome'um — günlük tarayıcımı kullan</option>
-        <option value="masaustu" ${mode === 'masaustu' ? 'selected' : ''}>ChatGPT masaüstü uygulaması — tarayıcı kullanmaz</option>
-      </select>
-      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">İzole profilde ya da "Kendi Chrome'um"da Google/OpenAI'ın "robot" doğrulaması takılabiliyorsa, "ChatGPT masaüstü uygulaması" modu bunu baştan önler: SARI hiç tarayıcı otomasyonu kullanmaz, bilgisayarınızda kurulu ChatGPT uygulamasını açıp kendi klavye/farenizle kullandığınız gibi kullanır (uygulamanın kurulu ve giriş yapılmış olması gerekir; cevabı okuma, uygulamanın erişilebilirlik desteğine bağlıdır, garanti edilemez).</div>
+      <div class="note" style="margin-bottom:10px;font-size:11px;opacity:.8">SARI tarayıcı otomasyonu KULLANMAZ — bilgisayarınızda kurulu ChatGPT masaüstü uygulamasını açıp kendi klavye/farenizle kullandığınız gibi kullanır (uygulamanın kurulu ve giriş yapılmış olması gerekir; cevabı okuma, uygulamanın erişilebilirlik desteğine bağlıdır, garanti edilemez).</div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn" id="cgwConnect" style="flex:1">Giriş Yap / Yeniden Bağlan</button>
         <button class="btn" id="cgwClose">Kapat</button>
@@ -267,14 +264,6 @@ async function openChatGptWebModal(){
     buttons: [{label:'Tamam', value:null}],
     onOpen(root, done){
       fillIcons(root);
-      $('#cgwMode', root).onchange = async (e) => {
-        const v = e.target.value;
-        if (v === 'kendi_chrome' && !(await confirmBox('Kendi Chrome\'unuzu kullan', 'Bağlanırken açık olan TÜM Chrome pencereleriniz kapatılıp yeniden açılacak (onay o anda ayrıca sorulacak); SARI bağlıyken o pencereyi teknik olarak kontrol edebilir. Devam edilsin mi?', 'Evet, devam et'))){
-          e.target.value = mode; return;
-        }
-        const mr = await api('chatgpt_web_set_mode', {mode: v});
-        toast((mr && mr.message) || (mr && mr.error) || 'Ayarlandı.', !(mr && mr.ok !== false));
-      };
       $('#cgwConnect', root).onclick = async () => {
         const cr = await api('chatgpt_web_connect_bg', {});
         toast((cr && cr.message) || (cr && cr.error) || 'İstek gönderildi.', !(cr && cr.ok !== false));

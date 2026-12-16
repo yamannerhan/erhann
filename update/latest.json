@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.15-71",
-  "notes": "Build -71: YENI -- 'ChatGPT masaustu uygulamasi' modu eklendi. Tarayici otomasyonu (Playwright/CDP) HIC kullanmaz, bu yuzden Google/OpenAI'nin bot tespiti etkilemez; kurulu ChatGPT uygulamasini fare/klavye ile kullanir (WhatsApp Desktop ozelligiyle ayni yontem)."
+  "build": "2026.12.16-72",
+  "notes": "Build -72: Kullanici istegi uzerine hata veren TUM ChatGPT tarayici baglantilari (izole profil, kendi Chrome'um -- Playwright/CDP tabanli) kaldirildi. Artik SADECE ChatGPT masaustu uygulamasi yontemi var (tarayici otomasyonu yok, bot tespiti yasanmaz)."
 }

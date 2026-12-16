@@ -282,13 +282,16 @@ AGENT_TOOL_DECLARATIONS: list[dict] = [
           "anahtari sesli soylerse SESLI TEKRARLAMA, sadece 'kaydedildi' de. ChatGPT'yi ana beyin yapmak icin Ayarlar > Ana Beyin'den "
           "secim yapilmasi ve SARI'nin yeniden baslatilmasi gerekir (bu arac SADECE baglantiyi yonetir, ana beyni DEGISTIRMEZ).",
           {"kind": (S, "bagla|baglantiyi_kes|durum|test|anahtar_kaydet|anahtar_sil"), "key": (S, "anahtar_kaydet icin OpenAI API anahtari")}, []),
-    _decl("chatgpt_web", "CHATGPT'YI GERCEK TARAYICI OTURUMUYLA (API/OAuth DEGIL) kullanir — kullanicinin 'ChatGPT ile normal kullanici gibi "
-          "baglan, kodlamalari oradan yap' istegi icin (Build -66). kind=baglan — tarayici GORUNUR acilir, kullanici KENDI chatgpt.com "
-          "hesabiyla GIRIS yapar (SARI parola/2FA KODU YAZMAZ); SONUCU AYNEN ilet. kind=durum — tarayici acik mi, oturum gecerli mi GERCEKTEN "
-          "kontrol eder. kind=dogrula — oturumun hala gecerli olup olmadigini sayfaya bakarak dogrular. kind=gonder (text) — sohbet kutusuna "
-          "YAZAR, GERCEK cevabi bekler ve okur, AYNEN ilet (uydurma/kisaltma YAPMA); oturum yoksa once kind=baglan onerilir. Kod icerirse "
-          "SOHBETTE goster ve dosyaya kaydedip CALISTIRMADAN ONCE kullaniciya SOR (bu arac kendisi dosya yazmaz/calistirmaz — write_file/"
-          "run_command ayrica ve her zamanki onay kurallarina tabi cagrilir). kind=kapat — tarayiciyi kapatir.",
+    _decl("chatgpt_web", "CHATGPT'nin RESMI MASAUSTU UYGULAMASINI (API/OAuth DEGIL, tarayici otomasyonu da DEGIL) kullanir — kullanicinin "
+          "'ChatGPT ile normal kullanici gibi baglan' istegi icin (Build -66, Build -72'de masaustu uygulamasina gecildi: Playwright/tarayici "
+          "tabanli iki eski yontem GERCEK kullanici hatalari -- baglanti kopmasi, zaman asimi, bot tespiti -- nedeniyle kaldirildi). "
+          "kind=baglan — uygulama acilir/one getirilir, kullanici KENDI chatgpt.com hesabiyla GIRIS yapar (SARI parola/2FA KODU YAZMAZ); "
+          "SONUCU AYNEN ilet. kind=durum — uygulama acik mi, oturum gecerli mi GERCEKTEN (UI Automation ile) kontrol eder. kind=dogrula — "
+          "oturumun hala gecerli olup olmadigini dogrular. kind=gonder (text) — yazi kutusuna YAZAR, GERCEK cevabi bekler ve okur, AYNEN "
+          "ilet (uydurma/kisaltma YAPMA; cevap UI Automation agacindan okunamazsa durust hata doner); oturum yoksa once kind=baglan onerilir. "
+          "Kod icerirse SOHBETTE goster ve dosyaya kaydedip CALISTIRMADAN ONCE kullaniciya SOR (bu arac kendisi dosya yazmaz/calistirmaz — "
+          "write_file/run_command ayrica ve her zamanki onay kurallarina tabi cagrilir). kind=kapat — SARI'nin baglanti/izleme durumunu "
+          "sifirlar (uygulamanin kendisi KAPATILMAZ, kullanicinin kendi programidir).",
           {"kind": (S, "baglan|durum|dogrula|gonder|kapat"), "text": (S, "gonder icin ChatGPT'ye yazilacak mesaj"),
            "timeout": (I, "gonder icin en fazla bekleme saniyesi (varsayilan 90)")}, []),
     _decl("github_connector", "GITHUB BAGLANTISI (kullanicinin KENDI depolari): desktop_control/gh_extensions.py'den (ucuncu parti "
