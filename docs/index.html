@@ -72,8 +72,8 @@ img{display:block;max-width:100%}
 section{padding:56px 0}
 h2.bb{font-size:clamp(44px,9vw,72px);letter-spacing:-.045em;font-weight:800;line-height:1}
 .alt{color:var(--soluk);font-size:clamp(17px,3vw,20px);margin-top:14px;max-width:560px}
-.urunler{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:40px}
-.urun{background:var(--bg2);border:1px solid var(--cizgi);border-radius:34px;padding:30px;display:flex;flex-direction:column}
+.urunler{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:40px}
+.urun{min-width:0;background:var(--bg2);border:1px solid var(--cizgi);border-radius:34px;padding:30px;display:flex;flex-direction:column}
 .etiket{font-family:var(--mono);font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--soluk)}
 .etiket em{font-style:normal;color:var(--renk)}
 .urun h3{display:flex;align-items:center;gap:16px;font-size:clamp(48px,9vw,70px);letter-spacing:-.05em;font-weight:800;line-height:1;margin:18px 0 14px}
@@ -128,6 +128,19 @@ h2.bb{font-size:clamp(44px,9vw,72px);letter-spacing:-.045em;font-weight:800;line
 .not{background:var(--kart);border-radius:18px;padding:18px 22px;color:var(--soluk);font-size:16px;margin-top:4px}
 .not.mobil-not{display:none}
 
+.galeri{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:26px 0 8px;padding-bottom:6px;scrollbar-width:none}
+.galeri::-webkit-scrollbar{display:none}
+.galeri figure{flex:0 0 62%;max-width:240px;scroll-snap-align:start;min-width:0}
+.galeri img{width:100%;border-radius:22px;border:1px solid var(--cizgi);box-shadow:0 14px 40px -18px color-mix(in srgb,var(--mavi) 60%,transparent)}
+.galeri figcaption{color:var(--soluk);font-size:14px;margin-top:8px;text-align:center}
+.gal-btn{display:flex;gap:10px;justify-content:flex-end}
+.gal-btn button{width:44px;height:44px;border-radius:50%;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);font-size:24px;cursor:pointer}
+.apk-not{color:var(--soluk);font-size:14.5px;margin:10px 4px 0}
+.btn.hediye{background:linear-gradient(90deg,#123a22,#0d2417);border-color:#25d366}
+.btn.hediye .hs{display:block;color:#bfe8cc;font-size:14px;font-weight:400;margin-top:2px}
+.btn.hediye .s{color:#5ef08f;flex:none}
+.btn span{min-width:0}
+.btn.hediye{gap:12px}
 /* hızlı kurulum */
 .komut{margin-top:16px;border:1px solid color-mix(in srgb,var(--sari) 35%,var(--cizgi));border-radius:20px;background:#0a0b0e;overflow:hidden}
 .komut .bas{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #1e2129;font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--sari)}
@@ -177,7 +190,7 @@ footer .f2 a:hover{color:var(--yazi)}
 .gor.v{opacity:1;transform:none}
 
 @media (max-width:900px){
-  .urunler{grid-template-columns:1fr}
+  .urunler{grid-template-columns:minmax(0,1fr)}
   .baglar{grid-template-columns:1fr 1fr}
   .vid{grid-template-columns:1fr 1fr}
   .vid .vk:first-child{grid-column:1/-1}
@@ -303,28 +316,33 @@ footer .f2 a:hover{color:var(--yazi)}
         <article class="urun gor" id="eroai" style="--renk:var(--mavi)">
           <div class="etiket"><em>Telefon</em> · Android</div>
           <h3><img src="assets/eroai.png" alt="EROAİ logosu">EROAİ</h3>
-          <p class="ac">Telefonunda konuşan asistan: soru sor, sohbet et, karakterini seç. “Eroeyay” diye okunur.</p>
+          <p class="ac">Telefonunda seninle sesli konuşan yapay zeka. Butona basmana gerek yok, konuşman yeterli. 15'ten fazla karakterden istediğini seç; her biri kendi sesiyle, kendi tarzıyla cevap verir.</p>
           <a class="neler" href="#eroai-ozellik">EROAİ neler yapabiliyor? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
 
-          <div class="ekran tel-ekran" aria-hidden="true">
-            <div class="tel yan s" style="--c:#ffb648"><div class="ad">LİNA</div><div class="orb" style="--c:#ffb648"><i></i></div><div class="dur" style="--c:#ffb648">DİNLİYOR</div><div class="ms">Bonjour! Bugün hangi dili çalışalım?</div></div>
-            <div class="tel orta-t" style="--c:var(--mavi)"><div class="ad">EROAİ</div><div class="orb"><i></i></div><div class="dur">DİNLİYOR</div><div class="ms" id="eroSoz">Sistemlerim hazır, seni dinliyorum.</div></div>
-            <div class="tel yan g" style="--c:#ff5a6a"><div class="ad">DEDE</div><div class="orb" style="--c:#ff5a6a"><i></i></div><div class="dur" style="--c:#ff5a6a">KONUŞUYOR</div><div class="ms">Gel evlat, sana bir hikâye anlatayım...</div></div>
+          <div class="galeri" tabindex="0" aria-label="EROAİ ekran görüntüleri">
+            <figure><img src="assets/ero-dede.jpg" alt="DEDE karakteri ana ekranı"><figcaption>DEDE · hikâye ve nasihat</figcaption></figure>
+            <figure><img src="assets/ero-karakter.jpg" alt="Ücretsiz ve Premium karakterler"><figcaption>Ücretsiz ve Premium karakterler</figcaption></figure>
+            <figure><img src="assets/ero-deli.jpg" alt="DELİ karakteri ana ekranı"><figcaption>DELİ · kahkaha ve şaka</figcaption></figure>
+            <figure><img src="assets/ero-ozel.jpg" alt="Özel kodla açılan karakterler"><figcaption>Özel karakterler</figcaption></figure>
+            <figure><img src="assets/ero-menu.jpg" alt="EROAİ menüsü"><figcaption>Sohbet, sağlık, eğitim, eğlence</figcaption></figure>
           </div>
+          <div class="gal-btn"><button data-yon="-1" aria-label="Önceki">‹</button><button data-yon="1" aria-label="Sonraki">›</button></div>
 
-          <a class="btn beyaz" href="https://github.com/yamannerhan/andro-d/releases/latest" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
-            <span><small>Android için ücretsiz</small><b>APK'yı indir</b></span>
+          <a class="btn beyaz" id="apkBtn" href="https://github.com/yamannerhan/andro-d/releases/latest" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            <span><small>Android için ücretsiz</small><b>EROAİ APK'yı indir</b></span>
           </a>
-          <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hakk%C4%B1nda%20g%C3%B6r%C3%BC%C5%9F%C3%BCm%C3%BC%20yazmak%20istiyorum." target="_blank" rel="noopener">
-            <span style="display:flex;align-items:center;gap:14px"><span style="font-size:30px">🎁</span><b>3 ay Premium hediye</b></span>
-            <span class="s">Görüşünü yaz</span>
+          <p class="apk-not">İndirdikten sonra dosyaya dokun. Telefon “bilinmeyen kaynak” uyarısı verirse bu kaynağa izin ver ve kur. Güncellemeler uygulamanın içinden gelir.</p>
+          <a class="btn hediye" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
+            <span style="display:flex;align-items:center;gap:14px"><span style="font-size:30px">🎁</span><span><b>WhatsApp'tan yaz, hediyeyi kap!</b><small class="hs">Görüşünü ve ekran görüntülerini gönder, 3 ay sınırsız Premium senin olsun.</small></span></span>
+            <span class="s">Yaz →</span>
           </a>
 
           <div class="ozellik" id="eroai-ozellik">
-            <span class="a">Sürekli dinleme</span><span>Doğal ses</span><span>ERHAN</span><span>LİNA · dil</span><span>DEDE · hikâye</span><span>Premium uzmanlar</span><span>Uygulama içi güncelleme</span>
+            <span class="a">Sürekli dinleme</span><span>Doğal sesler</span><span>ERHAN · LİNA ücretsiz</span><span>Doktor</span><span>Diyetisyen</span><span>Sporcu</span><span>Öğretmen</span><span>Avukat</span><span>Falcı</span><span>Teknoloji</span><span>FURKAN · ilişki</span><span>DEDE</span><span>YARAMAZ</span><span>DELİ</span><span>ERO FM</span><span>Hava durumu</span><span>Hatırlatıcı</span><span>Kamera ve görsel</span>
           </div>
         </article>
+
       </div>
     </div>
   </section>
@@ -379,8 +397,8 @@ footer .f2 a:hover{color:var(--yazi)}
 </footer>
 
 <div class="serit" id="serit">
-  <div class="u">HEDİYE PREMİUM</div>
-  <a href="#eroai">Görüşünü yaz, 3 ay Premium kazan <span>→</span></a>
+  <div class="u">EROAİ HEDİYESİ</div>
+  <a href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">WhatsApp’tan yaz, hediyeyi kap <span>→</span></a>
   <button aria-label="Kapat" id="seritKapat">×</button>
 </div>
 <div class="kopyalandi" id="tost">Kopyalandı ✓</div>
@@ -410,6 +428,8 @@ footer .f2 a:hover{color:var(--yazi)}
     };
   });
 
+  document.querySelectorAll('.gal-btn button').forEach(function(b){b.onclick=function(){
+    var g=document.querySelector('.galeri');g.scrollBy({left:(+b.dataset.yon)*g.clientWidth*0.7,behavior:'smooth'});}});
   // saat
   function saat(){var d=new Date(),s=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
     document.getElementById('saat1').textContent=s;document.getElementById('saat2').textContent=s;}
