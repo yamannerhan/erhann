@@ -192,7 +192,8 @@ section.blok{padding:52px 0}
 .komut code{display:block;padding:14px;font:14px var(--mono);color:#cfe6ff;overflow-wrap:anywhere}
 .komut .ip{padding:0 14px 12px;color:var(--soluk);font-size:13.5px}
 .laptop{position:relative;animation:yuz 6s ease-in-out infinite;padding:0 3%}
-.ekr{border-radius:16px 16px 4px 4px;border:2px solid #22304a;background:#02050b;aspect-ratio:16/10;overflow:hidden;position:relative}
+.ekr{border-radius:14px 14px 4px 4px;border:6px solid #1a2438;border-bottom-width:10px;background:#02050b;overflow:hidden;position:relative;box-shadow:0 30px 70px -30px color-mix(in srgb,var(--mavi) 60%,transparent)}
+.ekr img{width:100%;height:auto;display:block}
 .taban{height:14px;margin:0 -3%;background:linear-gradient(#2a3754,#141c2e);border-radius:0 0 18px 18px}
 .pc{position:absolute;inset:0;display:grid;grid-template-columns:24% 1fr 26%;gap:3%;padding:7% 4% 4%;font:clamp(6px,1vw,10px)/1.55 var(--mono);color:#7fb1d8}
 .pc .us{position:absolute;top:3%;left:4%;right:4%;display:flex;justify-content:space-between;letter-spacing:.18em;color:#4f7ea6}
@@ -239,16 +240,8 @@ section.blok{padding:52px 0}
     </div>
     <div class="iki">
       <div class="gor">
-        <div class="laptop" aria-hidden="true">
-          <div class="ekr">
-            <div class="pc">
-              <div class="us"><span><b>EROAİ</b> · DİNLİYOR</span><span>● MİKROFON AÇIK · <b id="saat">10:24</b></span></div>
-              <div><div class="k"><b>SİSTEM</b>CPU %14<br>RAM %47</div><div class="k"><b>ZAMANLAYICI</b>Çay · 03:39</div><div class="k"><b>E-POSTA</b>3 yeni ileti</div></div>
-              <div class="orta"><div class="orb"><img src="assets/eroai.png" alt=""></div></div>
-              <div><div class="k"><b>HAVA</b>18° İstanbul</div><div class="k"><b>TAKVİM</b>09:30 Toplantı<br>13:00 Öğle</div><div class="k"><b>ANIMSATICI</b>17:10 Fatura</div></div>
-              <div class="soz" id="pcSoz">Yarın İstanbul parçalı bulutlu, 14 ile 21 derece arası.</div>
-            </div>
-          </div>
+        <div class="laptop">
+          <div class="ekr"><img src="assets/pc-arayuz.jpg" alt="EROAİ PC arayüzü: kontrol merkezi, sistem durumu, sesli asistan ve sohbet paneli" width="1600" height="900"></div>
           <div class="taban"></div>
         </div>
         <a class="dugme ikinci" href="#ozellikler" style="margin-top:18px;width:100%;justify-content:center">Tüm özellikleri gör ↓</a>
@@ -398,7 +391,7 @@ section.blok{padding:52px 0}
         <p class="not" style="margin:6px 0 0">APK'yı indir, dokun, kur. Güncellemeler uygulamanın içinden gelir.</p>
         <a class="btn beyaz" id="apkBtn" data-goatcounter-click="indir-apk" href="indir/EROAI.apk" download="EROAI.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-          <span><small data-edit="apk_ust" data-label="APK düğmesi üst yazı">Android için ücretsiz · sürüm 1.0.53 · 8 MB</small><b data-edit="apk_yazi" data-label="APK düğmesi yazısı">EROAİ APK'yı indir</b></span>
+          <span><small data-edit="apk_ust" data-label="APK düğmesi üst yazı">Android için ücretsiz · sürüm 1.0.56 · 8 MB</small><b data-edit="apk_yazi" data-label="APK düğmesi yazısı">EROAİ APK'yı indir</b></span>
         </a>
         <p class="not">Telefon “bilinmeyen kaynak” uyarısı verirse bu kaynağa izin ver ve kur.</p>
         <a class="btn hediye" data-goatcounter-click="hediye-whatsapp" href="https://wa.me/905369585490?text=Merhaba%2C%20EROA%C4%B0%20hediyesini%20almak%20istiyorum%20%F0%9F%8E%81" target="_blank" rel="noopener">
@@ -505,10 +498,6 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
     navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(m).then(ok,eski):eski();
   });
 
-  const saat=()=>{const d=new Date();document.getElementById('saat').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};saat();setInterval(saat,15000);
-  const soz=['Yarın İstanbul parçalı bulutlu, 14 ile 21 derece arası.','Gelen kutunda 3 yeni e-posta var, özetleyeyim mi?','Chrome’u öne getirdim, YouTube’da şarkını açıyorum.','İstediğin bütçede en uygun 5 araba ilanını listeledim.'];
-  let si=0;const ps=document.getElementById('pcSoz');
-  setInterval(()=>{ps.style.opacity=0;setTimeout(()=>{si=(si+1)%soz.length;ps.textContent=soz[si];ps.style.opacity=1},400)},4200);
 
   const resimler=[...document.querySelectorAll('#tel .cam img')],cub=document.getElementById('cubuklar'),kk=document.getElementById('kucukler'),ty=document.getElementById('telYazi');
   const SURE=4500;let i=0,zaman=null,duraklat=false;
