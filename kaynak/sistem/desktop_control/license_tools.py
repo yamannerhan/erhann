@@ -93,14 +93,39 @@ def registry(repo: str):
             try:
                 j = r.json()
                 keys = j.get("keys", [])
-                m = j.get("mode") or {}
-                mode = {"serbest": bool(m.get("serbest")), "whatsapp": str(m.get("whatsapp") or "")}
+                mode = parse_mode(j.get("mode") or {})
                 return "ok", {str(k.get("id")): str(k.get("status", "active")).lower() for k in keys}, mode
             except Exception:
                 return "cevrimdisi", None, {}
         if r.status_code != 404:
             return "cevrimdisi", None, {}
     return "yok", None, {}
+
+
+def parse_mode(m: dict, now: float | None = None) -> dict:
+    """licenses.json "mode" alanini PC icin cozer. Yeni yapi (EROAI Yonetici):
+    {"pc": {"serbest": bool, "until": ms}, "android": {...}, "whatsapp": str, "serbest": eski alan}.
+    "pc" varsa PC icin o gecerlidir: serbest acik VE (until 0 ya da henuz gelmedi) ise anahtar istenmez;
+    sure dolunca kendiliginden lisans istenir. "pc" yoksa eski "serbest" alani kullanilir."""
+    now = time.time() if now is None else now
+    wa = str(m.get("whatsapp") or "")
+    pc = m.get("pc")
+    if isinstance(pc, dict):
+        until = int(pc.get("until") or 0)
+        on = bool(pc.get("serbest")) and (until <= 0 or now * 1000 < until)
+        out = {"serbest": on, "whatsapp": wa}
+        if on and until > 0:
+            out["until"] = until
+        return out
+    return {"serbest": bool(m.get("serbest")), "whatsapp": wa}
+
+
+def _still_free(m: dict) -> dict:
+    """Onbellekteki serbest mod suresi dolduysa (cevrimdisiyken bile) kapali say."""
+    until = int(m.get("until") or 0)
+    if m.get("serbest") and until > 0 and time.time() * 1000 >= until:
+        return {"serbest": False, "whatsapp": m.get("whatsapp", "")}
+    return m
 
 
 def free_mode() -> dict:
@@ -112,7 +137,7 @@ def free_mode() -> dict:
     now = time.time()
     c = free_mode._cache
     if c["val"] is not None and now - c["at"] < 600:
-        return c["val"]
+        return _still_free(c["val"])
     repo = str(settings.get("update_repo") or "").strip()
     st, _keys, mode = registry(repo)
     if st == "ok":
@@ -122,7 +147,7 @@ def free_mode() -> dict:
         return mode
     last = _load_json("erisim_modu", None)
     if last and now - float(last.get("ts", 0)) < OFFLINE_GRACE:
-        m = last.get("mode") or {"serbest": False, "whatsapp": ""}
+        m = _still_free(last.get("mode") or {"serbest": False, "whatsapp": ""})
         c.update(at=now, val=m)
         return m
     m = {"serbest": False, "whatsapp": ""}

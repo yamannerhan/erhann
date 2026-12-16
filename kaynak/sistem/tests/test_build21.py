@@ -3915,3 +3915,15 @@ def test_chatgpt_browser_run_kapat_does_not_claim_to_close_users_app():
 
     out = chatgpt_browser.run(None, "kapat", {})
     assert "kapatilmaz" in out.lower()
+
+
+def test_pc_free_mode_per_platform_with_days():
+    from desktop_control import license_tools as L
+    now = 1_800_000_000.0
+    m = {"serbest": True, "whatsapp": "905369585490", "pc": {"serbest": True, "until": int((now + 2 * 86400) * 1000)}, "android": {"serbest": False, "until": 0}}
+    r = L.parse_mode(m, now)
+    assert r["serbest"] is True and r["until"] > 0
+    assert L.parse_mode(m, now + 3 * 86400)["serbest"] is False      # 2 gun dolunca lisans istenir
+    assert L.parse_mode({"pc": {"serbest": False}, "serbest": True}, now)["serbest"] is False  # PC ayari eski alanin onune gecer
+    assert L.parse_mode({"serbest": True}, now) == {"serbest": True, "whatsapp": ""}           # eski yapi aynen calisir
+    assert L.parse_mode({"pc": {"serbest": True, "until": 0}}, now)["serbest"] is True        # suresiz

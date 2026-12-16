@@ -1,4 +1,4 @@
 {
-  "build": "2026.12.16-76",
-  "notes": "Build -76: Kullanicinin verdigi acik kaynakli referans projeden 'uyandirma kelimesi' (wake-word) ozelligi EROAI'ye uyarlandi - varsayilan KAPALI, Ayarlar > Bilgisayar Kontrolu'nden acilir, acik Gemini Live mikrofon akisiyla CAKISMAMASI icin sadece EROAI susturulmusken (mikrofon kapaliyken) arka planda 'eroai' kelimesini dinler, gerekli paket kurulu degilse sessizce kapali kalir ve uygulama COKMEZ. Ayrica asil 'S' logosu bulunup duzeltildi: arayuzdeki (kenar cubugu, acilis ekrani, sohbet rozeti) gercek logo bir SVG vektor dosyasiydi ve hala harfi harfine eski S harfi + altin renkteydi - onceki taramalar bunu kacirmisti. Artik mavi, orijinal bir 'E' amblemi (Pillow ile uretildi, telifsiz) - hem bu SVG hem EROAI.ico/eroai.png/eroai.ico dosyalari guncellendi, dosya adlari/konumlari degismedi. Test: 511 gecti. DURUSTCE: uyandirma kelimesi ozelligi gercek Windows donanimda canli test edilemedi (sandbox'ta mikrofon yok), bu yuzden varsayilan kapali."
+  "build": "2026.12.16-77",
+  "notes": "Build -77: Lisans serbest modu artik PC ve telefon icin AYRI AYRI ve GUN BAZLI ayarlanabiliyor (EROAI Yonetici > Kod). Ornek: PC 2 gun serbest -> 2 gun boyunca kimseden anahtar istenmez, sure dolunca otomatik olarak lisans istenir. Yonetici 'lisans zorunlu' yapinca herkesten anahtar istenir."
 }
