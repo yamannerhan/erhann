@@ -77,10 +77,17 @@ img{display:block;max-width:100%}
 @keyframes don{to{transform:rotate(360deg)}}
 @keyframes nefes{50%{transform:scale(.82);opacity:.8}}
 
+.amblem{position:relative;width:210px;height:210px;margin:0 auto 36px;display:grid;place-items:center}
+.amblem img{position:relative;width:62%;border-radius:22%;box-shadow:0 0 0 1px #2a5d86,0 0 40px 6px color-mix(in srgb,var(--mavi) 45%,transparent);animation:yuz 4s ease-in-out infinite}
+.amblem .isik{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--mavi) 40%,transparent),transparent 70%);filter:blur(10px);animation:nefes 3.2s ease-in-out infinite}
+.amblem .h1,.amblem .h2{position:absolute;border-radius:50%;border:2px solid transparent}
+.amblem .h1{inset:0;border-top-color:var(--mavi);border-left-color:color-mix(in srgb,var(--mavi) 35%,transparent);animation:don 7s linear infinite}
+.amblem .h2{inset:7%;border-bottom-color:var(--sari);border-right-color:color-mix(in srgb,var(--sari) 35%,transparent);animation:don 10s linear infinite reverse}
+@keyframes yuz{50%{transform:translateY(-6px) scale(1.03);box-shadow:0 0 0 1px #3a7db3,0 0 60px 12px color-mix(in srgb,var(--mavi) 55%,transparent)}}
 /* ---------- giriş ---------- */
 .giris{position:relative;text-align:center;padding:72px 0 56px;overflow:hidden}
 .giris::before{content:"";position:absolute;inset:0;background:
-  radial-gradient(600px 340px at 50% 22%,color-mix(in srgb,var(--sari) 16%,transparent),transparent 70%),
+  radial-gradient(600px 340px at 50% 22%,color-mix(in srgb,var(--mavi) 16%,transparent),transparent 70%),
   linear-gradient(var(--cizgi) 1px,transparent 1px) 0 0/48px 48px,
   linear-gradient(90deg,var(--cizgi) 1px,transparent 1px) 0 0/48px 48px;
   mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 75%);opacity:.55;pointer-events:none}
@@ -237,7 +244,7 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
   .kap{width:calc(100% - 32px)}
   .ust nav a.l{display:none}
   .giris{padding-top:48px}
-  .giris .goz{width:150px;height:150px}
+  .amblem{width:170px;height:170px}
   .urun{padding:24px;border-radius:28px}
   .yardim .ic{padding:24px}
   .satir{padding:22px 24px}
@@ -269,7 +276,7 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
 <main>
   <div class="giris">
     <div class="kap">
-      <div class="goz"><i></i></div>
+      <div class="amblem" aria-hidden="true"><span class="h1"></span><span class="h2"></span><span class="isik"></span><img src="assets/eroai.png" alt=""></div>
       <h1><span data-edit="hero_baslik" data-label="Ana başlık">Erhan Yaman</span></h1>
       <p data-edit="hero_yazi" data-label="Ana başlık altı yazı">Türkçe konuşan, Jarvis benzeri sesli yapay zeka asistanları geliştiriyorum. Bilgisayarın için SARI AI, telefonun için EROAİ; ikisi de ücretsiz.</p>
 
