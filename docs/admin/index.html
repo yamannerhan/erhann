@@ -119,11 +119,11 @@ a{color:var(--mavi)}
         <p class="a" id="apkDurum" style="margin-top:12px"></p>
       </div>
       <div class="kart">
-        <h2>SARI AI kurulum dosyası</h2>
-        <p class="a">Yeni SARI_Kurulum.exe'yi seç ve yükle; sitedeki “Windows için indir” düğmesi yeni dosyayı verir. En fazla 95 MB. (Mevcut kullanıcılar SARI'nin kendi güncelleme sistemiyle güncellenir.)</p>
+        <h2>EROAİ PC kurulum dosyası</h2>
+        <p class="a">Yeni PC kurulum dosyasını (.exe) seç ve yükle; sitedeki “EROAİ PC'yi indir” düğmesi yeni dosyayı verir. En fazla 95 MB. (Mevcut kullanıcılar uygulamanın kendi güncelleme sistemiyle güncellenir.)</p>
         <input type="file" id="exeDosya" accept=".exe">
         <label for="exeAlt">Düğme alt yazısı (isteğe bağlı)</label>
-        <input type="text" id="exeAlt" placeholder="Windows 10 ve 11 · SARI_Kurulum.exe · 4,4 MB">
+        <input type="text" id="exeAlt" placeholder="Windows 10 ve 11 · 4,4 MB">
         <div class="cubuk" id="exeCubuk"><i></i></div>
         <div class="satir"><button class="btn" id="exeYukle">Kurulum dosyasını yükle</button></div>
         <p class="a" id="exeDurum" style="margin-top:12px"></p>
@@ -149,7 +149,7 @@ a{color:var(--mavi)}
     <section class="bolum" id="s-istatistik">
       <div class="kart">
         <h2>Ziyaretçi istatistikleri</h2>
-        <p class="a">Site istatistikleri için ücretsiz ve reklamsız <b>GoatCounter</b> kullanılır. Kaç kişi girdi, hangi ülkeden, telefondan mı bilgisayardan mı; ayrıca SARI indirme, APK indirme ve WhatsApp hediye tıklamaları ayrı ayrı sayılır.</p>
+        <p class="a">Site istatistikleri için ücretsiz ve reklamsız <b>GoatCounter</b> kullanılır. Kaç kişi girdi, hangi ülkeden, telefondan mı bilgisayardan mı; ayrıca PC indirme, APK indirme ve WhatsApp tıklamaları ayrı ayrı sayılır.</p>
         <ol>
           <li><a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com/signup</a> adresinden ücretsiz hesap aç.</li>
           <li>“Code” kısmına kısa bir ad yaz, örneğin <code>hesaphub</code>.</li>
@@ -171,7 +171,7 @@ a{color:var(--mavi)}
 const SAHIP='yamannerhan', DEPO='erhann', DAL='main', KOK='docs/';
 const API='https://api.github.com/repos/'+SAHIP+'/'+DEPO+'/contents/';
 const ANAHTAR='hesaphub-panel-v1';
-const GORSELLER=[['assets/sari.png','SARI logosu'],['assets/eroai.png','EROAİ logosu'],['assets/ero-dede.jpg','Ekran 1'],['assets/ero-karakter.jpg','Ekran 2'],['assets/ero-deli.jpg','Ekran 3'],['assets/ero-ozel.jpg','Ekran 4'],['assets/ero-menu.jpg','Ekran 5'],['assets/og.jpg','Paylaşım görseli (1200×630)']];
+const GORSELLER=[['assets/eroai.png','EROAİ logosu'],['assets/ero-dede.jpg','Ekran 1'],['assets/ero-karakter.jpg','Ekran 2'],['assets/ero-deli.jpg','Ekran 3'],['assets/ero-ozel.jpg','Ekran 4'],['assets/ero-menu.jpg','Ekran 5'],['assets/og.jpg','Paylaşım görseli (1200×630)']];
 let TOKEN=null, sayfa=null;
 const $=id=>document.getElementById(id);
 
@@ -349,12 +349,12 @@ $('exeYukle').onclick=bekle($('exeYukle'),async()=>{
     $('exeDurum').textContent='Yükleniyor… sayfayı kapatma.';
     const veri=await dosyaB64(f);c.firstElementChild.style.width='35%';
     const sha=await shaAl('indir/SARI_Kurulum.exe');
-    await dosyaYaz('indir/SARI_Kurulum.exe',veri,sha,'Panel: yeni SARI kurulum dosyası');c.firstElementChild.style.width='80%';
-    const alt=$('exeAlt').value.trim()||('Windows 10 ve 11 · SARI_Kurulum.exe · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB');
+    await dosyaYaz('indir/SARI_Kurulum.exe',veri,sha,'Panel: yeni EROAİ PC kurulum dosyası');c.firstElementChild.style.width='80%';
+    const alt=$('exeAlt').value.trim()||('Windows 10 ve 11 · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB');
     await sayfaYukle();const el=sayfa.doc.querySelector('[data-edit="sari_indir_alt"]');
-    if(el&&el.textContent!==alt){el.textContent=alt;await sayfaKaydet(serilestir(sayfa.doc),'Panel: SARI indirme yazısı');}
-    c.firstElementChild.style.width='100%';$('exeDurum').textContent='Tamam! Kurulum dosyası yayında: hesaphub.online/indir/SARI_Kurulum.exe';
-    bildir('SARI kurulum dosyası yüklendi.','ok');alanlariCiz();
+    if(el&&el.textContent!==alt){el.textContent=alt;await sayfaKaydet(serilestir(sayfa.doc),'Panel: PC indirme yazısı');}
+    c.firstElementChild.style.width='100%';$('exeDurum').textContent='Tamam! Kurulum dosyası yayında.';
+    bildir('PC kurulum dosyası yüklendi.','ok');alanlariCiz();
   }catch(e){$('exeDurum').textContent='';bildir('Yüklenemedi: '+e.message,'hata');}
   finally{setTimeout(()=>{c.style.display='none';c.firstElementChild.style.width='0'},2500);}
 });

@@ -1,4 +1,4 @@
-# SARI AI - Hizli Kurulum (Windows 10/11)
+# EROAI PC - Hizli Kurulum (Windows 10/11)
 # Kullanim (PowerShell):
 #   irm hesaphub.online/kur.ps1 | iex
 # Yonetici izni GEREKMEZ. Varsa mevcut kurulumun uzerine gunceller; ayarlar ve API anahtari korunur.
@@ -16,16 +16,16 @@ function Yaz($m, $r = 'Yellow') { Write-Host $m -ForegroundColor $r }
 Clear-Host
 Yaz ''
 Yaz '   ==================================='
-Yaz '              S A R I   A I'
+Yaz '              E R O A I   P C'
 Yaz '   ==================================='
-Yaz '   SARI AI - Hizli Kurulum  |  Tasarim: ERHAN YAMAN' 'Gray'
+Yaz '   EROAI PC - Hizli Kurulum  |  Tasarim: ERHAN YAMAN' 'Gray'
 Yaz ''
 
 try {
     New-Item -ItemType Directory -Force -Path $Gecici | Out-Null
     $zip = Join-Path $Gecici 'SARI.zip'
 
-    Yaz '[1/4] SARI indiriliyor...'
+    Yaz '[1/4] EROAI indiriliyor...'
     $ProgressPreference = 'SilentlyContinue'
     Invoke-WebRequest -Uri $Kaynak -OutFile $zip -UseBasicParsing
     $ProgressPreference = 'Continue'
@@ -65,20 +65,20 @@ try {
     $ws = New-Object -ComObject WScript.Shell
     $masaustu = [Environment]::GetFolderPath('Desktop')
     $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-    foreach ($yol in @((Join-Path $masaustu 'SARI AI.lnk'), (Join-Path $menu 'SARI AI.lnk'))) {
+    foreach ($yol in @((Join-Path $masaustu 'EROAI.lnk'), (Join-Path $menu 'EROAI.lnk'))) {
         $k = $ws.CreateShortcut($yol)
         $k.TargetPath = $ps
         $k.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Hedef 'BASLAT.ps1') + '"'
         $k.WorkingDirectory = $Hedef
         if (Test-Path $ikon) { $k.IconLocation = $ikon }
-        $k.Description = 'SARI AI - ERHAN YAMAN'
+        $k.Description = 'EROAI - ERHAN YAMAN'
         $k.Save()
     }
 
     Yaz ''
-    Yaz '   Kurulum tamamlandi! SARI aciliyor...' 'Green'
+    Yaz '   Kurulum tamamlandi! EROAI aciliyor...' 'Green'
     Yaz '   Ilk acilista gerekli bilesenler kurulur, birkac dakika surebilir.' 'Gray'
-    Yaz '   Masaustundeki "SARI AI" kisayoluyla her zaman acabilirsin.' 'Gray'
+    Yaz '   Masaustundeki "EROAI" kisayoluyla her zaman acabilirsin.' 'Gray'
     Yaz ''
     Start-Process $ps -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Hedef 'BASLAT.ps1') + '"') -WorkingDirectory $Hedef
 }
