@@ -348,8 +348,8 @@ $('exeYukle').onclick=bekle($('exeYukle'),async()=>{
   try{
     $('exeDurum').textContent='Yükleniyor… sayfayı kapatma.';
     const veri=await dosyaB64(f);c.firstElementChild.style.width='35%';
-    const sha=await shaAl('indir/SARI_Kurulum.exe');
-    await dosyaYaz('indir/SARI_Kurulum.exe',veri,sha,'Panel: yeni EROAİ PC kurulum dosyası');c.firstElementChild.style.width='80%';
+    const sha=await shaAl('indir/EROAI_Kurulum.exe');
+    await dosyaYaz('indir/EROAI_Kurulum.exe',veri,sha,'Panel: yeni EROAİ PC kurulum dosyası');c.firstElementChild.style.width='80%';
     const alt=$('exeAlt').value.trim()||('Windows 10 ve 11 · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB');
     await sayfaYukle();const el=sayfa.doc.querySelector('[data-edit="sari_indir_alt"]');
     if(el&&el.textContent!==alt){el.textContent=alt;await sayfaKaydet(serilestir(sayfa.doc),'Panel: PC indirme yazısı');}
