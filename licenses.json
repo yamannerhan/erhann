@@ -74,7 +74,9 @@
       "type": "kart",
       "chip": "furkan,fm,deli,uzman,cocuk,teknoloji,ogretmen,falci,avukat,sporcu,diyetisyen,dede,doktor,lina,erhan",
       "unit": 6,
-      "amount": 1
+      "amount": 1,
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     }
   ]
 }
