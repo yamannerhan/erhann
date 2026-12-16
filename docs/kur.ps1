@@ -1,6 +1,6 @@
 # SARI AI - Hizli Kurulum (Windows 10/11)
 # Kullanim (PowerShell):
-#   irm https://raw.githubusercontent.com/yamannerhan/erhann/main/docs/kur.ps1 | iex
+#   irm hesaphub.online/kur.ps1 | iex
 # Yonetici izni GEREKMEZ. Varsa mevcut kurulumun uzerine gunceller; ayarlar ve API anahtari korunur.
 
 $ErrorActionPreference = 'Stop'
