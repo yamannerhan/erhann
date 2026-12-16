@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://hesaphub.online/assets/og.jpg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Person","@id":"https://hesaphub.online/#erhan","name":"Erhan Yaman","url":"https://hesaphub.online/"},
+{"@type":"Person","@id":"https://hesaphub.online/#erhan","name":"Erhan Yaman","url":"https://hesaphub.online/","sameAs":["https://www.instagram.com/reha.ymn/"]},
 {"@type":"WebSite","@id":"https://hesaphub.online/#site","url":"https://hesaphub.online/","name":"SARI AI · EROAİ","inLanguage":"tr-TR","publisher":{"@id":"https://hesaphub.online/#erhan"}},
 {"@type":"SoftwareApplication","name":"SARI AI","alternateName":["SARI Yapay Zeka","Türkçe Jarvis"],"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Konuşarak bilgisayarına iş yaptırdığın Türkçe sesli yapay zeka asistanı.","image":"https://hesaphub.online/assets/sari.png","url":"https://hesaphub.online/#sari","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"author":{"@id":"https://hesaphub.online/#erhan"}},
 {"@type":"MobileApplication","name":"EROAİ","alternateName":"EROAI","applicationCategory":"LifestyleApplication","operatingSystem":"Android","description":"Telefonunda seninle sesli konuşan, 15'ten fazla karakterli Türkçe yapay zeka asistanı.","image":"https://hesaphub.online/assets/eroai.png","url":"https://hesaphub.online/#eroai","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"author":{"@id":"https://hesaphub.online/#erhan"}},
@@ -90,7 +90,7 @@ img{display:block;max-width:100%}
 .giris p{position:relative;color:var(--soluk);font-size:clamp(18px,3.4vw,22px);max-width:620px;margin:22px auto 0}
 
 /* ---------- bağlantı kartları ---------- */
-.baglar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:44px;position:relative}
+.baglar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:44px;position:relative}
 .bag{position:relative;background:var(--kart);border:1px solid var(--cizgi);border-radius:var(--r);padding:22px;text-align:left;transition:transform .2s,border-color .2s}
 .bag:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sari) 45%,var(--cizgi))}
 .bag .ik{width:54px;height:54px;border-radius:16px;background:var(--kart2);display:grid;place-items:center;margin-bottom:22px}
@@ -227,6 +227,7 @@ footer .f2 a:hover{color:var(--yazi)}
 @media (max-width:900px){
   .urunler{grid-template-columns:minmax(0,1fr)}
   .baglar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .baglar .bag:last-child{grid-column:1/-1}
   .vid{grid-template-columns:1fr 1fr}
   .vid .vk:first-child{grid-column:1/-1}
 }
@@ -271,6 +272,11 @@ footer .f2 a:hover{color:var(--yazi)}
       <p>Türkçe konuşan, Jarvis benzeri sesli yapay zeka asistanları geliştiriyorum. Bilgisayarın için SARI AI, telefonun için EROAİ; ikisi de ücretsiz.</p>
 
       <div class="baglar">
+        <a class="bag" href="https://www.instagram.com/reha.ymn/" target="_blank" rel="noopener">
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></div>
+          <b>Instagram</b><small>@reha.ymn</small>
+        </a>
         <a class="bag" href="mailto:erhanyaman.tr@gmail.com">
           <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
           <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div>
@@ -406,6 +412,11 @@ footer .f2 a:hover{color:var(--yazi)}
           <span><b>Sorun bildir · Öneri yap</b><small>EROAİ için kısa mesaj</small></span>
           <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
         </a>
+        <a class="satir" href="https://www.instagram.com/reha.ymn/" target="_blank" rel="noopener">
+          <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></div>
+          <span><b>Topluluk</b><small>Duyurular ve yenilikler · Instagram @reha.ymn</small></span>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
         <a class="satir" href="mailto:erhanyaman.tr@gmail.com">
           <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div>
           <span><b>Destek e-postası</b><small>erhanyaman.tr@gmail.com</small></span>
@@ -434,6 +445,7 @@ footer .f2 a:hover{color:var(--yazi)}
     <div class="f2">
       <a href="#sari">SARI AI · Bilgisayar</a>
       <a href="#eroai">EROAİ · Android</a>
+      <a href="https://www.instagram.com/reha.ymn/" target="_blank" rel="noopener">Instagram</a>
     </div>
   </div>
 </footer>
