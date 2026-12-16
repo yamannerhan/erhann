@@ -73,6 +73,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_hastaneonundeincirag_94133",
+      "chip": "dede",
+      "label": "Hastane Önünde İncir Ağacı - Ney Enstrümantal - Ney Sesi",
+      "file": "sounds\/y_hastaneonundeincirag_94133.mp3",
+      "size": 5162840,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
