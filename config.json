@@ -6,6 +6,11 @@
     "title": "🎁 3 ay sınırsız Premium hediye!",
     "body": "EROAİ hakkındaki görüşünü ve önerilerini birkaç cümleyle yaz,  ekran görüntüleriyle birlikte WhatsApp'tan bize gönder; 3 aylık sınırsız Premium kodunu hediye edelim."
   },
+  "season": {
+    "mode": "kis",
+    "hats": true,
+    "text": "MUTLU YILLAR HOŞGELDİN 2027"
+  },
   "plans": [
     {
       "id": "haftalik",
