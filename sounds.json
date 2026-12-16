@@ -40,6 +40,17 @@
       "mood": "geçiş",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_hayirdirkardes_55986",
+      "chip": "cocuk",
+      "label": "hayırdır kardes",
+      "file": "sounds\/y_hayirdirkardes_55986.mp3",
+      "size": 113937,
+      "kind": "efekt",
+      "mood": "geçiş",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
