@@ -12,6 +12,21 @@
       "premium": true,
       "exclusive": true,
       "status": "active"
+    },
+    {
+      "id": "cocuk",
+      "name": "YARAMAZ ÇOCUK",
+      "title": "Eğlence & Oyun",
+      "subtitle": "Eğlence & Oyun",
+      "voice": "Laomedeia",
+      "color": 4294916912,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": true,
+      "locked": false,
+      "status": "active",
+      "fon": true
     }
   ]
 }
