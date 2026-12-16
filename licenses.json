@@ -64,6 +64,17 @@
       "amount": 1,
       "device": "ERH-AXW8UA",
       "owner": "Erhan"
+    },
+    {
+      "id": "9cc5ce19f9a7",
+      "plan": "sinirsiz",
+      "note": "promo ADANA",
+      "status": "active",
+      "created": "2026-12-16",
+      "type": "kart",
+      "chip": "furkan,fm,deli,uzman,cocuk,teknoloji,ogretmen,falci,avukat,sporcu,diyetisyen,dede,doktor,lina,erhan",
+      "unit": 6,
+      "amount": 1
     }
   ]
 }
