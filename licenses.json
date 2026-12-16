@@ -96,7 +96,8 @@
       "type": "kart",
       "chip": "erhan,lina,dede,doktor,diyetisyen,sporcu,ogretmen,avukat,falci,cocuk,teknoloji,uzman,furkan,fm,deli",
       "unit": 6,
-      "amount": 1
+      "amount": 1,
+      "device": "ERH-5N7N5C"
     }
   ]
 }
