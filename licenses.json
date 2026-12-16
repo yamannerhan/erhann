@@ -70,6 +70,14 @@
   ],
   "mode": {
     "serbest": true,
-    "whatsapp": "905369585490"
+    "whatsapp": "905369585490",
+    "pc": {
+      "serbest": true,
+      "until": 0
+    },
+    "android": {
+      "serbest": true,
+      "until": 0
+    }
   }
 }
