@@ -95,6 +95,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_hazanenstrumantalney_9662",
+      "chip": "dede",
+      "label": "Hazan - Enstrümantal Ney Dinletisi - Ney Sesi",
+      "file": "sounds\/y_hazanenstrumantalney_9662.mp3",
+      "size": 6003983,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
