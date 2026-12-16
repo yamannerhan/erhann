@@ -117,6 +117,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_izenstrumantalneydin_29912",
+      "chip": "dede",
+      "label": "İz - Enstrümantal Ney Dinletisi - Ney Sesi",
+      "file": "sounds\/y_izenstrumantalneydin_29912.mp3",
+      "size": 5691559,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
