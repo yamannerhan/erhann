@@ -128,6 +128,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_buaskbirbahriummandi_39178",
+      "chip": "dede",
+      "label": "Bu Aşk Bir Bahri Ummandır - Ney Enstrümantal - Ney Sesi",
+      "file": "sounds\/y_buaskbirbahriummandi_39178.mp3",
+      "size": 6386416,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
