@@ -517,7 +517,23 @@ func openDefault(u string) {
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 }
 
+// Build -76: kullanici istegiyle (artik telefondan "EROAI Yonetici" APK'siyla yonetiyor) bu masaustu
+// paneli TAMAMEN devre disi birakildi. Calisirsa sadece bunu soyler ve hemen cikar -- sessizce hicbir
+// sey yapmaz ve KESINLIKLE licenses.json/promos.json gibi dosyalara DOKUNMAZ.
+const _devreDisiHTML = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<title>EROAI Yonetici (PC) - devre disi</title>
+<style>body{font-family:system-ui,Segoe UI,sans-serif;background:#07152b;color:#eaf4ff;display:flex;
+align-items:center;justify-content:center;min-height:100vh;margin:0}
+div{max-width:520px;padding:32px;text-align:center}
+h1{color:#6cc0ff;font-size:20px}p{color:#b7cbe6;line-height:1.5}</style></head>
+<body><div><h1>Bu masaustu yonetici paneli artik kullanilmiyor</h1>
+<p>Lisans/anahtar yonetimi artik <b>telefondaki EROAI Yonetici uygulamasi</b> uzerinden yapiliyor.
+Bu program hicbir sey yapmadan kapanir; licenses.json/promos.json dosyalarina dokunmadi.</p></div></body></html>`
+
 func main() {
+	openDefault("data:text/html," + _devreDisiHTML)
+	return
+	// Asagisi artik calismiyor (devre disi) -- gelecekte gerekirse geri acilabilir diye SILINMEDI.
 	loadCfg()
 	if ghTok != "" {
 		if l, err := verifyToken(ghTok); err == nil {
