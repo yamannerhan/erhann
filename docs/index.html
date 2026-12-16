@@ -59,13 +59,13 @@ img{display:block;max-width:100%}
 .giris p{position:relative;color:var(--soluk);font-size:clamp(18px,3.4vw,22px);max-width:620px;margin:22px auto 0}
 
 /* ---------- bağlantı kartları ---------- */
-.baglar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px;position:relative}
+.baglar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:44px;position:relative}
 .bag{position:relative;background:var(--kart);border:1px solid var(--cizgi);border-radius:var(--r);padding:22px;text-align:left;transition:transform .2s,border-color .2s}
 .bag:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sari) 45%,var(--cizgi))}
 .bag .ik{width:54px;height:54px;border-radius:16px;background:var(--kart2);display:grid;place-items:center;margin-bottom:22px}
 .bag .ik svg{width:26px;height:26px}
 .bag b{display:block;font-size:20px;letter-spacing:-.01em}
-.bag small{color:var(--soluk);font-size:15px}
+.bag small{color:var(--soluk);font-size:15px;overflow-wrap:anywhere;display:block}
 .ok{position:absolute;top:22px;right:22px;width:20px;height:20px;color:var(--soluk)}
 
 /* ---------- bölümler ---------- */
@@ -191,7 +191,7 @@ footer .f2 a:hover{color:var(--yazi)}
 
 @media (max-width:900px){
   .urunler{grid-template-columns:minmax(0,1fr)}
-  .baglar{grid-template-columns:1fr 1fr}
+  .baglar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .vid{grid-template-columns:1fr 1fr}
   .vid .vk:first-child{grid-column:1/-1}
 }
