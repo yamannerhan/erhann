@@ -9,6 +9,16 @@
       "kind": "giris",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_sihir_4068",
+      "chip": "falci",
+      "label": "sihir",
+      "file": "sounds\/y_sihir_4068.mp3",
+      "size": 175542,
+      "kind": "giris",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
