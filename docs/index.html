@@ -84,6 +84,11 @@ img{display:block;max-width:100%}
 .amblem .h1{inset:0;border-top-color:var(--mavi);border-left-color:color-mix(in srgb,var(--mavi) 35%,transparent);animation:don 7s linear infinite}
 .amblem .h2{inset:7%;border-bottom-color:var(--sari);border-right-color:color-mix(in srgb,var(--sari) 35%,transparent);animation:don 10s linear infinite reverse}
 @keyframes yuz{50%{transform:translateY(-6px) scale(1.03);box-shadow:0 0 0 1px #3a7db3,0 0 60px 12px color-mix(in srgb,var(--mavi) 55%,transparent)}}
+.amblem.kucuk{width:50px;height:50px;margin:0;display:inline-grid}
+.amblem.kucuk img{width:64%;border-radius:24%;box-shadow:0 0 0 1px #2a5d86,0 0 12px 2px color-mix(in srgb,var(--mavi) 45%,transparent);animation:yuzk 4s ease-in-out infinite}
+.amblem.kucuk .h1,.amblem.kucuk .h2{border-width:1.5px}
+.amblem.kucuk .isik{filter:blur(5px)}
+@keyframes yuzk{50%{transform:translateY(-1.5px) scale(1.04);box-shadow:0 0 0 1px #3a7db3,0 0 18px 4px color-mix(in srgb,var(--mavi) 55%,transparent)}}
 /* ---------- giriş ---------- */
 .giris{position:relative;text-align:center;padding:72px 0 56px;overflow:hidden}
 .giris::before{content:"";position:absolute;inset:0;background:
@@ -244,7 +249,7 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
   .kap{width:calc(100% - 32px)}
   .ust nav a.l{display:none}
   .giris{padding-top:48px}
-  .amblem{width:170px;height:170px}
+  .amblem:not(.kucuk){width:170px;height:170px}
   .urun{padding:24px;border-radius:28px}
   .yardim .ic{padding:24px}
   .satir{padding:22px 24px}
@@ -261,7 +266,7 @@ body:has(.serit[data-kampanya="kapali"]){padding-bottom:0}
 
 <header class="ust">
   <div class="kap">
-    <a href="#" class="marka"><img class="logo" src="assets/eroai.png" alt="EROAİ logosu">Erhan Yaman</a>
+    <a href="#" class="marka"><span class="amblem kucuk" aria-hidden="true"><span class="h1"></span><span class="h2"></span><span class="isik"></span><img src="assets/eroai.png" alt=""></span>Erhan Yaman</a>
     <nav>
       <a class="l" href="#projeler">Projeler</a>
       <a class="l" href="#yardim">Yardım</a>
