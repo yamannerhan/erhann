@@ -94,7 +94,9 @@
       "plan": "sinirsiz",
       "note": "Doğrudan: NİSA",
       "status": "active",
-      "created": "2026-12-16"
+      "created": "2026-12-16",
+      "device": "ERH-VMRMNS",
+      "owner": "NİSA"
     }
   ]
 }
