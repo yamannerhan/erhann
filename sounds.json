@@ -106,6 +106,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_severimbensenienstru_19801",
+      "chip": "dede",
+      "label": "Severim Ben Seni - Enstrümantal Ney Dinletisi - Ney Sesi",
+      "file": "sounds\/y_severimbensenienstru_19801.mp3",
+      "size": 6576587,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
