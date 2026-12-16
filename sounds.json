@@ -84,6 +84,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_gonulesintisienstrum_1592",
+      "chip": "dede",
+      "label": "Gönül Esintisi - Enstrümantal Ney Dinletisi - Ney Sesi",
+      "file": "sounds\/y_gonulesintisienstrum_1592.mp3",
+      "size": 6003983,
+      "kind": "fon",
+      "mood": "duygusal",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
