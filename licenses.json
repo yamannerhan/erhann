@@ -33,45 +33,35 @@
       "plan": "1gun",
       "note": "promo DELI",
       "status": "active",
-      "created": "2026-12-15",
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-15"
     },
     {
       "id": "e98ce53f428f",
       "plan": "sinirsiz",
       "note": "Doğrudan: ",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-16"
     },
     {
       "id": "5a1878b65501",
       "plan": "sinirsiz",
       "note": "promo ERHAN-HPDTPM",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-16"
     },
     {
       "id": "9cc5ce19f9a7",
       "plan": "sinirsiz",
       "note": "promo ADANA",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-AXW8UA",
-      "owner": "Erhan"
+      "created": "2026-12-16"
     },
     {
       "id": "d0ce03e96033",
       "plan": "sinirsiz",
       "note": "promo NISA",
       "status": "active",
-      "created": "2026-12-16",
-      "device": "ERH-VMRMNS",
-      "owner": "NİSA"
+      "created": "2026-12-16"
     },
     {
       "id": "11db6c8c5c5b",
@@ -81,23 +71,11 @@
       "created": "2026-12-16"
     },
     {
-      "id": "399c9e800d88",
-      "plan": "sinirsiz",
-      "note": "PC",
-      "status": "active",
-      "created": "2026-12-16"
-    },
-    {
       "id": "447892c6d226",
       "plan": "sinirsiz",
       "note": "promo ERHAN-VSGA2V",
       "status": "active",
-      "created": "2026-12-16",
-      "type": "kart",
-      "chip": "erhan,lina,dede,doktor,diyetisyen,sporcu,ogretmen,avukat,falci,cocuk,teknoloji,uzman,furkan,fm,deli",
-      "unit": 6,
-      "amount": 1,
-      "device": "ERH-5N7N5C"
+      "created": "2026-12-16"
     }
   ]
 }
