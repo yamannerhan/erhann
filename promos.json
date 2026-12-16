@@ -19,6 +19,16 @@
       "label": "DELİ · 1 gün",
       "status": "active",
       "created": "2026-12-15"
+    },
+    {
+      "h": "7bd4d17373a11b6f609a3bd2f3b57380075a421b100e827683e8713117dc0660",
+      "salt": "364114b70659f4ca",
+      "data": "NdEiOu6QjRLO\/id6HiqbRuyxxvSXVnCMnyo7IExSLe2exGArSDdcMtShBqfPyOe9Voy6ivYXEGYE+Moywo6PKaXcf9uEjzfCyx7nVf\/iRWL3l2\/\/r9dPTL2GNWvo7EJ6zHGrqjZKgQGdbyN+2CAmtCSBFEYvUfOXaai9h\/8CMakjtxO\/mPjLXKtYNJLcLv8ZBgKIPmRXf5svBjBQGUWZrBc53B325+5vbnvPElj1Yo6hQfjgcLzfgphH",
+      "expires": "2027-01-15",
+      "note": "",
+      "label": "Tüm karakterler · Sınırsız",
+      "status": "active",
+      "created": "2026-12-16"
     }
   ]
 }
