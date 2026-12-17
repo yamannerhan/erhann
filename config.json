@@ -8,7 +8,7 @@
   },
   "season": {
     "mode": "yilbasi",
-    "hats": true,
+    "hats": false,
     "text": "HOŞGELDİN 2027",
     "color": "#FFD54F",
     "size": 13
