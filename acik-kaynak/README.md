@@ -4,8 +4,8 @@ Her güncellemede yenilenir. Gizli anahtarlar (imza anahtarı, şifreler, API an
 
 | Paket | Ne | Sürüm |
 |---|---|---|
-| [EROAI-Android-UYGULAMA-acik-kaynak.zip](EROAI-Android-UYGULAMA-acik-kaynak.zip) | **Uygulama açık kaynak** — EROAİ Android uygulaması (Kotlin/Compose, `app/`) | 1.0.58 |
-| [EROAI-Android-YONETICI-acik-kaynak.zip](EROAI-Android-YONETICI-acik-kaynak.zip) | **Yönetici açık kaynak** — EROAİ Yönetici uygulaması (`admin/`) | 1.0.57 |
+| [EROAI-Android-UYGULAMA-acik-kaynak.zip](EROAI-Android-UYGULAMA-acik-kaynak.zip) | **Uygulama açık kaynak** — EROAİ Android uygulaması (Kotlin/Compose, `app/`) | 1.0.59 |
+| [EROAI-Android-YONETICI-acik-kaynak.zip](EROAI-Android-YONETICI-acik-kaynak.zip) | **Yönetici açık kaynak** — EROAİ Yönetici uygulaması (`admin/`) | 1.0.59 |
 | [ERHANAI-PC-acik-kaynak.zip](ERHANAI-PC-acik-kaynak.zip) | **PC açık kaynak** — ERHAN AI / EROAİ masaüstü (Windows, Python) | Build 2026.12.16-77 |
 
-Android kaynağı: yamannerhan/andro-d (commit 18af957). Derlemek için Android Studio ile açın; imzalamak için kendi anahtarınızı kullanın.
+Android kaynağı: yamannerhan/andro-d (commit e39210d). Derlemek için Android Studio ile açın; imzalamak için kendi anahtarınızı kullanın.
