@@ -205,6 +205,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_recepivedikmemebugel_15264",
+      "chip": "dayi",
+      "label": "recep-ivedik-meme-bu-geliyor-bu-gidiyor",
+      "file": "sounds\/y_recepivedikmemebugel_15264.mp3",
+      "size": 137621,
+      "kind": "efekt",
+      "mood": "hüzün",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
