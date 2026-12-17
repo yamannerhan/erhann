@@ -260,6 +260,17 @@
       "mood": "laf sokma",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_recepivedikgulus_38847",
+      "chip": "dayi",
+      "label": "recep-ivedik-gulus",
+      "file": "sounds\/y_recepivedikgulus_38847.mp3",
+      "size": 101702,
+      "kind": "efekt",
+      "mood": "gülme",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
