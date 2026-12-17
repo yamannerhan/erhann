@@ -216,6 +216,17 @@
       "mood": "hüzün",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_recepivediksg_21661",
+      "chip": "dayi",
+      "label": "recep-ivedik-sg",
+      "file": "sounds\/y_recepivediksg_21661.mp3",
+      "size": 32198,
+      "kind": "efekt",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
