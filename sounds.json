@@ -183,6 +183,17 @@
       "mood": "komedi",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_konusmalan_98342",
+      "chip": "dayi",
+      "label": "konusma-lan",
+      "file": "sounds\/y_konusmalan_98342.mp3",
+      "size": 103906,
+      "kind": "efekt",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
