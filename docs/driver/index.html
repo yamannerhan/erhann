@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERO DRIVER PRO · Sürücü, DLL ve PC Bakım Aracı</title>
+<meta name="description" content="ERO DRIVER PRO: Windows için sürücü tarama, DLL denetimi, PC bakımı ve yedekleme aracı. Setup indir.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="../assets/favicon.ico">
+<style>
+:root{--bg:#0a0a0a;--kart:#141210;--cizgi:#2e2618;--yazi:#f5efe0;--soluk:#a89d84;--altin:#d4af37;--altin2:#f2d479}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 500px at 50% -10%,#2a2108,transparent),var(--bg);color:var(--yazi);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+.w{max-width:960px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+header a.geri{color:var(--soluk);font-size:14px}
+.hero{text-align:center;padding:48px 0 32px}
+.logo{width:96px;height:96px;border-radius:22px;margin:0 auto;display:grid;place-items:center;font:800 56px Georgia,serif;color:var(--altin2);background:#000;border:2px solid var(--altin);box-shadow:0 0 40px -8px var(--altin)}
+h1{font-size:clamp(36px,8vw,64px);letter-spacing:-.03em;margin-top:18px;background:linear-gradient(100deg,var(--altin2),var(--altin) 50%,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.alt{color:var(--soluk);max-width:620px;margin:12px auto 0}
+.btn{display:inline-block;margin-top:28px;padding:16px 34px;border-radius:14px;font-weight:700;color:#1a1305;background:linear-gradient(135deg,var(--altin2),var(--altin));box-shadow:0 14px 40px -14px var(--altin)}
+.btn:hover{filter:brightness(1.08)}
+.not{color:var(--soluk);font-size:13px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:36px 0}
+.k{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px}
+.k h3{color:var(--altin2);font-size:17px;margin-bottom:4px}
+.k p{color:var(--soluk);font-size:14.5px}
+h2{margin:40px 0 12px;font-size:24px}
+ol{padding-left:22px;color:var(--soluk)} li{margin:6px 0}
+.uyari{border:1px solid var(--cizgi);border-left:3px solid var(--altin);background:var(--kart);border-radius:12px;padding:14px 16px;color:var(--soluk);font-size:14.5px}
+footer{text-align:center;color:var(--soluk);font-size:13px;padding:40px 0 60px}
+</style></head><body><div class="w">
+<header><b>ERO DRIVER PRO</b><a class="geri" href="../">← EROAİ ana sayfa</a></header>
+<section class="hero">
+<div class="logo">E</div>
+<h1>ERO DRIVER PRO</h1>
+<p class="alt">Windows için sürücü tarama, DLL denetimi, PC bakımı ve yedekleme aracı. Tamamen Türkçe.</p>
+<a class="btn" id="indir" href="https://github.com/yamannerhan/ERO-DRIVER-PRO/releases/download/v2.0.0-test.4/ERO-DRIVER-PRO-Setup.exe">Setup'ı indir (Windows)</a>
+<p class="not" id="surum">Sürüm: v2.0.0-test.4 (test sürümü, ~174 MB)</p>
+<p class="not">SHA-256 doğrulaması için sürüm sayfasındaki .sha256 dosyasına bakın.</p>
+</section>
+<div class="grid">
+<div class="k"><h3>Sürücü Merkezi</h3><p>Cihazları ve sürücüleri tarar; sorunlu, imzasız veya eksik sürücüleri listeler.</p></div>
+<div class="k"><h3>DLL Merkezi</h3><p>Programların bağımlılıklarını okuyup eksik veya bozuk DLL'leri bulur. Rastgele sitelerden DLL indirmez.</p></div>
+<div class="k"><h3>PC Bakım</h3><p>Sağlık özeti, güvenli temizlik, başlangıç yönetimi, SFC/DISM onarımı.</p></div>
+<div class="k"><h3>Yedekle ve Geri Yükle</h3><p>restic tabanlı şifreli, artımlı dosya yedeği; sürücü ve kayıt defteri yedeği.</p></div>
+<div class="k"><h3>EROAİ</h3><p>EROAİ Android APK ve PC asistanı kurulum paketleriyle birlikte gelir.</p></div>
+</div>
+<h2>Kurulum</h2>
+<ol><li>Yukarıdaki düğmeyle Setup dosyasını indirin.</li><li>Çift tıklayın, yönetici izni verin ve sihirbazı izleyin.</li><li>Kurulum bitince ERO DRIVER PRO'yu başlatıp "Tara" ile başlayın.</li></ol>
+<h2>Bilmeniz gerekenler</h2>
+<div class="uyari">Bu bir <b>test sürümüdür</b> ve Setup henüz dijital olarak imzalı değildir; Windows SmartScreen uyarı gösterebilir. Dosyayı yalnızca bu sayfadan veya <a href="https://github.com/yamannerhan/ERO-DRIVER-PRO/releases" style="color:var(--altin2)">GitHub sürüm sayfasından</a> indirin. Uygulama Defender, güvenlik duvarı veya sürücü imza denetimini kapatmaz.</div>
+<footer>© ERO DRIVER PRO · <a href="https://github.com/yamannerhan/ERO-DRIVER-PRO" style="color:var(--altin2)">Kaynak kod</a></footer>
+</div>
+<script>
+fetch("https://api.github.com/repos/yamannerhan/ERO-DRIVER-PRO/releases?per_page=1").then(r=>r.ok?r.json():null).then(l=>{
+ const r=l&&l[0]; if(!r)return;
+ const a=(r.assets||[]).find(x=>/Setup\.exe$/i.test(x.name)); if(!a)return;
+ document.getElementById("indir").href=a.browser_download_url;
+ document.getElementById("surum").textContent="Sürüm: "+r.tag_name+(r.prerelease?" (test sürümü, ":" (")+(a.size/1048576).toFixed(0)+" MB)";
+}).catch(()=>{});
+</script></body></html>
