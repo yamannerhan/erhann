@@ -37,62 +37,6 @@
     "on": true,
     "items": [
       {
-        "id": "ramazan27",
-        "name": "Ramazan Bayramı 2027",
-        "from": "",
-        "to": "",
-        "music": "y_yeniyilsarkisijingle_9694",
-        "on": false
-      },
-      {
-        "id": "kurban27",
-        "name": "Kurban Bayramı 2027",
-        "from": "",
-        "to": "",
-        "music": "builtin:bayram",
-        "on": false
-      },
-      {
-        "id": "23nisan",
-        "name": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı",
-        "from": "",
-        "to": "",
-        "music": "builtin:cocuk",
-        "on": false
-      },
-      {
-        "id": "19mayis",
-        "name": "19 Mayıs Gençlik ve Spor Bayramı",
-        "from": "",
-        "to": "",
-        "music": "builtin:milli",
-        "on": false
-      },
-      {
-        "id": "30agustos",
-        "name": "30 Ağustos Zafer Bayramı",
-        "from": "",
-        "to": "",
-        "music": "builtin:milli",
-        "on": false
-      },
-      {
-        "id": "29ekim",
-        "name": "29 Ekim Cumhuriyet Bayramı",
-        "from": "",
-        "to": "",
-        "music": "builtin:milli",
-        "on": false
-      },
-      {
-        "id": "sevgililer",
-        "name": "Sevgililer Günü",
-        "from": "",
-        "to": "",
-        "music": "builtin:sevgi",
-        "on": false
-      },
-      {
         "id": "o77137",
         "name": "Yeni özel gün",
         "from": "",
