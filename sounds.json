@@ -139,6 +139,17 @@
       "mood": "duygusal",
       "status": "active",
       "created": "2026-12-16"
+    },
+    {
+      "id": "y_yeniyilsarkisijingle_9694",
+      "chip": "*",
+      "label": "🎷 Yeni Yıl Şarkısı Jingle Bells 2023 🎅🏽 Masal Kahramanları ve Noel Baba Şarkısı 🐓💃🏻👸🏼🧚_🍎 (mp3cut.net)",
+      "file": "sounds\/y_yeniyilsarkisijingle_9694.mp3",
+      "size": 315206,
+      "kind": "acilis",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
