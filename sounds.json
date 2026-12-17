@@ -172,6 +172,17 @@
       "mood": "sevinç",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_yokya_88203",
+      "chip": "dayi",
+      "label": "yok-ya",
+      "file": "sounds\/y_yokya_88203.mp3",
+      "size": 28378,
+      "kind": "efekt",
+      "mood": "komedi",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
