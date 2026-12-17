@@ -72,6 +72,21 @@
       "locked": false,
       "status": "active",
       "fon": false
+    },
+    {
+      "id": "dayi",
+      "name": "RECEP İVEDİK",
+      "title": "Sokak Komedyeni",
+      "subtitle": "Sokak Komedyeni",
+      "voice": "Algenib",
+      "color": 4294916912,
+      "persona": "",
+      "expertise": "",
+      "premium": true,
+      "exclusive": false,
+      "locked": false,
+      "status": "active",
+      "fon": false
     }
   ]
 }
