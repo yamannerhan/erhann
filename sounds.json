@@ -227,6 +227,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_yokya_26537",
+      "chip": "dayi",
+      "label": "yok-ya",
+      "file": "sounds\/y_yokya_26537.mp3",
+      "size": 28378,
+      "kind": "efekt",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
