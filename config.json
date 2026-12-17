@@ -41,7 +41,7 @@
         "name": "Noel",
         "from": "",
         "to": "",
-        "music": "builtin:yilbasi",
+        "music": "y_yeniyilsarkisijingle_9694",
         "on": true
       },
       {
@@ -49,7 +49,7 @@
         "name": "Ramazan Bayramı 2027",
         "from": "",
         "to": "",
-        "music": "builtin:bayram",
+        "music": "y_yeniyilsarkisijingle_9694",
         "on": false
       },
       {
