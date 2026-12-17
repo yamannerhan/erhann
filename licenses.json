@@ -98,6 +98,159 @@
       "status": "active",
       "created": "2026-12-17",
       "device": "ERH-3TTDVW"
+    },
+    {
+      "id": "deli\/k_ates",
+      "plan": "1800|1797474307825",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/m_deli",
+      "plan": "2500|1797474349672",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_galaksi",
+      "plan": "2000|1797474353609",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_gozluk",
+      "plan": "200|1797474435132",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/s_buyu",
+      "plan": "200|1797474446208",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/s_gong",
+      "plan": "200|1797474450076",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_hale",
+      "plan": "200|1797474455381",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_kulaklik",
+      "plan": "200|1797474461426",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/a_sakura",
+      "plan": "200|1797474463706",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_bere",
+      "plan": "200|1797474465785",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_korsan",
+      "plan": "200|1797474468425",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_buyucu",
+      "plan": "200|1797474472363",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/a_gunbatimi",
+      "plan": "200|1797474474576",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/a_aurora",
+      "plan": "200|1797474476820",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/s_lazer",
+      "plan": "200|1797474479210",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/k_ejder",
+      "plan": "500|1797474481539",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
+    },
+    {
+      "id": "deli\/a_matrix",
+      "plan": "1000|1797474484537",
+      "note": "Otomatik kayıt",
+      "status": "active",
+      "created": "2026-12-17",
+      "device": "ERH-AXW8UA",
+      "owner": "Erhan"
     }
   ],
   "mode": {
