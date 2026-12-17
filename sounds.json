@@ -194,6 +194,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_recepivediksankikend_4691",
+      "chip": "dayi",
+      "label": "recep-ivedik-sanki-kendim-icin-istedim-haa",
+      "file": "sounds\/y_recepivediksankikend_4691.mp3",
+      "size": 108584,
+      "kind": "efekt",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
