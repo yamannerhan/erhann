@@ -72,21 +72,6 @@
       "locked": false,
       "status": "active",
       "fon": false
-    },
-    {
-      "id": "dayi",
-      "name": "DAYI",
-      "title": "MAHALLE ABİSİ",
-      "subtitle": "MAHALLE ABİSİ",
-      "voice": "Algenib",
-      "color": 4294288931,
-      "persona": "",
-      "expertise": "",
-      "premium": true,
-      "exclusive": false,
-      "locked": false,
-      "status": "active",
-      "fon": false
     }
   ]
 }
