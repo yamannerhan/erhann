@@ -32,5 +32,82 @@
       "price": "2,000",
       "desc": "365 gün boyunca tüm Premium karakterler ve özellikler"
     }
-  ]
+  ],
+  "opening": {
+    "on": true,
+    "items": [
+      {
+        "id": "noel",
+        "name": "Noel",
+        "from": "12-24",
+        "to": "12-26",
+        "music": "y_yeniyilsarkisijingle_9694",
+        "on": true
+      },
+      {
+        "id": "yilbasi",
+        "name": "Yılbaşı",
+        "from": "12-27",
+        "to": "01-02",
+        "music": "y_yeniyilsarkisijingle_9694",
+        "on": true
+      },
+      {
+        "id": "ramazan27",
+        "name": "Ramazan Bayramı 2027",
+        "from": "2027-03-08",
+        "to": "2027-03-11",
+        "music": "builtin:bayram",
+        "on": true
+      },
+      {
+        "id": "kurban27",
+        "name": "Kurban Bayramı 2027",
+        "from": "2027-05-15",
+        "to": "2027-05-19",
+        "music": "builtin:bayram",
+        "on": true
+      },
+      {
+        "id": "23nisan",
+        "name": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı",
+        "from": "04-23",
+        "to": "04-23",
+        "music": "builtin:cocuk",
+        "on": true
+      },
+      {
+        "id": "19mayis",
+        "name": "19 Mayıs Gençlik ve Spor Bayramı",
+        "from": "05-19",
+        "to": "05-19",
+        "music": "builtin:milli",
+        "on": true
+      },
+      {
+        "id": "30agustos",
+        "name": "30 Ağustos Zafer Bayramı",
+        "from": "08-30",
+        "to": "08-30",
+        "music": "builtin:milli",
+        "on": true
+      },
+      {
+        "id": "29ekim",
+        "name": "29 Ekim Cumhuriyet Bayramı",
+        "from": "10-28",
+        "to": "10-29",
+        "music": "builtin:milli",
+        "on": true
+      },
+      {
+        "id": "sevgililer",
+        "name": "Sevgililer Günü",
+        "from": "02-14",
+        "to": "02-14",
+        "music": "builtin:sevgi",
+        "on": true
+      }
+    ]
+  }
 }
