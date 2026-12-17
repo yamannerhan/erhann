@@ -72,6 +72,21 @@
       "locked": false,
       "status": "active",
       "fon": false
+    },
+    {
+      "id": "dayi",
+      "name": "DAYI",
+      "title": "MAHALLE ABİSİ",
+      "subtitle": "MAHALLE ABİSİ",
+      "voice": "Algenib",
+      "color": 4294916912,
+      "persona": "boş laf sokan kaba Saba. bir insan herkese artislik yapan birisi",
+      "expertise": "",
+      "premium": true,
+      "exclusive": false,
+      "locked": false,
+      "status": "active",
+      "fon": false
     }
   ]
 }
