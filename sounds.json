@@ -150,6 +150,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_giris_46219",
+      "chip": "dayi",
+      "label": "GİRİS",
+      "file": "sounds\/y_giris_46219.mp3",
+      "size": 161167,
+      "kind": "giris",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
