@@ -161,6 +161,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_recepivedikgulus_75266",
+      "chip": "dayi",
+      "label": "recep-ivedik-gulus",
+      "file": "sounds\/y_recepivedikgulus_75266.mp3",
+      "size": 101702,
+      "kind": "efekt",
+      "mood": "sevinç",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ]
 }
