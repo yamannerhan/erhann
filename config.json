@@ -39,16 +39,16 @@
       {
         "id": "noel",
         "name": "Noel",
-        "from": "12-24",
-        "to": "12-26",
+        "from": "16-26",
+        "to": "01-27",
         "music": "y_yeniyilsarkisijingle_9694",
         "on": true
       },
       {
         "id": "yilbasi",
         "name": "Yılbaşı",
-        "from": "12-27",
-        "to": "01-02",
+        "from": "2026-12-08",
+        "to": "2027-01-01",
         "music": "y_yeniyilsarkisijingle_9694",
         "on": true
       },
