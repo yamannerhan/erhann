@@ -90,6 +90,13 @@
       "status": "active",
       "created": "2026-12-16",
       "device": "ERH-3TTDVW"
+    },
+    {
+      "id": "7be0b69ba1b3",
+      "plan": "sinirsiz",
+      "note": "Doğrudan: ",
+      "status": "active",
+      "created": "2026-12-17"
     }
   ],
   "mode": {
