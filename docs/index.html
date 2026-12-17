@@ -84,7 +84,7 @@ h1,h2,h3,b.b{font-family:var(--b);letter-spacing:-.03em}
   <div class="kap">
     <a href="#" class="marka"><span class="amblem" aria-hidden="true"><span class="h1"></span><span class="h2"></span><span class="isik"></span><img src="assets/eroai.png" alt=""></span>EROAİ</a>
     <nav>
-      <a href="#pc">PC</a><a href="#ozellikler">Özellikler</a><a href="#telefon">Telefon</a><a href="#sss">SSS</a><a href="driver/">ERO DRIVER PRO</a>
+      <a href="#pc">PC</a><a href="#ozellikler">Özellikler</a><a href="#telefon">Telefon</a><a href="#sss">SSS</a><a href="#driver">ERO DRIVER PRO</a>
       <a class="cta" href="#indir">Ücretsiz indir</a>
     </nav>
   </div>
@@ -359,6 +359,44 @@ section.blok{padding:52px 0}
     </div>
   </div>
 </section>
+
+<section class="blok" id="driver">
+  <div class="kap">
+    <div class="baslik gor">
+      <span class="etiket">PC · WINDOWS 10 / 11</span>
+      <h2>ERO DRIVER PRO</h2>
+      <p>Windows için sürücü tarama, DLL denetimi, PC bakımı ve şifreli yedekleme aracı. Tamamen Türkçe; her sonuç gerçek tarama ve işlemlere dayanır.</p>
+    </div>
+    <div class="iki">
+      <div class="gor">
+        <div class="ozellik" style="display:grid;gap:12px">
+          <div><span>🧩</span><span><b>Sürücü Merkezi</b><br>Cihazları ve sürücüleri tarar; sorunlu, imzasız veya eksik sürücüleri listeler.</span></div>
+          <div><span>📚</span><span><b>DLL Merkezi</b><br>Programların bağımlılıklarını okuyup eksik veya bozuk DLL'leri bulur. Rastgele sitelerden DLL indirmez.</span></div>
+          <div><span>🧹</span><span><b>PC Bakım</b><br>Sağlık özeti, güvenli temizlik, başlangıç yönetimi, SFC/DISM onarımı.</span></div>
+          <div><span>💾</span><span><b>Yedekle ve Geri Yükle</b><br>restic tabanlı şifreli, artımlı dosya yedeği; sürücü ve kayıt defteri yedeği.</span></div>
+        </div>
+      </div>
+      <div class="cerceve gor"><div>
+        <b class="b" style="font-size:22px;display:block">ERO DRIVER PRO'yu indir</b>
+        <p class="not" style="margin:6px 0 0">Setup dosyasını indir, çift tıkla; sihirbaz kurulumu yapar.</p>
+        <a class="btn dolu" id="driverBtn" data-goatcounter-click="indir-driver" href="https://github.com/yamannerhan/ERO-DRIVER-PRO/releases/download/v2.0.0-test.4/ERO-DRIVER-PRO-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          <span><b>ERO DRIVER PRO Setup'ı indir</b><small id="driverSurum">Windows 10 ve 11 · test sürümü v2.0.0-test.4 · ~174 MB</small></span>
+        </a>
+        <p class="not">Bu bir test sürümüdür ve Setup henüz dijital olarak imzalı değildir; Windows “bilgisayarınız korundu” derse “Ek bilgi” → “Yine de çalıştır”a bas. Uygulama Defender, güvenlik duvarı veya sürücü imza denetimini kapatmaz. Setup yönetici izni ister.</p>
+        <p class="not">Dosya GitHub sürüm sayfasından iner; SHA-256 değeri aynı sayfadaki .sha256 dosyasındadır.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+<script>
+fetch("https://api.github.com/repos/yamannerhan/ERO-DRIVER-PRO/releases?per_page=1").then(function(r){return r.ok?r.json():null}).then(function(l){
+ var r=l&&l[0]; if(!r)return;
+ var a=(r.assets||[]).find(function(x){return /Setup\.exe$/i.test(x.name)}); if(!a)return;
+ document.getElementById("driverBtn").href=a.browser_download_url;
+ document.getElementById("driverSurum").textContent="Windows 10 ve 11 · "+(r.prerelease?"test sürümü ":"sürüm ")+r.tag_name+" · "+Math.round(a.size/1000000)+" MB";
+}).catch(function(){});
+</script>
 
 <section class="blok" id="telefon">
   <div class="kap">
