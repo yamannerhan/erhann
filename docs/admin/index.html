@@ -87,6 +87,7 @@ a{color:var(--mavi)}
       <button data-s="gorseller">Görseller</button>
       <button data-s="indirmeler">İndirmeler</button>
       <button data-s="kampanya">Kampanya şeridi</button>
+      <button data-s="ayarlar">Uygulama ayarları</button>
       <button data-s="istatistik">İstatistik</button>
     </nav>
 
@@ -144,6 +145,16 @@ a{color:var(--mavi)}
         <label for="waMesaj">WhatsApp'ta hazır gelen mesaj (hediye için)</label>
         <input type="text" id="waMesaj">
         <div class="satir"><button class="btn" id="kampanyaKaydet">Yayınla</button></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="s-ayarlar">
+      <div class="kart">
+        <h2>Uygulama ayarları (EROAİ Android)</h2>
+        <p class="a">Bu ayarlar telefon uygulamasına doğrudan, güncelleme çıkarmadan yansır (yaklaşık 1 dakika içinde).</p>
+        <div class="anahtar"><input type="checkbox" id="introAcik"><label for="introAcik" style="margin:0;color:var(--yazi)">Uygulama açılışında giriş müziği/sesi çalsın</label></div>
+        <div class="satir"><button class="btn" id="ayarlarKaydet">Yayınla</button></div>
+        <p class="a" id="ayarlarDurum" style="margin-top:12px"></p>
       </div>
     </section>
 
@@ -208,6 +219,16 @@ async function dosyaAl(yol){
   return {sha:j.sha,icerik};
 }
 async function shaAl(yol){try{return (await gh(KOK+yol+'?ref='+DAL+'&t='+Date.now())).sha}catch(e){if(e.durum===404)return null;throw e}}
+// Depo kökündeki dosyalar (ör. config.json): Android uygulaması bunları docs/ dışında, kök dizinde okur.
+async function kokDosyaAl(yol){
+  const j=await gh(yol+'?ref='+DAL+'&t='+Date.now());
+  return {sha:j.sha,icerik:j.content?new TextDecoder().decode(unb64(j.content.replace(/\n/g,''))):null};
+}
+async function kokShaAl(yol){try{return (await gh(yol+'?ref='+DAL+'&t='+Date.now())).sha}catch(e){if(e.durum===404)return null;throw e}}
+async function kokDosyaYaz(yol,icerik,sha,mesaj){
+  const govde={message:mesaj,content:metinB64(icerik),branch:DAL};if(sha)govde.sha=sha;
+  return gh(yol,{method:'PUT',body:JSON.stringify(govde)});
+}
 function metinB64(m){const b=new TextEncoder().encode(m);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
 async function dosyaYaz(yol,b64icerik,sha,mesaj){
   const govde={message:mesaj,content:b64icerik,branch:DAL};if(sha)govde.sha=sha;
@@ -271,9 +292,16 @@ function istatistikCiz(){
   const m=sayfa.html.match(/data-goatcounter="https:\/\/([a-z0-9-]+)\.goatcounter\.com/);
   if(m){$('gcKod').value=m[1];$('gcAc').href='https://'+m[1]+'.goatcounter.com';$('gcAc').hidden=false;}
 }
+async function ayarlarCiz(){
+  try{
+    const d=await kokDosyaAl('config.json');
+    const cfg=JSON.parse(d.icerik||'{}');
+    $('introAcik').checked=cfg.introSfxOn!==false;
+  }catch(e){ /* config.json henuz yoksa varsayilan acik kalsin */ }
+}
 async function paneliAc(){
   $('kurulum').hidden=true;$('giris').hidden=true;$('panel').hidden=false;
-  try{await sayfaYukle();alanlariCiz();gorselleriCiz();kampanyaCiz();istatistikCiz();}
+  try{await sayfaYukle();alanlariCiz();gorselleriCiz();kampanyaCiz();istatistikCiz();ayarlarCiz();}
   catch(e){bildir('Siteye bağlanılamadı: '+e.message,'hata');}
 }
 
@@ -377,6 +405,17 @@ $('kampanyaKaydet').onclick=bekle($('kampanyaKaydet'),async()=>{
     });
     await sayfaKaydet(serilestir(doc),'Panel: kampanya şeridi güncellendi');
     bildir('Kampanya ayarları yayınlandı.','ok');alanlariCiz();
+  }catch(e){bildir('Kaydedilemedi: '+e.message,'hata');}
+});
+
+$('ayarlarKaydet').onclick=bekle($('ayarlarKaydet'),async()=>{
+  try{
+    let sha=null,cfg={};
+    try{const d=await kokDosyaAl('config.json');sha=d.sha;cfg=JSON.parse(d.icerik||'{}');}catch(e){if(e.durum!==404)throw e;}
+    cfg.introSfxOn=$('introAcik').checked;
+    await kokDosyaYaz('config.json',JSON.stringify(cfg,null,2),sha,'Panel: giriş müziği ayarı güncellendi');
+    $('ayarlarDurum').textContent='Kaydedildi. Uygulamada yaklaşık 1 dakika içinde geçerli olur.';
+    bildir('Uygulama ayarları yayınlandı.','ok');
   }catch(e){bildir('Kaydedilemedi: '+e.message,'hata');}
 });
 
