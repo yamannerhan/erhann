@@ -282,6 +282,17 @@
       "mood": "",
       "status": "active",
       "created": "2026-12-18"
+    },
+    {
+      "id": "y_lululudoktoryokmuorj_46293",
+      "chip": "doktor",
+      "label": "Lülülü doktor yok mu orjinal (mp3cut.net)",
+      "file": "sounds\/y_lululudoktoryokmuorj_46293.mp3",
+      "size": 225114,
+      "kind": "efekt",
+      "mood": "geçiş",
+      "status": "active",
+      "created": "2026-12-18"
     }
   ]
 }
