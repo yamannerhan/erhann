@@ -271,6 +271,17 @@
       "mood": "gülme",
       "status": "active",
       "created": "2026-12-17"
+    },
+    {
+      "id": "y_yokya_35747",
+      "chip": "*",
+      "label": "yok-ya",
+      "file": "sounds\/y_yokya_35747.mp3",
+      "size": 28378,
+      "kind": "giris",
+      "mood": "",
+      "status": "active",
+      "created": "2026-12-18"
     }
   ]
 }
