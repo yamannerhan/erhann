@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERO MOUSE CONTROL · Tüm Mouse'lar İçin Makro Yazılımı · Ücretsiz İndir</title>
+<meta name="description" content="ERO MOUSE CONTROL: her marka mouse ile çalışan makro yazılımı. Tuşlara makro ata, basılı tutunca çalıştır, sürekli tekrar, profil kaydet. Windows için ücretsiz indir.">
+<link rel="canonical" href="https://hesaphub.online/mouse/">
+<meta property="og:title" content="ERO MOUSE CONTROL · Makro Yazılımı">
+<meta property="og:description" content="Her mouse için makro: tuş ata, profil kaydet, tek tuşla çalıştır.">
+<link rel="icon" href="../assets/favicon.ico">
+<style>
+:root{--bg:#030814;--kart:#0b1528;--cizgi:#1a2b48;--yazi:#eef4ff;--soluk:#93a3bd;--mavi:#2ea8ff;--mavi2:#7cd4ff;--mor:#7b5cff;--turuncu:#ff9d2e;--yesil:#25d366;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--yazi);font-family:"Segoe UI",system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.arka{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 600px at 15% -10%,#123a7a55,transparent 60%),radial-gradient(800px 600px at 100% 30%,#3a1f8a44,transparent 60%),var(--bg)}
+.arka:after{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:48px 48px;mask:radial-gradient(circle at 50% 30%,#000,transparent 75%)}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:#030814cc;border-bottom:1px solid var(--cizgi)}
+.ust{max-width:1150px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 22px}
+.marka{font-weight:900;letter-spacing:.5px;font-size:1.15rem}.marka b{color:var(--mavi)}
+.ust nav{display:flex;gap:22px;font-size:.95rem;color:var(--soluk)}.ust nav a:hover{color:var(--yazi)}
+.dugme{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:14px;font-weight:700;transition:.25s;cursor:pointer;border:0;font-size:1rem}
+.dolu{background:linear-gradient(135deg,var(--mavi),var(--mor));color:#fff;box-shadow:0 10px 40px #2ea8ff55}
+.dolu:hover{transform:translateY(-2px);box-shadow:0 16px 50px #2ea8ff88}
+.bos{border:1px solid var(--cizgi);background:#ffffff08}.bos:hover{border-color:var(--mavi)}
+.kucuk{padding:9px 16px;font-size:.9rem}
+.hero{max-width:1150px;margin:auto;padding:70px 22px 40px;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+.rozet{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid #2ea8ff55;background:#2ea8ff14;color:var(--mavi2);font-size:.85rem;margin-bottom:18px}
+h1{font-size:clamp(2.3rem,5vw,3.8rem);line-height:1.05;font-weight:900}
+h1 span{background:linear-gradient(90deg,var(--mavi2),var(--mavi),var(--mor));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200%;animation:akis 5s linear infinite}
+@keyframes akis{to{background-position:200%}}
+.alt{color:var(--soluk);font-size:1.12rem;margin:18px 0 28px;max-width:540px}
+.dugmeler{display:flex;gap:14px;flex-wrap:wrap}
+.bilgi{margin-top:18px;color:var(--soluk);font-size:.85rem}
+.sahne{position:relative;height:460px;display:grid;place-items:center;user-select:none}
+.halka{position:absolute;border-radius:50%;border:1px solid #2ea8ff33;animation:don 18s linear infinite}
+.halka.a{width:380px;height:380px;border-style:dashed}
+.halka.b{width:300px;height:300px;border-color:#7b5cff44;animation-direction:reverse;animation-duration:12s}
+@keyframes don{to{transform:rotate(360deg)}}
+.mouse{position:relative;width:190px;cursor:crosshair;animation:suz 4s ease-in-out infinite;filter:drop-shadow(0 30px 40px #2ea8ff44);transition:transform .08s}
+@keyframes suz{50%{translate:0 -14px}}
+.mouse.geri{transform:translateY(14px) rotate(-4deg) scale(.97)}
+.mouse svg{width:100%;display:block}
+.isik-serit{animation:nabiz 2s ease-in-out infinite}
+@keyframes nabiz{50%{opacity:.35}}
+.tekerlek{animation:tek 1.6s ease-in-out infinite}
+@keyframes tek{50%{fill:#ff9d2e}}
+.namlu{position:absolute;left:50%;top:-6px;translate:-50% 0;width:70px;height:70px;pointer-events:none}
+.alev{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#ffd36b 25%,#ff7a1a 45%,transparent 70%);opacity:0;scale:.2}
+.alev.ates{animation:alev .18s ease-out}
+@keyframes alev{0%{opacity:1;scale:.3}60%{opacity:1;scale:1.25}100%{opacity:0;scale:1.6}}
+.mermi{position:absolute;width:4px;height:28px;border-radius:4px;background:linear-gradient(#fff,#ffd36b,#ff7a1a00);pointer-events:none;z-index:5}
+.kovan{position:absolute;width:7px;height:14px;border-radius:2px;background:linear-gradient(90deg,#b8860b,#ffd76a,#b8860b);pointer-events:none;z-index:4}
+.iz{position:fixed;pointer-events:none;width:10px;height:10px;border-radius:50%;background:#ffd36b;box-shadow:0 0 14px #ff9d2e,0 0 30px #ff7a1a;z-index:999;translate:-50% -50%;animation:iz .5s ease-out forwards}
+@keyframes iz{to{scale:3.5;opacity:0}}
+.sayac{position:absolute;bottom:18px;left:50%;translate:-50% 0;font-family:Consolas,monospace;font-size:.85rem;color:var(--soluk);background:#0b1528cc;border:1px solid var(--cizgi);padding:7px 14px;border-radius:12px;white-space:nowrap}
+.sayac b{color:var(--turuncu)}
+.etiket{position:absolute;font-size:.75rem;padding:6px 10px;border-radius:10px;background:#0b1528ee;border:1px solid var(--cizgi);white-space:nowrap;animation:suz 5s ease-in-out infinite}
+.etiket i{font-style:normal;display:block;font-size:.68rem;color:var(--soluk)}
+.e1{left:4%;top:24%;border-color:#2ea8ff88}.e2{right:2%;top:20%;border-color:#7b5cff88;animation-delay:-1s}
+.e3{left:0;bottom:26%;border-color:#25d36688;animation-delay:-2s}.e4{right:4%;bottom:30%;border-color:#ff9d2e88;animation-delay:-3s}
+section{max-width:1150px;margin:auto;padding:70px 22px}
+h2{font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:900;text-align:center}
+.alt2{color:var(--soluk);text-align:center;max-width:640px;margin:12px auto 40px}
+.izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.kart{background:linear-gradient(180deg,var(--kart),#08101f);border:1px solid var(--cizgi);border-radius:var(--r);padding:26px;transition:.3s;opacity:0;transform:translateY(30px)}
+.kart.gor{opacity:1;transform:none}
+.kart:hover{border-color:#2ea8ff88;transform:translateY(-6px);box-shadow:0 20px 50px #2ea8ff22}
+.ikon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#2ea8ff1a;color:var(--mavi2);font-size:1.4rem;margin-bottom:14px}
+.kart h3{font-size:1.12rem;margin-bottom:6px}.kart p{color:var(--soluk);font-size:.95rem}
+.adimlar{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:a}
+.adim{position:relative;padding:24px;border-radius:var(--r);border:1px solid var(--cizgi);background:var(--kart)}
+.adim:before{counter-increment:a;content:counter(a);position:absolute;top:-16px;left:22px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,var(--mavi),var(--mor))}
+.adim h3{margin:8px 0 4px;font-size:1.02rem}.adim p{color:var(--soluk);font-size:.9rem}
+.indir{text-align:center;border:1px solid #2ea8ff55;border-radius:30px;padding:56px 24px;background:radial-gradient(600px 300px at 50% 0,#2ea8ff22,transparent),var(--kart);position:relative;overflow:hidden}
+.indir .dugme{font-size:1.15rem;padding:18px 34px;margin-top:10px}
+.ozet{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;margin-top:22px;color:var(--soluk);font-size:.9rem}
+.uyari{max-width:720px;margin:24px auto 0;font-size:.85rem;color:var(--soluk)}
+details{border:1px solid var(--cizgi);border-radius:16px;background:var(--kart);padding:16px 20px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700}details p{color:var(--soluk);margin-top:10px}
+footer{border-top:1px solid var(--cizgi);text-align:center;padding:30px;color:var(--soluk);font-size:.9rem}
+@media(max-width:900px){.hero{grid-template-columns:1fr;text-align:center}.alt{margin-inline:auto}.dugmeler{justify-content:center}.izgara{grid-template-columns:1fr 1fr}.adimlar{grid-template-columns:1fr 1fr;row-gap:30px}.ust nav{display:none}.sahne{height:400px}}
+@media(max-width:560px){.izgara,.adimlar{grid-template-columns:1fr}.etiket{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="arka"></div>
+<header><div class="ust">
+  <a class="marka" href="#">ERO <b>MOUSE CONTROL</b></a>
+  <nav><a href="#ozellikler">Özellikler</a><a href="#nasil">Nasıl çalışır</a><a href="#sss">SSS</a><a href="../">EROAİ</a></nav>
+  <a class="dugme dolu kucuk" href="#indir">İndir</a>
+</div></header>
+
+<div class="hero">
+  <div>
+    <span class="rozet">🖱️ Her marka mouse ile çalışır · Windows</span>
+    <h1>Mouse'una <span>makro gücü</span> ver.</h1>
+    <p class="alt">ERO MOUSE CONTROL ile mouse tuşlarına makro ata, basılı tutunca çalıştır, bırakınca durdur. Profillerini kaydet, tek tıkla değiştir. Özel sürücü gerekmez.</p>
+    <div class="dugmeler">
+      <a class="dugme dolu" href="#indir"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Ücretsiz indir</a>
+      <a class="dugme bos" href="#ozellikler">Özellikleri gör</a>
+    </div>
+    <p class="bilgi">Sürüm 1.1.4 · Windows 10/11 · 64 bit</p>
+  </div>
+
+  <div class="sahne" id="sahne">
+    <div class="halka a"></div><div class="halka b"></div>
+    <div class="etiket e1">Sol Tuş<i>Makro atandı</i></div>
+    <div class="etiket e2">Sağ Tuş<i>Atanmadı</i></div>
+    <div class="etiket e3">Yan Tuş 1<i>Profil değiştir</i></div>
+    <div class="etiket e4">Orta Tuş<i>Acil durdur</i></div>
+    <div class="mouse" id="mouse" title="Tıkla ve ateş et!">
+      <div class="namlu"><div class="alev" id="alev"></div></div>
+      <svg viewBox="0 0 200 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2a44"/><stop offset="1" stop-color="#060b16"/></linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cd4ff"/><stop offset="1" stop-color="#2e6bff"/></linearGradient>
+        </defs>
+        <path d="M100 8C45 8 18 60 18 130v60c0 60 35 102 82 102s82-42 82-102v-60C182 60 155 8 100 8z" fill="url(#g1)" stroke="#2ea8ff66" stroke-width="2"/>
+        <path d="M100 10v105" stroke="#000" stroke-width="3"/>
+        <path id="solTus" d="M98 12C52 14 22 58 20 115h78z" fill="#ffffff05"/>
+        <rect x="91" y="42" width="18" height="42" rx="9" fill="#0a1222" stroke="#2ea8ff" stroke-width="2"/>
+        <rect class="tekerlek" x="96" y="50" width="8" height="18" rx="4" fill="#2ea8ff"/>
+        <path class="isik-serit" d="M34 120c-6 50 6 100 40 140" stroke="url(#g2)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path class="isik-serit" d="M166 120c6 50-6 100-40 140" stroke="url(#g2)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="70" cy="80" r="5" fill="#2ea8ff"/><circle cx="130" cy="80" r="5" fill="#a46bff"/>
+        <text x="100" y="215" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="900" font-style="italic" font-size="30" fill="#fff">ERO</text>
+      </svg>
+    </div>
+    <div class="sayac">Tıkla, ateş et! · Atış: <b id="atis">0</b> · Seri: <b id="seri">0</b></div>
+  </div>
+</div>
+
+<section id="ozellikler">
+  <h2>Neler yapabilirsin?</h2>
+  <p class="alt2">Mouse'unun markası fark etmez. Sol, sağ, orta ve yan tuşların hepsine makro atayabilirsin.</p>
+  <div class="izgara">
+    <div class="kart"><div class="ikon">🎯</div><h3>Tuş atama</h3><p>Sol, sağ, orta ve iki yan tuşa ayrı ayrı makro ata. Etikete tıkla, profili seç, bitti.</p></div>
+    <div class="kart"><div class="ikon">▶️</div><h3>Basılı tutunca çalıştır</h3><p>Tuşa basılıyken makro çalışır, bıraktığın an durur. İstersen sürekli tekrar modunu aç.</p></div>
+    <div class="kart"><div class="ikon">📚</div><h3>Makro kütüphanesi</h3><p>Tüm makroların tek listede. .amc dosyalarını içe aktar, düzenle, sil.</p></div>
+    <div class="kart"><div class="ikon">✏️</div><h3>Makro oluştur</h3><p>Kendi hareket ve tıklama dizilerini oluştur; çizim ve tasarım işlerini otomatikleştir.</p></div>
+    <div class="kart"><div class="ikon">👤</div><h3>Profiller</h3><p>Her iş için ayrı profil kaydet, üst menüden tek tıkla değiştir.</p></div>
+    <div class="kart"><div class="ikon">🛑</div><h3>Acil durdur</h3><p>F9 ile makroyu aç/kapat, Ctrl + Alt + X ile anında durdur. Kontrol hep sende.</p></div>
+  </div>
+</section>
+
+<section id="nasil">
+  <h2>4 adımda hazır</h2>
+  <p class="alt2">Kurulum bir dakika sürer.</p>
+  <div class="adimlar">
+    <div class="adim"><h3>İndir</h3><p>Aşağıdaki butonla kurulum dosyasını indir.</p></div>
+    <div class="adim"><h3>Kur</h3><p>Dosyayı çalıştır. Windows uyarı verirse "Ek bilgi → Yine de çalıştır".</p></div>
+    <div class="adim"><h3>Makro ekle</h3><p>Kütüphaneye makro oluştur ya da .amc dosyası içe aktar.</p></div>
+    <div class="adim"><h3>Tuşa ata</h3><p>Mouse üzerindeki etikete tıkla, profili seç, F9 ile aç.</p></div>
+  </div>
+</section>
+
+<section id="indir">
+  <div class="indir">
+    <h2>ERO MOUSE CONTROL'ü indir</h2>
+    <p class="alt2" style="margin-bottom:18px">Windows için ücretsiz. Tüm mouse'lar için geçerli.</p>
+    <a class="dugme dolu" id="indirBtn" href="https://github.com/yamannerhan/erhann/releases/latest/download/ERO_MOUSE_CONTROL_Setup.exe">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+      Kurulumu indir (.exe)
+    </a>
+    <div class="ozet"><span>📦 Sürüm 1.1.4</span><span>💾 ~64 MB</span><span>🪟 Windows 10 / 11</span></div>
+    <p class="uyari">Makroları yalnızca izin verilen yerlerde kullan. Bazı oyun ve programlar makro kullanımını kurallarıyla yasaklar; hesabının zarar görmemesi için kurallarına uy.</p>
+  </div>
+</section>
+
+<section id="sss">
+  <h2>Sık sorulan sorular</h2>
+  <div style="max-width:760px;margin:36px auto 0">
+    <details><summary>Hangi mouse'larla çalışır?</summary><p>Windows'un tanıdığı her mouse ile çalışır. Logitech, Razer, SteelSeries, A4Tech veya markasız fark etmez; özel sürücü gerekmez.</p></details>
+    <details><summary>Ücretli mi?</summary><p>Hayır, indirmek ve kullanmak ücretsiz.</p></details>
+    <details><summary>Windows "bilinmeyen yayımcı" uyarısı veriyor.</summary><p>Yeni yayınlanan programlarda normaldir. "Ek bilgi" ve ardından "Yine de çalıştır"a tıklayarak kurabilirsin.</p></details>
+    <details><summary>Makroyu nasıl hemen durdururum?</summary><p>F9 makroyu açıp kapatır. Ctrl + Alt + X ise acil durdurmadır.</p></details>
+  </div>
+</section>
+
+<footer>© 2026 ERO MOUSE CONTROL · <a href="../">EROAİ</a> · <a href="mailto:erhanyaman.tr@gmail.com">İletişim</a></footer>
+
+<script>
+(function(){
+  var mouse=document.getElementById('mouse'),alev=document.getElementById('alev'),sahne=document.getElementById('sahne');
+  var atisEl=document.getElementById('atis'),seriEl=document.getElementById('seri');
+  var atis=0,seri=0,son=0,basili=null,ses=null;
+  function patla(){
+    try{ses=ses||new (window.AudioContext||window.webkitAudioContext)();var o=ses.createOscillator(),g=ses.createGain();o.type='square';o.frequency.setValueAtTime(180,ses.currentTime);o.frequency.exponentialRampToValueAtTime(40,ses.currentTime+.08);g.gain.setValueAtTime(.08,ses.currentTime);g.gain.exponentialRampToValueAtTime(.001,ses.currentTime+.1);o.connect(g).connect(ses.destination);o.start();o.stop(ses.currentTime+.1);}catch(e){}
+  }
+  function ates(){
+    var now=Date.now();seri=(now-son<350)?seri+1:1;son=now;atis++;
+    atisEl.textContent=atis;seriEl.textContent=seri;
+    alev.classList.remove('ates');void alev.offsetWidth;alev.classList.add('ates');
+    mouse.classList.add('geri');setTimeout(function(){mouse.classList.remove('geri')},70);
+    var sr=sahne.getBoundingClientRect(),mr=mouse.getBoundingClientRect();
+    var x=mr.left-sr.left+mr.width/2,y=mr.top-sr.top;
+    var m=document.createElement('div');m.className='mermi';m.style.left=(x-2)+'px';m.style.top=(y-20)+'px';sahne.appendChild(m);
+    var sap=(Math.random()-.5)*40;
+    m.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+sap+'px,-420px)',opacity:0}],{duration:420,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=function(){m.remove()};
+    var k=document.createElement('div');k.className='kovan';k.style.left=(x+30)+'px';k.style.top=(y+40)+'px';sahne.appendChild(k);
+    var dx=60+Math.random()*50,dn=360+Math.random()*360;
+    k.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate('+dx/2+'px,-60px) rotate('+dn/2+'deg)',offset:.4},{transform:'translate('+dx+'px,140px) rotate('+dn+'deg)',opacity:0}],{duration:700,easing:'ease-in'}).onfinish=function(){k.remove()};
+    patla();
+  }
+  mouse.addEventListener('pointerdown',function(e){e.preventDefault();ates();clearInterval(basili);basili=setInterval(ates,110)});
+  window.addEventListener('pointerup',function(){clearInterval(basili)});
+  mouse.addEventListener('pointerleave',function(){clearInterval(basili)});
+  document.addEventListener('click',function(e){
+    if(e.target.closest('a,button,summary,#mouse'))return;
+    var d=document.createElement('div');d.className='iz';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.appendChild(d);setTimeout(function(){d.remove()},520);
+  });
+  var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('gor');io.unobserve(x.target)}})},{threshold:.15});
+  document.querySelectorAll('.kart').forEach(function(k,i){k.style.transitionDelay=(i%3)*80+'ms';io.observe(k)});
+})();
+</script>
+</body>
+</html>
